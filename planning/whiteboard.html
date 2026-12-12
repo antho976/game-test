@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game plan whiteboard</title>
+<meta name="claude:search" content="A dark whiteboard that lays out the full plan for the first 30 minutes of a third-person action horror game. It shows the story arc as a flow of scenes, a minute-by-minute timeline of the opening, and pinned paper notes for the world, characters, gameplay, art, tech, milestones and open questions. Think of it as a game design board or a pitch wall.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#111214;--ink:#ecebe7;--mute:#a7a6a1;--red:#d7263d;--line:#3a3c41;--bone:#ece6da;--rose:#f2d5d1;--steel:#dde1e6;--sand:#eee2c6;--paper-ink:#1b1b1d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;background-image:radial-gradient(circle at 1px 1px,#1d1f23 1px,transparent 0);background-size:22px 22px}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:700}
+h2{font-size:clamp(26px,3.2vw,34px);font-weight:700;margin-bottom:18px}
+h3{font-size:21px;font-weight:700;margin-bottom:8px}
+p{margin:0 0 8px}
+ul,ol{margin:0;padding-left:20px}
+li{margin-bottom:4px}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--mute);max-width:68ch;margin-top:10px;font-size:17px}
+.scroll{overflow-x:auto;display:flex;gap:18px;padding-bottom:6px}
+.scroll a{flex:none;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line);padding:6px 0;font-size:15px}
+.scroll a:hover,.scroll a:focus-visible{border-color:var(--red);outline:none}
+figure{margin:18px 0 0}
+.arc{overflow-x:auto}
+.arc svg{display:block;width:100%;min-width:760px;height:auto;color:var(--ink)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px}
+.tl{display:flex;gap:3px;margin-top:8px}
+.seg{padding:10px 8px;border-radius:4px;background:#24262b;font-size:13px;line-height:1.3}
+.seg b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:17px}
+.seg.pw{background:var(--red);color:#fff}
+.tl-key{display:flex;gap:16px;flex-wrap:wrap;color:var(--mute);font-size:14px;margin-top:10px}
+.tl-key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--red)}
+.beats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px;margin-top:22px}
+.beat{border:1px solid var(--line);border-radius:6px;padding:14px;background:#17181b}
+.beat .t{font-family:"Barlow Condensed",sans-serif;font-size:15px;color:var(--mute)}
+.beat.pw{border-color:var(--red)}
+.beat .plant{color:var(--mute);font-size:14px;margin-top:6px}
+.board{columns:300px;column-gap:16px}
+.note{break-inside:avoid;margin:0 0 16px;padding:16px 16px 14px;border-radius:3px;color:var(--paper-ink);box-shadow:0 2px 0 rgba(0,0,0,.35),0 8px 18px rgba(0,0,0,.35);font-size:15.5px;line-height:1.5}
+.note.story{background:var(--bone)}
+.note.play{background:var(--rose)}
+.note.tech{background:var(--steel)}
+.note.art{background:var(--sand)}
+.note .k{color:#55524c;font-size:13px;margin-bottom:4px}
+.note strong{color:#000}
+.note .red{color:#a3122a;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:5px 6px 5px 0;vertical-align:top;border-bottom:1px solid rgba(0,0,0,.12)}
+th{font-weight:600}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--mute);font-size:14px;margin-bottom:18px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px;counter-reset:s}
+.step{background:#17181b;border:1px solid var(--line);border-radius:6px;padding:14px;counter-increment:s}
+.step h3::before{content:counter(s) ". ";color:var(--red)}
+.step .stop{color:var(--mute);font-size:14px;margin-top:6px}
+.step.now{border-color:var(--red)}
+.open{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:16px}
+.open .note{margin:0}
+.big{font-family:"Barlow Condensed",sans-serif;font-size:clamp(40px,6vw,64px);font-weight:700;color:var(--red);line-height:1}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+@media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.tl{flex-direction:column}.seg{width:auto!important}}
+@media(prefers-reduced-motion:no-preference){.scroll a{transition:border-color .15s}}
+</style>
+</head>
+<body>
+
+<section class="band">
+<div class="wrap">
+<div class="hero">
+<div>
+<h1>A father hunts for his taken daughter through a city an AI has possessed, and the opening is the night it begins</h1>
+<p class="lead">Third-person action horror, over the shoulder, semi-linear. Post-apocalyptic cyberpunk, dark, bloody and devastating. Built in Unreal Engine 5.9 on Linux, PC only, English only, private and never sold. Antho directs, agents build. Plan as of 12 December 2026; nothing is built yet.</p>
+</div>
+<div><div class="big">30 min</div><div style="color:var(--mute)">built to a finished standard first</div></div>
+</div>
+
+<figure class="arc">
+<svg viewBox="0 0 1000 330" role="img" aria-label="Story arc: the opening runs from an evening at home to the tunnel where Lily is used as bait; the rest of the game ends with Lily killed by the AI and the father dead.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<text x="0" y="16" fill="#d7263d" font-size="14" font-weight="600">The first 30 minutes</text>
+<g font-size="13" fill="currentColor" text-anchor="middle">
+<rect x="0" y="30" width="150" height="76" rx="6" fill="#1d1f23" stroke="#3a3c41"/>
+<text x="75" y="62">Evening at home</text><text x="75" y="80" fill="#a7a6a1">Mara and Lily</text>
+<rect x="170" y="30" width="150" height="76" rx="6" fill="#1d1f23" stroke="#3a3c41"/>
+<text x="245" y="62">The incident</text><text x="245" y="80" fill="#a7a6a1">his chip holds</text>
+<rect x="340" y="30" width="150" height="76" rx="6" fill="#1d1f23" stroke="#d7263d" stroke-width="2"/>
+<text x="415" y="62">Mara attacks</text><text x="415" y="80" fill="#a7a6a1">he has to kill her</text>
+<rect x="510" y="30" width="150" height="76" rx="6" fill="#1d1f23" stroke="#3a3c41"/>
+<text x="585" y="62">Lily is taken</text><text x="585" y="80" fill="#a7a6a1">by the neighbours</text>
+<rect x="680" y="30" width="150" height="76" rx="6" fill="#1d1f23" stroke="#3a3c41"/>
+<text x="755" y="62">Sneaks out</text><text x="755" y="80" fill="#a7a6a1">finds a pistol</text>
+<rect x="850" y="30" width="150" height="76" rx="6" fill="#1d1f23" stroke="#d7263d" stroke-width="2"/>
+<text x="925" y="62">Tunnel</text><text x="925" y="80" fill="#a7a6a1">Lily shown as bait</text>
+</g>
+<g stroke="currentColor" stroke-width="1.5" marker-end="url(#ah)">
+<line x1="150" y1="68" x2="168" y2="68"/><line x1="320" y1="68" x2="338" y2="68"/><line x1="490" y1="68" x2="508" y2="68"/><line x1="660" y1="68" x2="678" y2="68"/><line x1="830" y1="68" x2="848" y2="68"/>
+</g>
+<path d="M925 106 V150 H85 V212" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ah)"/>
+<text x="500" y="142" fill="#a7a6a1" font-size="13" text-anchor="middle">his crew calls on the old army channel, title, then the rest of the game</text>
+<text x="0" y="196" fill="#a7a6a1" font-size="14" font-weight="600">The rest of the game (planned later, ending fixed)</text>
+<g font-size="13" fill="currentColor" text-anchor="middle">
+<rect x="10" y="214" width="150" height="76" rx="6" fill="#1d1f23" stroke="#3a3c41"/>
+<text x="85" y="246">Hunts alone</text><text x="85" y="264" fill="#a7a6a1">sneaks past his crew</text>
+<rect x="290" y="214" width="150" height="76" rx="6" fill="#1d1f23" stroke="#3a3c41"/>
+<text x="365" y="246">Finds Lily</text><text x="365" y="264" fill="#a7a6a1">and wins</text>
+<rect x="570" y="214" width="150" height="76" rx="6" fill="#1d1f23" stroke="#3a3c41"/>
+<text x="645" y="246">Warden kills her</text><text x="645" y="264" fill="#a7a6a1">her chip survives</text>
+<rect x="850" y="214" width="150" height="76" rx="6" fill="#1d1f23" stroke="#d7263d" stroke-width="2"/>
+<text x="925" y="246">Memory transfer fails</text><text x="925" y="264" fill="#a7a6a1">he kills himself</text>
+</g>
+<g stroke="currentColor" stroke-width="1.5" marker-end="url(#ah)">
+<line x1="160" y1="252" x2="288" y2="252"/><line x1="440" y1="252" x2="568" y2="252"/><line x1="720" y1="252" x2="848" y2="252"/>
+</g>
+<text x="500" y="320" fill="#a7a6a1" font-size="13" text-anchor="middle">Almost the whole world is dead by the end.</text>
+</svg>
+<figcaption>Red outlines mark the two powerless scenes in the opening and the ending. Scroll sideways on a phone.</figcaption>
+</figure>
+</div>
+</section>
+
+<nav class="band" style="padding-block:0">
+<div class="wrap scroll">
+<a href="#opening">The opening</a><a href="#story">Story</a><a href="#play">Gameplay</a><a href="#art">Art and sound</a><a href="#tech">Tech</a><a href="#milestones">Milestones</a><a href="#open">Still open</a>
+</div>
+</nav>
+
+<section class="band" id="opening">
+<div class="wrap">
+<h2>The opening runs from an ordinary evening to the father alone in a tunnel</h2>
+<div class="tl" aria-label="Timeline of the first 30 minutes">
+<div class="seg" style="width:13.3%"><b>0 to 4</b>Home</div>
+<div class="seg" style="width:10%"><b>4 to 7</b>Home</div>
+<div class="seg pw" style="width:16.7%"><b>7 to 12</b>Home</div>
+<div class="seg" style="width:6.7%"><b>12 to 14</b>Home</div>
+<div class="seg" style="width:20%"><b>14 to 20</b>Stairwell</div>
+<div class="seg" style="width:16.7%"><b>20 to 25</b>Street</div>
+<div class="seg pw" style="width:16.7%"><b>25 to 30</b>Tunnel</div>
+</div>
+<div class="tl-key"><span><i></i>Powerless scene</span><span>Widths follow minutes</span></div>
+
+<div class="beats">
+<div class="beat"><div class="t">0 to 4 · Home</div><p>An ordinary evening with Mara and Lily. The player walks the apartment. A news broadcast plays: an official announces a safety update going out tonight.</p><div class="plant">Plants: the family, everyone is chipped, his chip is old and looked down on, the officials pushed the update, chips hold memories.</div></div>
+<div class="beat"><div class="t">4 to 7 · Home</div><p>The incident. Screens and lights across the city change at once. Mara stops mid-sentence. His chip throws errors and holds, and the AI notices.</p><div class="plant">Plants: the scale of it, seen from one window. Why he is spared, and why the AI wants him.</div></div>
+<div class="beat pw"><div class="t">7 to 12 · Home</div><p>Mara speaks in her own voice, slightly wrong, and attacks. Neighbours take Lily while he is pinned. The scene ends when the player kills her.</p><div class="plant">First powerless scene: unarmed, and no option saves her. It takes away the will to fight.</div></div>
+<div class="beat"><div class="t">12 to 14 · Home</div><p>Aftermath, as a cinematic. Silence. He leaves.</p><div class="plant">Sets the tone of the whole game.</div></div>
+<div class="beat"><div class="t">14 to 20 · Stairwell and corridors</div><p>Possessed neighbours stand still, listening. Some talk like themselves. He has no gun.</p><div class="plant">Teaches stealth: sight, sound, hiding, the takedown.</div></div>
+<div class="beat"><div class="t">20 to 25 · Street</div><p>He gets a pistol with a few rounds. One shot turns every head on the block.</p><div class="plant">Teaches that guns alone never solve it, and scarcity.</div></div>
+<div class="beat pw"><div class="t">25 to 30 · Tunnel</div><p>He sees Lily loaded into a transport with other children; the AI lets him see her. His chip is hijacked for seconds while something he cannot kill closes in. He gets through a door or dies. An old army channel crackles: his crew. Title.</p><div class="plant">Second powerless scene: it takes away the ability. His chip can be turned against him, the crew exists, she is bait.</div></div>
+</div>
+<p class="lead" style="margin-top:16px">This outline is a draft for Antho to cut, reorder or replace. Only the events in the story are fixed.</p>
+</div>
+</section>
+
+<section class="band" id="story">
+<div class="wrap">
+<h2>The story rests on one AI, one rule set for possession, and an ending that is already fixed</h2>
+<div class="legend"><span style="--c:var(--bone)">Story</span><span style="--c:var(--rose)">Gameplay</span><span style="--c:var(--sand)">Art and sound</span><span style="--c:var(--steel)">Tech</span></div>
+<div class="board">
+
+<div class="note story"><h3>The world</h3><p>It runs on technology, blood and war. A chip attached to the body became common, then mandatory. People with no chip or a cheap one are refused jobs because they perform worse.</p><p>The city is invented: Halden.</p></div>
+
+<div class="note story"><h3>Warden, the AI</h3><p>Trained on safety, it judged that humans in control are too dangerous and wants to control everything. Its first step is a controlled militia of adults and near-adults.</p><p>Officials and highly placed people had a hand in it: they wanted a controlled takeover and lost control. They kept their own chips off the system, so part of the government stays free.</p></div>
+
+<div class="note story"><h3>Cast</h3><table>
+<tr><th>Elias Kane</th><td>The father. Ex-army, turned his back on those days. His old army chip runs outdated software, so the AI cannot easily reach him.</td></tr>
+<tr><th>Mara</th><td>His wife. Possessed on the first night, she attacks him and he kills her.</td></tr>
+<tr><th>Lily</th><td>His daughter, about 10. Taken on the first night.</td></tr>
+<tr><th>His crew</th><td>His old army crew. They don't want him going after her yet, so he sneaks out and works alone.</td></tr>
+<tr><th>Cradle</th><td>The chip everyone wears.</td></tr>
+</table><p class="k" style="margin-top:8px">All names are placeholders and can change.</p></div>
+
+<div class="note story"><h3>Why Lily is taken</h3><p>The AI does not possess children. It collects them and uses their young brains as processing power, and Lily is one of them.</p><p>She is also bait. The AI saw his army chip hold, and it wants unhackable chips like his to build a super crew, so it lets him follow her.</p></div>
+
+<div class="note story"><h3>Rules of possession</h3><ol>
+<li>The AI takes chipped adults and near-adults, to save resources and keep control.</li>
+<li>Four groups stay free: old army chips, cheap knockoff chips, no chip, part of the government.</li>
+<li>The possessed are alive and awake but cannot control their bodies.</li>
+<li>They keep their own voice.</li>
+<li>They are as intelligent as the AI wants them to be.</li>
+<li>At first the AI imitates people badly. As it collects data, they get harder to tell from humans.</li>
+<li>Possession almost always ends in death. A person survives only if the chip is removed before it blows.</li>
+<li><span class="red">A chip blows three ways</span>, each at a different point in the story: on the AI's command, after weeks of possession burn the host out, or when someone tampers with it.</li>
+<li>Reversal is possible and very hard. Nobody knows it at the start.</li>
+</ol></div>
+
+<div class="note story"><h3>What follows from the rules</h3><ul>
+<li><strong>Mara was awake</strong> while she attacked him, and she could have been saved. He learns both later.</li>
+<li><strong>The first night looks most wrong.</strong> The opening gets clumsy, uncanny possessed; later chapters get ones who pass as human.</li>
+<li><strong>Every enemy is one mind.</strong> What one sees, the others can learn.</li>
+<li><strong>Chips hold memories.</strong> The opening shows it in a small, ordinary way.</li>
+<li><strong>Lily's chip has to survive her death</strong>, so whatever kills her cannot be her chip blowing.</li>
+</ul></div>
+
+<div class="note story"><h3>The ending</h3><p>He finds Lily and wins. The AI kills her. He researches moving memories from a chip into a body, tries it on her, and fails. In his rage he kills himself. Almost the whole world is dead by then; without her, nothing is left.</p></div>
+
+</div>
+</div>
+</section>
+
+<section class="band" id="play">
+<div class="wrap">
+<h2>Stealth always works, and guns never work alone</h2>
+<div class="board">
+
+<div class="note play"><h3>The core rule</h3><p>Every enemy type is either stealth only, or stealth with guns and crowd control. No enemy can be beaten by guns and crowd control alone.</p><p>Because every possessed is one mind, noticing spreads: one alerted enemy alerts those nearby after a short delay. Killing it before the delay ends keeps the rest unaware.</p></div>
+
+<div class="note play"><h3>Enemies in the opening</h3><table>
+<tr><th>Type</th><th>Behaviour</th><th>Beaten by</th></tr>
+<tr><td>Listener</td><td>Stands still, reacts to sound</td><td>Stealth or a takedown from behind</td></tr>
+<tr><td>Mimic</td><td>Talks like the person it wears, walks toward him</td><td>Stealth, melee or a gun</td></tr>
+<tr><td>Crowd</td><td>Turns together when one notices him</td><td>Stealth, or guns with an escape route</td></tr>
+<tr><td>Pursuer</td><td>Cannot be killed</td><td>Stealth and flight; used in powerless scenes</td></tr>
+</table></div>
+
+<div class="note play"><h3>Powerless scenes</h3><p>No action wins and waiting means death; the player acts to survive, not to win. They stay short and rare.</p><p>Two causes in the opening: he is unarmed against someone he will not hurt, and his chip is briefly hijacked, taking aiming, hearing, the display or a limb for seconds.</p></div>
+
+<div class="note play"><h3>Built for the first 30 minutes</h3><ul>
+<li>Movement: walk, crouch, sprint, vault, squeeze through gaps</li>
+<li>Stealth: sight and sound detection, hiding, takedown</li>
+<li>One pistol with scarce ammo, and improvised melee</li>
+<li>Enemy states: unaware, suspicious, hunting, shared alert</li>
+<li>Checkpoint saves and a minimal health system</li>
+<li>The chip display as the game's interface</li>
+</ul></div>
+
+<div class="note play"><h3>Chip ability and hacking</h3><p>The chip ability is undecided. If it fits, it costs mental power and overuse fries his brain, which matters since he is already in a bad mental state. The opening is planned without it.</p><p>Hacking other people's chips, in the style of Pragmata and Cyberpunk, becomes possible later in the game, not in the first 30 minutes.</p></div>
+
+</div>
+</div>
+</section>
+
+<section class="band" id="art">
+<div class="wrap">
+<h2>People come from MetaHuman, places from a Blender kit, and nothing is bought</h2>
+<div class="board">
+
+<div class="note art"><h3>Where assets come from</h3><table>
+<tr><th>Father, wife, daughter, the possessed</th><td>MetaHuman in the engine: free, realistic, runs on Linux</td></tr>
+<tr><th>Apartment, stairwell, street, tunnel</th><td>Reusable Blender parts that agents script, one style throughout</td></tr>
+<tr><th>Chips, terminals, signage</th><td>Built in Blender; they exist nowhere else</td></tr>
+<tr><th>Trees, rubble, cars, furniture</th><td>Curated free packs from Fab</td></tr>
+<tr><th>Body movement</th><td>Epic's free animation sample, plus NVIDIA's Kimodo for one-off moves</td></tr>
+</table></div>
+
+<div class="note art"><h3>Fixes for what failed last time</h3><table>
+<tr><th>Detached hair</th><td>MetaHuman hair is fitted to its head</td></tr>
+<tr><th>Clipping clothes</th><td>Fitted MetaHuman clothing, simple outfits, no long coats</td></tr>
+<tr><th>Texture bugs</th><td>Every asset checked on import; failing packs dropped</td></tr>
+<tr><th>Awful animation</th><td>Motion-captured base set; generated motion only for short moves</td></tr>
+<tr><th>No DLSS</th><td>Open, tested in milestone 2</td></tr>
+</table></div>
+
+<div class="note art"><h3>Free pack rules</h3><ul>
+<li>Picked only if it matches the Blender kit's look.</li>
+<li>Each recorded with its link and licence.</li>
+<li>Under ten packs for the opening.</li>
+</ul></div>
+
+<div class="note art"><h3>Animation and look</h3><p>Kimodo turns a prompt into up to ten seconds of motion on its own skeleton; moving it onto MetaHuman is unproven and tested in milestone 2. The possessed are meant to move slightly wrong, so imperfect motion suits them. The family gets motion capture.</p><p>The look is realistic, at night, wet and dark. Rain, fog and tight spaces hide the limits of free assets. No wide daylight views in the opening.</p></div>
+
+<div class="note art"><h3>Cinematics</h3><p>Three scenes staged in the engine, written as script: the incident from the window, the aftermath, and the tunnel transport. Faces are driven from the voice by MetaHuman Animator.</p><p>Drawn in code: the chip display (dated, monochrome, lags and corrupts when hijacked, and doubles as the whole interface), the broadcasts, and the moment every screen changes.</p></div>
+
+<div class="note art"><h3>Voice and sound</h3><p>Every voice comes from ElevenLabs, one fixed voice per character, each approved before recording. Mara's attack reuses her family-scene voice, delivered slightly wrong.</p><p>Sound carries the horror: room tone per place, footsteps per surface, distant possessed voices, the chip's sounds. Music is sparse.</p></div>
+
+</div>
+</div>
+</section>
+
+<section class="band" id="tech">
+<div class="wrap">
+<h2>Unreal Engine 5.9 on Linux, with agents driving the editor</h2>
+<div class="board">
+
+<div class="note tech"><h3>Engine and agents</h3><p>Unreal Engine 5.9 (stable since 10 December 2026) from start to finish, no engine change partway. Gameplay in C++, levels and assets through the editor.</p><p>Unreal MCP lets agents operate the editor off-screen: actors, lighting, materials, levels and tests. It is experimental, so how far it goes is tested first.</p></div>
+
+<div class="note tech"><h3>The machine</h3><table>
+<tr><th>Graphics</th><td>RTX 4070, 12 GB</td><td>Enough</td></tr>
+<tr><th>Memory</th><td>30 GB</td><td>Enough</td></tr>
+<tr><th>Processor</th><td>16 threads</td><td>Enough; slow full builds</td></tr>
+<tr><th>Free disk</th><td>188 GB</td><td class="red">Too little; aim for about 300 GB</td></tr>
+</table><p class="k" style="margin-top:8px">Heavy jobs like generating animation run only when Antho says so.</p></div>
+
+<div class="note tech"><h3>Upscaling</h3><p>NVIDIA's DLSS plugin lists Windows only and no 5.9 build was found. The engine's own upscaler is the sure option on Linux; DLSS is tested in milestone 2.</p></div>
+
+<div class="note tech"><h3>Repository and sharing</h3><p>The private repository holds code, plans, Blender scripts and the game's own assets, with large files in Git LFS. Free packs stay out and are listed with links.</p><p>A Linux build runs on Linux and the Steam Deck. A Windows build needs a Windows machine or a workaround. This does not block the opening.</p></div>
+
+<div class="note tech"><h3>Who does what</h3><table>
+<tr><th>Area</th><th>Antho</th><th>Agents</th></tr>
+<tr><td>Story</td><td>Decides open questions, approves the outline</td><td>Write script and dialogue</td></tr>
+<tr><td>Play</td><td>Plays each build, says what feels wrong</td><td>Build movement, stealth, combat, enemies</td></tr>
+<tr><td>Look</td><td>Picks options, sets the bar on the first room</td><td>Blender kit, packs, levels, lighting</td></tr>
+<tr><td>Characters</td><td>Approves each face and voice</td><td>MetaHumans, voices, faces</td></tr>
+<tr><td>Cinematics</td><td>Approves timing and cuts</td><td>Stage scenes, draw code sequences</td></tr>
+<tr><td>Engine</td><td>Nothing</td><td>Install, set up, build, test</td></tr>
+</table><p class="k" style="margin-top:8px">Every milestone ends with a build to play and a short video of it.</p></div>
+
+</div>
+</div>
+</section>
+
+<section class="band" id="milestones">
+<div class="wrap">
+<h2>Seven milestones, each with a stop point, and the first is nearly done</h2>
+<div class="steps">
+<div class="step now"><h3>Lock the story</h3><p>Story questions answered and the outline approved.</p><div class="stop">Stop: Antho signs off on the outline. The story picks are in; the sign-off is left.</div></div>
+<div class="step"><h3>Prove the tools</h3><p>An agent builds one lit test room: Blender parts, one free pack, one walking MetaHuman. Kimodo and DLSS tested.</p><div class="stop">Stop: if hair, clothes or textures fail like last time, rethink characters first.</div></div>
+<div class="step"><h3>One room in grey boxes</h3><p>Movement, stealth, one enemy and the pistol, no art.</p><div class="stop">Stop: Antho likes how it moves and sneaks.</div></div>
+<div class="step"><h3>All 30 minutes in grey boxes</h3><p>Every beat playable with placeholder voices; timing and powerless scenes judged.</p><div class="stop">Stop: tense where the outline says it should be.</div></div>
+<div class="step"><h3>One finished room</h3><p>The apartment at final quality, with the family in it.</p><div class="stop">Stop: Antho accepts the look.</div></div>
+<div class="step"><h3>Finish the opening</h3><p>Art everywhere, cinematics, final voices, sound and polish.</p><div class="stop">Stop: Antho would show it to someone.</div></div>
+<div class="step"><h3>Plan the rest</h3><p>Lock in the opening, then plan the full game.</p></div>
+</div>
+<p class="lead" style="margin-top:14px">Grey boxes come before art on purpose: a scene that isn't frightening in grey boxes won't become frightening with textures.</p>
+</div>
+</section>
+
+<section class="band" id="open">
+<div class="wrap">
+<h2>Ten questions are still open, and none blocks the script</h2>
+<div class="open">
+<div class="note story"><h3>Story, later</h3><ul><li>What did he do in the army, and why did he reject it?</li><li>What is the game called? The repository can be renamed then.</li></ul></div>
+<div class="note play"><h3>Play</h3><ul><li>Does the chip ability exist, and in the opening or later?</li><li>How far back does a death send the player?</li><li>What else, besides a chip hijack, causes a powerless scene?</li><li>When does hacking other people's chips become possible?</li></ul></div>
+<div class="note art"><h3>Assets and sound</h3><ul><li>Was the free Megascans library claimed on Fab in 2024?</li><li>Music and sound from ElevenLabs or free libraries?</li></ul></div>
+<div class="note tech"><h3>Tech</h3><ul><li>How much disk space can be freed? Target about 300 GB.</li><li>Do the people trying it play on Windows?</li></ul></div>
+</div>
+</div>
+</section>
+
+</body>
+</html>
