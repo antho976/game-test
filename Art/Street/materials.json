@@ -1,0 +1,1593 @@
+{
+ "StreetAsphalt": {
+  "set": "StreetAsphalt",
+  "params": {
+   "Tiles": 0.2475,
+   "Tint": [
+    0.43,
+    0.435,
+    0.45
+   ],
+   "Vary": 0.1,
+   "Blotch": 0.42,
+   "Dirt": 0.85,
+   "DirtTint": [
+    0.42,
+    0.4,
+    0.34
+   ],
+   "Dust": 0.25,
+   "Wear": 0.18,
+   "WearTint": [
+    0.115,
+    0.112,
+    0.105
+   ],
+   "WearRough": 0.8,
+   "RMin": 0.08,
+   "RMax": 0.66,
+   "Smear": 0.62,
+   "BumpAmount": 1.5,
+   "WearTiles": 0.13
+  }
+ },
+ "StreetMark": {
+  "set": "StreetAsphalt",
+  "params": {
+   "Tiles": 0.2475,
+   "Tint": [
+    0.44,
+    0.43,
+    0.39
+   ],
+   "Recolor": 0.8,
+   "Lum": 0.226,
+   "Contrast": 1.6,
+   "Vary": 0.2,
+   "Blotch": 0.4,
+   "Dirt": 0.8,
+   "DirtTint": [
+    0.35,
+    0.33,
+    0.29
+   ],
+   "Wear": 0.62,
+   "WearTint": [
+    0.072,
+    0.073,
+    0.076
+   ],
+   "WearRough": 0.55,
+   "RMin": 0.1,
+   "RMax": 0.6,
+   "Smear": 0.5,
+   "BumpAmount": 1.4,
+   "WearTiles": 0.55
+  }
+ },
+ "StreetPaving": {
+  "set": "Concrete",
+  "params": {
+   "Tiles": 0.463,
+   "Tint": [
+    0.5,
+    0.51,
+    0.5
+   ],
+   "Vary": 0.42,
+   "Blotch": 0.55,
+   "Dirt": 1,
+   "DirtTint": [
+    0.28,
+    0.29,
+    0.2
+   ],
+   "Wear": 0.3,
+   "WearTint": [
+    0.21,
+    0.205,
+    0.19
+   ],
+   "WearRough": 0.9,
+   "RMin": 0.12,
+   "RMax": 0.8,
+   "Smear": 0.5,
+   "BumpAmount": 1.6,
+   "WearTiles": 0.21
+  }
+ },
+ "StreetKerb": {
+  "set": "StreetBreak",
+  "params": {
+   "Tiles": 0.5,
+   "Tint": [
+    0.62,
+    0.64,
+    0.65
+   ],
+   "Vary": 0.25,
+   "Blotch": 0.5,
+   "Dirt": 1,
+   "DirtTint": [
+    0.3,
+    0.31,
+    0.22
+   ],
+   "Wear": 0.35,
+   "WearTint": [
+    0.28,
+    0.27,
+    0.25
+   ],
+   "WearRough": 0.9,
+   "RMin": 0.14,
+   "RMax": 0.85,
+   "Smear": 0.4,
+   "BumpAmount": 1.0,
+   "WearTiles": 0.3
+  }
+ },
+ "StreetMud": {
+  "set": "StreetMud",
+  "params": {
+   "Tiles": 0.7692,
+   "Tint": [
+    0.62,
+    0.62,
+    0.62
+   ],
+   "Vary": 0,
+   "Blotch": 0.5,
+   "Dirt": 0.6,
+   "Wear": 0,
+   "RMin": 0.05,
+   "RMax": 0.8,
+   "Smear": 0.45,
+   "BumpAmount": 1.5,
+   "WearTiles": 0.3
+  }
+ },
+ "StreetPuddle": {
+  "set": null,
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.052,
+    0.048,
+    0.038
+   ],
+   "Vary": 0,
+   "Blotch": 0.8,
+   "Dirt": 0,
+   "Dust": 0,
+   "Wear": 0,
+   "RMin": 0.035,
+   "RMax": 0.045,
+   "Smear": 0.03,
+   "BumpAmount": 0,
+   "Specular": 0.5,
+   "WearTiles": 0.2
+  }
+ },
+ "StreetDebris": {
+  "set": "StreetDebris",
+  "params": {
+   "Tiles": 0.5,
+   "Tint": [
+    0.66,
+    0.69,
+    0.72
+   ],
+   "Vary": 0,
+   "Blotch": 0.45,
+   "Dirt": 0.8,
+   "DirtTint": [
+    0.45,
+    0.42,
+    0.36
+   ],
+   "Wear": 0,
+   "RMin": 0.15,
+   "RMax": 0.95,
+   "Smear": 0.3,
+   "BumpAmount": 1.7,
+   "WearTiles": 0.25
+  }
+ },
+ "StreetWall": {
+  "set": "StreetWall",
+  "params": {
+   "Tiles": 0.3333,
+   "Tint": [
+    1.06,
+    1.09,
+    1.1
+   ],
+   "Recolor": 0.1,
+   "Lum": 0.233,
+   "Vary": 0.14,
+   "Blotch": 0.4,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.27,
+    0.26,
+    0.235
+   ],
+   "Dust": 0.1,
+   "Wear": 0.3,
+   "WearTint": [
+    0.3,
+    0.28,
+    0.25
+   ],
+   "WearRough": 0.92,
+   "RMin": 0.22,
+   "RMax": 0.98,
+   "Smear": 0.28,
+   "BumpAmount": 0.9,
+   "WearTiles": 0.17
+  }
+ },
+ "StreetWallB": {
+  "set": "StreetWall",
+  "params": {
+   "Tiles": 0.3333,
+   "Tint": [
+    0.31,
+    0.215,
+    0.13
+   ],
+   "Recolor": 0.85,
+   "Lum": 0.233,
+   "Contrast": 1.1,
+   "Vary": 0.1,
+   "Blotch": 0.4,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.3,
+    0.29,
+    0.26
+   ],
+   "Dust": 0.1,
+   "Wear": 0.55,
+   "WearTint": [
+    0.21,
+    0.2,
+    0.18
+   ],
+   "WearRough": 0.92,
+   "RMin": 0.22,
+   "RMax": 0.98,
+   "Smear": 0.28,
+   "BumpAmount": 1.5,
+   "WearTiles": 0.15
+  }
+ },
+ "StreetWallC": {
+  "set": "StreetWall",
+  "params": {
+   "Tiles": 0.3333,
+   "Tint": [
+    0.135,
+    0.205,
+    0.19
+   ],
+   "Recolor": 0.85,
+   "Lum": 0.233,
+   "Contrast": 1.1,
+   "Vary": 0.1,
+   "Blotch": 0.4,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.3,
+    0.29,
+    0.26
+   ],
+   "Dust": 0.1,
+   "Wear": 0.55,
+   "WearTint": [
+    0.21,
+    0.2,
+    0.18
+   ],
+   "WearRough": 0.92,
+   "RMin": 0.22,
+   "RMax": 0.98,
+   "Smear": 0.28,
+   "BumpAmount": 1.5,
+   "WearTiles": 0.15
+  }
+ },
+ "StreetBurnt": {
+  "set": "StreetWall",
+  "params": {
+   "Tiles": 0.3333,
+   "Tint": [
+    0.98,
+    1.0,
+    1.0
+   ],
+   "Recolor": 0.1,
+   "Lum": 0.233,
+   "Vary": 0.08,
+   "Blotch": 0.4,
+   "Dirt": 1.15,
+   "DirtTint": [
+    0.055,
+    0.052,
+    0.05
+   ],
+   "Wear": 0.4,
+   "WearTint": [
+    0.27,
+    0.22,
+    0.19
+   ],
+   "WearRough": 0.95,
+   "RMin": 0.35,
+   "RMax": 1.0,
+   "Smear": 0.2,
+   "BumpAmount": 1.6,
+   "WearTiles": 0.2
+  }
+ },
+ "StreetBreak": {
+  "set": "StreetBreak",
+  "params": {
+   "Tiles": 0.4545,
+   "Tint": [
+    0.86,
+    0.88,
+    0.88
+   ],
+   "Vary": 0.12,
+   "Blotch": 0.45,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.3,
+    0.28,
+    0.24
+   ],
+   "Wear": 0.2,
+   "WearTint": [
+    0.36,
+    0.34,
+    0.31
+   ],
+   "WearRough": 0.95,
+   "RMin": 0.25,
+   "RMax": 1.05,
+   "Smear": 0.2,
+   "BumpAmount": 2.2,
+   "WearTiles": 0.35
+  }
+ },
+ "StreetRoom": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 0.5,
+   "Tint": [
+    0.29,
+    0.27,
+    0.23
+   ],
+   "Recolor": 0.8,
+   "Lum": 0.42,
+   "Vary": 0.35,
+   "Blotch": 0.7,
+   "Dirt": 1.1,
+   "DirtTint": [
+    0.16,
+    0.14,
+    0.11
+   ],
+   "Wear": 0.55,
+   "WearTint": [
+    0.2,
+    0.19,
+    0.17
+   ],
+   "WearRough": 0.95,
+   "RMin": 0.4,
+   "RMax": 1.0,
+   "BumpAmount": 1.6,
+   "WearTiles": 0.28
+  }
+ },
+ "StreetPaperGreen": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 0.5,
+   "Tint": [
+    0.105,
+    0.155,
+    0.125
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 1.2,
+   "Vary": 0.2,
+   "Blotch": 0.7,
+   "Dirt": 1.1,
+   "DirtTint": [
+    0.2,
+    0.17,
+    0.12
+   ],
+   "Wear": 0.72,
+   "WearTint": [
+    0.25,
+    0.235,
+    0.2
+   ],
+   "WearRough": 0.95,
+   "RMin": 0.5,
+   "RMax": 1.0,
+   "BumpAmount": 1.4,
+   "WearTiles": 0.24
+  }
+ },
+ "StreetPaperOchre": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 0.5,
+   "Tint": [
+    0.27,
+    0.165,
+    0.06
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 1.2,
+   "Vary": 0.2,
+   "Blotch": 0.7,
+   "Dirt": 1.1,
+   "DirtTint": [
+    0.2,
+    0.17,
+    0.12
+   ],
+   "Wear": 0.72,
+   "WearTint": [
+    0.25,
+    0.235,
+    0.2
+   ],
+   "WearRough": 0.95,
+   "RMin": 0.5,
+   "RMax": 1.0,
+   "BumpAmount": 1.4,
+   "WearTiles": 0.24
+  }
+ },
+ "StreetTiles": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.33,
+    0.37,
+    0.36
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.3,
+   "Vary": 0.5,
+   "Blotch": 0.3,
+   "Dirt": 1.1,
+   "DirtTint": [
+    0.2,
+    0.17,
+    0.12
+   ],
+   "Wear": 0.35,
+   "WearTint": [
+    0.2,
+    0.19,
+    0.17
+   ],
+   "WearRough": 0.95,
+   "RMin": 0.12,
+   "RMax": 0.4,
+   "BumpAmount": 0.3
+  }
+ },
+ "StreetRust": {
+  "set": "StreetRust",
+  "params": {
+   "Tiles": 0.4545,
+   "Tint": [
+    1.0,
+    0.98,
+    0.95
+   ],
+   "Vary": 0.3,
+   "Blotch": 0.55,
+   "Dirt": 0.8,
+   "DirtTint": [
+    0.3,
+    0.27,
+    0.25
+   ],
+   "Dust": 0.2,
+   "Wear": 0.2,
+   "WearTint": [
+    0.2,
+    0.115,
+    0.075
+   ],
+   "WearRough": 0.7,
+   "RMin": 0.3,
+   "RMax": 1.0,
+   "Smear": 0.2,
+   "BumpAmount": 1.6,
+   "WearTiles": 0.4
+  }
+ },
+ "StreetBurntSteel": {
+  "set": "StreetRust",
+  "params": {
+   "Tiles": 0.9091,
+   "Tint": [
+    0.15,
+    0.098,
+    0.075
+   ],
+   "Recolor": 0.72,
+   "Lum": 0.065,
+   "Contrast": 1.5,
+   "Vary": 0.35,
+   "Blotch": 1.1,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.14,
+    0.13,
+    0.13
+   ],
+   "Dust": 0.3,
+   "Wear": 0.45,
+   "WearTint": [
+    0.225,
+    0.205,
+    0.185
+   ],
+   "WearRough": 0.85,
+   "RMin": 0.35,
+   "RMax": 0.95,
+   "Smear": 0.25,
+   "BumpAmount": 1.3,
+   "WearTiles": 0.55
+  }
+ },
+ "StreetFrame": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.6667,
+   "Tint": [
+    0.052,
+    0.056,
+    0.056
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Metal": 0.2,
+   "Vary": 0.3,
+   "Dirt": 0.9,
+   "DirtTint": [
+    0.5,
+    0.42,
+    0.33
+   ],
+   "Wear": 0.6,
+   "WearTint": [
+    0.092,
+    0.04,
+    0.02
+   ],
+   "WearRough": 0.8,
+   "RMin": 0.3,
+   "RMax": 0.75,
+   "BumpAmount": 0.6,
+   "Smear": 0.3,
+   "WearTiles": 0.9
+  }
+ },
+ "StreetRail": {
+  "set": "StreetPeel",
+  "params": {
+   "Tiles": 0.5,
+   "Tint": [
+    0.06,
+    0.078,
+    0.072
+   ],
+   "Recolor": 0.8,
+   "Lum": 0.08,
+   "Contrast": 0.7,
+   "Metal": 0.2,
+   "Dirt": 0.8,
+   "Wear": 0.75,
+   "WearTint": [
+    0.092,
+    0.04,
+    0.02
+   ],
+   "WearRough": 0.85,
+   "RMin": 0.2,
+   "RMax": 0.9,
+   "BumpAmount": 0.8,
+   "Smear": 0.3,
+   "WearTiles": 0.9
+  }
+ },
+ "StreetShutter": {
+  "set": "StreetPeel",
+  "params": {
+   "Tiles": 0.5,
+   "Tint": [
+    1.5,
+    1.55,
+    1.55
+   ],
+   "Recolor": 0.25,
+   "Lum": 0.08,
+   "Contrast": 0.9,
+   "Metal": 0.15,
+   "Vary": 0.12,
+   "Blotch": 0.4,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.32,
+    0.26,
+    0.2
+   ],
+   "Wear": 0.6,
+   "WearTint": [
+    0.092,
+    0.04,
+    0.02
+   ],
+   "WearRough": 0.85,
+   "RMin": 0.2,
+   "RMax": 1.0,
+   "BumpAmount": 1.0,
+   "Smear": 0.3,
+   "WearTiles": 0.5
+  }
+ },
+ "StreetSignRed": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.24,
+    0.045,
+    0.028
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.8,
+   "Vary": 0.1,
+   "Blotch": 0.45,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.4,
+    0.36,
+    0.3
+   ],
+   "Dust": 0.4,
+   "Wear": 0.55,
+   "WearTint": [
+    0.2,
+    0.13,
+    0.09
+   ],
+   "WearRough": 0.85,
+   "RMin": 0.25,
+   "RMax": 0.65,
+   "BumpAmount": 0.6,
+   "Smear": 0.35,
+   "WearTiles": 0.5
+  }
+ },
+ "StreetSignGreen": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.03,
+    0.125,
+    0.105
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.8,
+   "Vary": 0.1,
+   "Blotch": 0.45,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.4,
+    0.36,
+    0.3
+   ],
+   "Dust": 0.4,
+   "Wear": 0.55,
+   "WearTint": [
+    0.17,
+    0.12,
+    0.09
+   ],
+   "WearRough": 0.85,
+   "RMin": 0.25,
+   "RMax": 0.65,
+   "BumpAmount": 0.6,
+   "Smear": 0.35,
+   "WearTiles": 0.5
+  }
+ },
+ "StreetSignBone": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.36,
+    0.34,
+    0.285
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.6,
+   "Vary": 0.1,
+   "Blotch": 0.45,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.35,
+    0.3,
+    0.24
+   ],
+   "Dust": 0.4,
+   "Wear": 0.5,
+   "WearTint": [
+    0.16,
+    0.1,
+    0.07
+   ],
+   "WearRough": 0.85,
+   "RMin": 0.25,
+   "RMax": 0.65,
+   "BumpAmount": 0.6,
+   "Smear": 0.35,
+   "WearTiles": 0.5
+  }
+ },
+ "StreetGlass": {
+  "set": null,
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.02,
+    0.024,
+    0.025
+   ],
+   "Vary": 0.3,
+   "Blotch": 0.5,
+   "Dirt": 0.9,
+   "DirtTint": [
+    4.5,
+    4.2,
+    3.6
+   ],
+   "Dust": 0.9,
+   "Wear": 0.5,
+   "WearTint": [
+    0.1,
+    0.098,
+    0.09
+   ],
+   "WearRough": 0.5,
+   "Scratch": 0.2,
+   "RMin": 0.05,
+   "RMax": 0.1,
+   "Smear": 0.42,
+   "BumpAmount": 0,
+   "WearTiles": 0.45
+  }
+ },
+ "StreetCarTeal": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 0.7143,
+   "Tint": [
+    0.034,
+    0.068,
+    0.068
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.35,
+   "Metal": 0.1,
+   "Vary": 0.05,
+   "Blotch": 0.3,
+   "Dirt": 1.0,
+   "DirtTint": [
+    4.26,
+    1.91,
+    1.59
+   ],
+   "Dust": 0.5,
+   "Wear": 0.62,
+   "WearTint": [
+    0.092,
+    0.04,
+    0.02
+   ],
+   "WearRough": 0.88,
+   "RMin": 0.16,
+   "RMax": 0.42,
+   "Smear": 0.36,
+   "Scratch": 0.25,
+   "BumpAmount": 0.22,
+   "WearTiles": 0.8
+  }
+ },
+ "StreetCarRed": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 0.7143,
+   "Tint": [
+    0.098,
+    0.022,
+    0.017
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.35,
+   "Metal": 0.1,
+   "Vary": 0.05,
+   "Blotch": 0.3,
+   "Dirt": 1.0,
+   "DirtTint": [
+    1.48,
+    5.91,
+    6.35
+   ],
+   "Dust": 0.5,
+   "Wear": 0.62,
+   "WearTint": [
+    0.092,
+    0.04,
+    0.02
+   ],
+   "WearRough": 0.88,
+   "RMin": 0.16,
+   "RMax": 0.42,
+   "Smear": 0.36,
+   "Scratch": 0.25,
+   "BumpAmount": 0.22,
+   "WearTiles": 0.8
+  }
+ },
+ "StreetCarSand": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 0.7143,
+   "Tint": [
+    0.175,
+    0.155,
+    0.12
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.35,
+   "Metal": 0.1,
+   "Vary": 0.05,
+   "Blotch": 0.3,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.62,
+    0.6,
+    0.56
+   ],
+   "Dust": 0.5,
+   "Wear": 0.62,
+   "WearTint": [
+    0.092,
+    0.04,
+    0.02
+   ],
+   "WearRough": 0.88,
+   "RMin": 0.16,
+   "RMax": 0.42,
+   "Smear": 0.36,
+   "Scratch": 0.25,
+   "BumpAmount": 0.22,
+   "WearTiles": 0.8
+  }
+ },
+ "StreetCarNight": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 0.7143,
+   "Tint": [
+    0.018,
+    0.021,
+    0.028
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.35,
+   "Metal": 0.1,
+   "Vary": 0.05,
+   "Blotch": 0.3,
+   "Dirt": 1.0,
+   "DirtTint": [
+    8.06,
+    6.19,
+    3.86
+   ],
+   "Dust": 0.5,
+   "Wear": 0.62,
+   "WearTint": [
+    0.092,
+    0.04,
+    0.02
+   ],
+   "WearRough": 0.88,
+   "RMin": 0.16,
+   "RMax": 0.42,
+   "Smear": 0.36,
+   "Scratch": 0.25,
+   "BumpAmount": 0.22,
+   "WearTiles": 0.8
+  }
+ },
+ "StreetBusPaint": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 0.7143,
+   "Tint": [
+    0.215,
+    0.15,
+    0.045
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.35,
+   "Metal": 0.1,
+   "Vary": 0.05,
+   "Blotch": 0.3,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.75,
+    0.7,
+    0.62
+   ],
+   "Dust": 0.5,
+   "Wear": 0.66,
+   "WearTint": [
+    0.092,
+    0.04,
+    0.02
+   ],
+   "WearRough": 0.88,
+   "RMin": 0.16,
+   "RMax": 0.42,
+   "Smear": 0.36,
+   "Scratch": 0.25,
+   "BumpAmount": 0.22,
+   "WearTiles": 0.8
+  }
+ },
+ "StreetTruckPaint": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 0.7143,
+   "Tint": [
+    0.185,
+    0.195,
+    0.19
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.35,
+   "Metal": 0.1,
+   "Vary": 0.05,
+   "Blotch": 0.3,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.62,
+    0.55,
+    0.46
+   ],
+   "Dust": 0.5,
+   "Wear": 0.66,
+   "WearTint": [
+    0.092,
+    0.04,
+    0.02
+   ],
+   "WearRough": 0.88,
+   "RMin": 0.16,
+   "RMax": 0.42,
+   "Smear": 0.36,
+   "Scratch": 0.25,
+   "BumpAmount": 0.22,
+   "WearTiles": 0.8
+  }
+ },
+ "StreetCarScorched": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 0.7143,
+   "Tint": [
+    0.03,
+    0.038,
+    0.05
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.35,
+   "Metal": 0.1,
+   "Vary": 0.05,
+   "Blotch": 0.3,
+   "Dirt": 1.0,
+   "DirtTint": [
+    4.83,
+    3.42,
+    2.16
+   ],
+   "Dust": 0.5,
+   "Wear": 0.72,
+   "WearTint": [
+    0.088,
+    0.062,
+    0.05
+   ],
+   "WearRough": 0.92,
+   "RMin": 0.16,
+   "RMax": 0.42,
+   "Smear": 0.36,
+   "Scratch": 0.25,
+   "BumpAmount": 0.22,
+   "WearTiles": 0.8
+  }
+ },
+ "StreetTrim": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 4.0,
+   "Tint": [
+    0.02,
+    0.02,
+    0.021
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.4,
+   "Vary": 0.4,
+   "Blotch": 0.4,
+   "Dirt": 1.0,
+   "DirtTint": [
+    5,
+    4.6,
+    4
+   ],
+   "Dust": 0.6,
+   "Wear": 0.3,
+   "WearTint": [
+    0.075,
+    0.073,
+    0.07
+   ],
+   "WearRough": 0.8,
+   "RMin": 0.4,
+   "RMax": 0.75,
+   "Smear": 0.3,
+   "BumpAmount": 0.6
+  }
+ },
+ "StreetSeat": {
+  "set": "Linen",
+  "params": {
+   "Tiles": 2.0,
+   "Tint": [
+    0.035,
+    0.034,
+    0.033
+   ],
+   "Recolor": 1,
+   "Lum": 0.38,
+   "Contrast": 0.9,
+   "Vary": 0.3,
+   "Blotch": 0.6,
+   "Dirt": 1.0,
+   "DirtTint": [
+    3.4,
+    3.1,
+    2.6
+   ],
+   "Wear": 0.5,
+   "WearTint": [
+    0.14,
+    0.12,
+    0.08
+   ],
+   "WearRough": 1,
+   "RMin": 0.7,
+   "RMax": 1.0,
+   "BumpAmount": 1.3
+  }
+ },
+ "StreetRedLens": {
+  "set": null,
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.085,
+    0.008,
+    0.006
+   ],
+   "Vary": 0.2,
+   "Dirt": 1.0,
+   "DirtTint": [
+    1.6,
+    2.4,
+    2.2
+   ],
+   "Dust": 0.6,
+   "Wear": 0,
+   "RMin": 0.1,
+   "RMax": 0.2,
+   "Smear": 0.3,
+   "BumpAmount": 0
+  }
+ },
+ "StreetLens": {
+  "set": null,
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.16,
+    0.165,
+    0.16
+   ],
+   "Vary": 0.2,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.5,
+    0.46,
+    0.38
+   ],
+   "Dust": 0.6,
+   "Wear": 0.3,
+   "WearTint": [
+    0.25,
+    0.23,
+    0.18
+   ],
+   "WearRough": 0.6,
+   "RMin": 0.08,
+   "RMax": 0.18,
+   "Smear": 0.3,
+   "BumpAmount": 0
+  }
+ },
+ "StreetPlane": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 0.25,
+   "Tint": [
+    0.34,
+    0.355,
+    0.36
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Vary": 0.06,
+   "Blotch": 0.35,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.12,
+    0.11,
+    0.105
+   ],
+   "Dust": 0.3,
+   "Wear": 0.5,
+   "WearTint": [
+    0.16,
+    0.14,
+    0.12
+   ],
+   "WearRough": 0.7,
+   "RMin": 0.22,
+   "RMax": 0.55,
+   "Smear": 0.3,
+   "BumpAmount": 0.3,
+   "WearTiles": 0.1
+  }
+ },
+ "StreetPlaneBlue": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 0.25,
+   "Tint": [
+    0.07,
+    0.115,
+    0.14
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Vary": 0.06,
+   "Blotch": 0.4,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.14,
+    0.13,
+    0.125
+   ],
+   "Dust": 0.3,
+   "Wear": 0.6,
+   "WearTint": [
+    0.24,
+    0.24,
+    0.23
+   ],
+   "WearRough": 0.7,
+   "RMin": 0.22,
+   "RMax": 0.55,
+   "Smear": 0.3,
+   "BumpAmount": 0.3,
+   "WearTiles": 0.12
+  }
+ },
+ "StreetAlu": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.25,
+   "Tint": [
+    0.3,
+    0.3,
+    0.295
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.5,
+   "Metal": 0.85,
+   "Vary": 0.25,
+   "Blotch": 0.4,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.22,
+    0.2,
+    0.18
+   ],
+   "Dust": 0.5,
+   "Wear": 0.5,
+   "WearTint": [
+    0.1,
+    0.075,
+    0.055
+   ],
+   "WearRough": 0.75,
+   "RMin": 0.28,
+   "RMax": 0.6,
+   "Smear": 0.35,
+   "Scratch": 0.4,
+   "BumpAmount": 0.4,
+   "WearTiles": 0.6
+  }
+ },
+ "StreetWeed": {
+  "set": "Linen",
+  "params": {
+   "Tiles": 6.6667,
+   "Tint": [
+    0.052,
+    0.078,
+    0.022
+   ],
+   "Recolor": 1,
+   "Lum": 0.38,
+   "Contrast": 0.5,
+   "Vary": 0.9,
+   "Blotch": 0.4,
+   "Dirt": 0.5,
+   "DirtTint": [
+    0.6,
+    0.5,
+    0.4
+   ],
+   "Wear": 0.35,
+   "WearTint": [
+    0.17,
+    0.14,
+    0.055
+   ],
+   "WearRough": 0.8,
+   "RMin": 0.35,
+   "RMax": 0.65,
+   "BumpAmount": 0.5,
+   "WearTiles": 3
+  }
+ },
+ "StreetStraw": {
+  "set": "Linen",
+  "params": {
+   "Tiles": 6.6667,
+   "Tint": [
+    0.23,
+    0.175,
+    0.085
+   ],
+   "Recolor": 1,
+   "Lum": 0.38,
+   "Contrast": 0.5,
+   "Vary": 0.7,
+   "Blotch": 0.4,
+   "Dirt": 0.5,
+   "DirtTint": [
+    0.5,
+    0.42,
+    0.34
+   ],
+   "Wear": 0.3,
+   "WearTint": [
+    0.1,
+    0.07,
+    0.035
+   ],
+   "WearRough": 0.9,
+   "RMin": 0.5,
+   "RMax": 0.85,
+   "BumpAmount": 0.5,
+   "WearTiles": 3
+  }
+ },
+ "StreetLeaf": {
+  "set": "Linen",
+  "params": {
+   "Tiles": 8.3333,
+   "Tint": [
+    0.135,
+    0.062,
+    0.022
+   ],
+   "Recolor": 1,
+   "Lum": 0.38,
+   "Contrast": 0.6,
+   "Vary": 1.1,
+   "Blotch": 0.5,
+   "Dirt": 0.6,
+   "DirtTint": [
+    0.4,
+    0.35,
+    0.3
+   ],
+   "Wear": 0.4,
+   "WearTint": [
+    0.2,
+    0.14,
+    0.05
+   ],
+   "WearRough": 0.8,
+   "RMin": 0.25,
+   "RMax": 0.65,
+   "BumpAmount": 0.6,
+   "WearTiles": 3
+  }
+ },
+ "StreetPaper": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 3.3333,
+   "Tint": [
+    0.48,
+    0.46,
+    0.4
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.4,
+   "Vary": 0.35,
+   "Blotch": 0.4,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.4,
+    0.34,
+    0.25
+   ],
+   "Wear": 0.35,
+   "WearTint": [
+    0.22,
+    0.18,
+    0.12
+   ],
+   "WearRough": 0.9,
+   "RMin": 0.4,
+   "RMax": 0.85,
+   "Smear": 0.3,
+   "BumpAmount": 0.3,
+   "WearTiles": 2
+  }
+ },
+ "StreetCurtain": {
+  "set": "Linen",
+  "params": {
+   "Tiles": 3.7037,
+   "Tint": [
+    0.3,
+    0.275,
+    0.225
+   ],
+   "Recolor": 1,
+   "Lum": 0.38,
+   "Contrast": 1.0,
+   "Vary": 0.1,
+   "Blotch": 0.5,
+   "Dirt": 0.9,
+   "DirtTint": [
+    0.35,
+    0.29,
+    0.2
+   ],
+   "Wear": 0.4,
+   "WearTint": [
+    0.15,
+    0.12,
+    0.085
+   ],
+   "WearRough": 1,
+   "RMin": 0.75,
+   "RMax": 1.0,
+   "BumpAmount": 1.4,
+   "WearTiles": 0.6
+  }
+ },
+ "StreetWood": {
+  "set": "Walnut",
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.145,
+    0.13,
+    0.112
+   ],
+   "Recolor": 0.85,
+   "Lum": 0.12,
+   "Contrast": 1.0,
+   "Vary": 0.5,
+   "Blotch": 0.4,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.3,
+    0.27,
+    0.22
+   ],
+   "Wear": 0.4,
+   "WearTint": [
+    0.3,
+    0.27,
+    0.22
+   ],
+   "WearRough": 0.95,
+   "RMin": 0.35,
+   "RMax": 1.0,
+   "Smear": 0.3,
+   "BumpAmount": 1.8,
+   "WearTiles": 0.8
+  }
+ },
+ "StreetCase": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 4.0,
+   "Tint": [
+    0.12,
+    0.058,
+    0.03
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Vary": 0.4,
+   "Blotch": 0.5,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.35,
+    0.3,
+    0.25
+   ],
+   "Wear": 0.6,
+   "WearTint": [
+    0.22,
+    0.15,
+    0.09
+   ],
+   "WearRough": 0.9,
+   "RMin": 0.3,
+   "RMax": 0.7,
+   "Smear": 0.3,
+   "BumpAmount": 0.9,
+   "WearTiles": 2
+  }
+ },
+ "StreetFar": {
+  "set": "StreetWall",
+  "params": {
+   "Tiles": 0.1667,
+   "Tint": [
+    0.66,
+    0.7,
+    0.72
+   ],
+   "Recolor": 0.3,
+   "Lum": 0.233,
+   "Vary": 0.14,
+   "Blotch": 0.45,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.2,
+    0.19,
+    0.18
+   ],
+   "Wear": 0,
+   "RMin": 0.5,
+   "RMax": 1.0,
+   "BumpAmount": 1.0,
+   "WearTiles": 0.04
+  }
+ },
+ "StreetFarDark": {
+  "set": "StreetWall",
+  "params": {
+   "Tiles": 0.1667,
+   "Tint": [
+    0.085,
+    0.085,
+    0.085
+   ],
+   "Recolor": 0.8,
+   "Lum": 0.233,
+   "Vary": 0.5,
+   "Blotch": 0.5,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.25,
+    0.24,
+    0.23
+   ],
+   "Wear": 0,
+   "RMin": 0.5,
+   "RMax": 1.0,
+   "BumpAmount": 1.0,
+   "WearTiles": 0.06
+  }
+ },
+ "Strip": {
+  "reuse": true
+ },
+ "Dark": {
+  "reuse": true
+ },
+ "Rubber": {
+  "reuse": true
+ },
+ "Steel": {
+  "reuse": true
+ },
+ "BlackSteel": {
+  "reuse": true
+ },
+ "BlackGlass": {
+  "reuse": true
+ },
+ "Conduit": {
+  "reuse": true
+ },
+ "CastIron": {
+  "reuse": true
+ }
+}
