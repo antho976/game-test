@@ -10,6 +10,8 @@
 #include "GroomBindingAsset.h"
 #include "GroomComponent.h"
 #include "GTAnimInstance.h"
+#include "GTCharacter.h"
+#include "GTFace.h"
 #include "GTScene.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "MetaHumanComponentUE.h"
@@ -63,7 +65,7 @@ void AGTPerson::Build()
 	Body->SetAnimInstanceClass(UGTEliasAnimInstance::StaticClass());
 	Body->SetRelativeLocation(FVector(0, 0, -92.f + L.Soles));
 	Face->SetSkeletalMeshAsset(Asset<USkeletalMesh>(Root + L.Face));
-	Face->SetAnimInstanceClass(LoadClass<UAnimInstance>(nullptr, TEXT("/Game/Characters/MetaHumanCommon/Face/ABP_Face.ABP_Face_C")));
+	Face->SetAnimInstanceClass(UGTFaceInstance::StaticClass());
 	if (!Body->GetSkeletalMeshAsset())
 	{
 		// Nobody has been made for this part yet: only the voice is in the room.
@@ -140,13 +142,21 @@ void AGTPerson::Freeze(bool bOn)
 
 FVector AGTPerson::Mouth() const { return GetMesh()->GetSkeletalMeshAsset() ? GetMesh()->GetSocketLocation(TEXT("head")) + FVector(0, 0, 2.f) : GetActorLocation() + FVector(0, 0, Who == EGTWho::Lily ? 34.f : 65.f); }
 
+UGTFaceInstance* AGTPerson::Mien() const { return Cast<UGTFaceInstance>(Face->GetAnimInstance()); }
+
+FVector AGTPerson::EyesOf(const AActor* Who)
+{
+	if (const AGTPerson* P = Cast<AGTPerson>(Who)) return P->Mouth() + FVector(0, 0, 8.f);
+	if (const ACharacter* C = Cast<ACharacter>(Who)) return C->GetMesh()->GetSocketLocation(TEXT("head")) + FVector(0, 0, 10.f);
+	return Who ? Who->GetActorLocation() : FVector::ZeroVector;
+}
+
 FVector2D AGTPerson::HeadTurn() const
 {
 	if (WrongTurn > 0.f) return FVector2D(FMath::Min(1.f, WrongTurn) * 74.f, -4.f);
 	const AActor* At = Look.Get();
 	if (!At) return FVector2D::ZeroVector;
-	FVector To = At->GetActorLocation();
-	if (const APawn* Pawn = Cast<APawn>(At)) To = Pawn->GetPawnViewLocation();
+	const FVector To = EyesOf(At);
 	const FRotator Off = ((To - Mouth()).Rotation() - GetActorRotation()).GetNormalized();
 	// Not over her shoulder.
 	if (FMath::Abs(Off.Yaw) > 105.f) return FVector2D::ZeroVector;
@@ -168,6 +178,8 @@ void AGTPerson::SetChip(const FLinearColor& Colour, float Power)
 void AGTPerson::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	// Eyes get there before the head does.
+	if (UGTFaceInstance* M = Mien()) { if (const AActor* At = Look.Get(); At && WrongTurn <= 0.f) M->LookAt = EyesOf(At); else M->LookAt.Reset(); }
 	// Back to what she was doing, once she has looked up from it.
 	const UAnimInstance* Anim = GetMesh()->GetAnimInstance();
 	if (Anim && !bFrozen && !Doing.IsEmpty() && !Anim->GetCurrentActiveMontage()) Act(FString(Doing), true, 0.35f);

@@ -113,6 +113,10 @@ public:
 	/** A cinematic has him: no input, and it says what the camera sees. Alpha 0 gives the view back. */
 	void Direct(bool bOn);
 	bool IsDirected() const { return bDirected; }
+	/** His face: what it says and how he feels. */
+	class UGTFaceInstance* Mien() const;
+	/** In a scene: who or what he looks at. */
+	TWeakObjectPtr<AActor> EyesOn;
 	/** Plays one of his clips with the whole body, for a scene. No name stops at once. Without a blend out, the clip holds to its last frame. */
 	UFUNCTION(BlueprintCallable, Category = "GT") void Perform(const FString& Clip, bool bLoop, float BlendIn, float BlendOut = 0.3f);
 	/** Stops: darker or lighter than the room is usually seen. */

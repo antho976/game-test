@@ -5,6 +5,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GTActs.h"
 #include "GTCharacter.h"
+#include "GTFace.h"
 #include "GTScene.h"
 #include "TwoBoneIK.h"
 #include "UObject/ConstructorHelpers.h"
@@ -121,11 +122,11 @@ static FTransform MeshPlace(const FCompactPose& Pose, FCompactPoseBoneIndex Bone
 
 void FAnimNode_GTUpperBody::LookAround(FCompactPose& Pose) const
 {
-	if (Neck.IsEmpty() || (FMath::Abs(LookYaw) < 0.2f && FMath::Abs(LookPitch) < 0.2f)) return;
+	if (Neck.IsEmpty() || (FMath::Abs(LookYaw) < 0.05f && FMath::Abs(LookPitch) < 0.05f && FMath::Abs(LookRoll) < 0.05f)) return;
 	// In the mesh, forward is +Y and up is +Z. The turn is shared along the neck.
 	const float Share = 1.f / Neck.Num();
 	const FQuat Turn = FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(LookYaw * Share));
-	const FQuat Nod = FQuat(FVector::XAxisVector, FMath::DegreesToRadians(LookPitch * Share));
+	const FQuat Nod = FQuat(FVector::XAxisVector, FMath::DegreesToRadians(LookPitch * Share)) * FQuat(FVector::YAxisVector, FMath::DegreesToRadians(LookRoll * Share));
 	for (const FCompactPoseBoneIndex Bone : Neck)
 	{
 		const FQuat Parent = MeshRotation(Pose, Pose.GetParentBoneIndex(Bone));
@@ -235,9 +236,10 @@ void FGTAnimProxy::PreUpdate(UAnimInstance* Instance, float DeltaSeconds)
 	Upper.AimPitch = Owner->AimPitch;
 	for (int32 i = 0; i < 2; ++i) { Upper.HandAt[i] = Owner->HandAt[i]; Upper.HandAlpha[i] = Owner->HandAlpha[i]; }
 	Upper.bGripPoint = Owner->bGripPoint;
-	Upper.LookYaw = Owner->LookYaw;
+	Upper.LookYaw = Owner->LookYaw + Owner->Nod.X;
 	Upper.GripAlpha = Owner->GripAlpha;
-	Upper.LookPitch = Owner->LookPitch;
+	Upper.LookPitch = Owner->LookPitch + Owner->Nod.Y;
+	Upper.LookRoll = Owner->Nod.Z;
 	Upper.SlotLegs = (1.f - Owner->MoveAlpha) * (1.f - Owner->CrouchAlpha);
 }
 
@@ -304,11 +306,22 @@ void UGTAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		const FRotator Off = (Player->GetControlRotation() - Player->GetActorRotation()).GetNormalized();
 		const bool bLook = !bAim && !Player->IsBusy() && FMath::Abs(Off.Yaw) < 115.f;
 		LookYaw = FMath::FInterpTo(LookYaw, bLook ? FMath::Clamp(float(Off.Yaw), -58.f, 58.f) : 0.f, DeltaSeconds, 6.f);
+		if (Player->IsDirected() && Player->EyesOn.IsValid())
+		{
+			const FVector To = AGTPerson::EyesOf(Player->EyesOn.Get());
+			const FRotator Way = ((To - AGTPerson::EyesOf(Player)).Rotation() - Player->GetActorRotation()).GetNormalized();
+			LookYaw = FMath::FInterpTo(LookYaw, FMath::Clamp(float(Way.Yaw), -58.f, 58.f) * 0.85f, DeltaSeconds, 3.f);
+			LookPitch = FMath::FInterpTo(LookPitch, FMath::Clamp(float(Way.Pitch), -28.f, 22.f) * 0.8f, DeltaSeconds, 3.f);
+			if (UGTFaceInstance* M = Player->Mien()) { M->LookAt = To; Nod = M->Nod; }
+			return;
+		}
+		if (UGTFaceInstance* M = Player->Mien()) { M->LookAt.Reset(); Nod = M->Nod; }
 		// The aiming pose hangs its head, so it is lifted until he looks along the sights.
 		LookPitch = FMath::FInterpTo(LookPitch, bAim ? 24.f : bLook ? FMath::Clamp(float(Off.Pitch), -32.f, 26.f) : 0.f, DeltaSeconds, bAim ? 14.f : 6.f);
 	}
 	else if (const AGTPerson* Person = Cast<AGTPerson>(Body))
 	{
+		if (const UGTFaceInstance* M = Person->Mien()) Nod = Person->WrongTurn > 0.f ? FVector3f::ZeroVector : M->Nod;
 		// Slowly, when something else is turning it.
 		const FVector2D Turn = Person->HeadTurn();
 		const float HeadSpeed = Person->WrongTurn > 0.f ? 0.9f : 3.f;

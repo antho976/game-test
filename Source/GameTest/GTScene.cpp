@@ -12,6 +12,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GTAnimInstance.h"
 #include "GTCharacter.h"
+#include "GTFace.h"
 #include "GTHome.h"
 #include "GTHud.h"
 #include "GTScreens.h"
@@ -140,6 +141,8 @@ void AGTScene::Say(const TCHAR* Id)
 	Voice->AttenuationSettings = Voice->bAllowSpatialization ? GTSound::Room() : nullptr;
 	if (From) Voice->SetWorldLocation(From->Mouth());
 	Voice->Play();
+	for (const AGTPerson* P : People) if (UGTFaceInstance* M = P->Mien()) { if (P == From) M->Say(Id); else M->Hush(); }
+	if (AGTCharacter* Him = Player()) if (UGTFaceInstance* M = Him->Mien()) { if (Who == TEXT("elias")) M->Say(Id); else M->Hush(); }
 	if (AGTHud* Hud = AGTHud::Get(this)) Hud->ShowSubtitle(One->Name, One->Text, One->Seconds + 0.5f);
 }
 

@@ -1,4 +1,5 @@
 #include "GTCharacter.h"
+#include "GTFace.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -146,7 +147,7 @@ void AGTCharacter::BuildBody()
 	// MetaHuman finds these parts by name.
 	USkeletalMeshComponent* Face = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Face"));
 	Face->SetSkeletalMeshAsset(LoadObject<USkeletalMesh>(nullptr, *Asset(Root + TEXT("Built/Elias/Face/"), TEXT("SKM_MHC_Elias_FaceMesh"))));
-	Face->SetAnimInstanceClass(LoadClass<UAnimInstance>(nullptr, TEXT("/Game/Characters/MetaHumanCommon/Face/ABP_Face.ABP_Face_C")));
+	Face->SetAnimInstanceClass(UGTFaceInstance::StaticClass());
 	USkeletalMeshComponent* Clothes = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Torso"));
 	Clothes->SetSkeletalMeshAsset(LoadObject<USkeletalMesh>(nullptr, *Asset(Root + TEXT("Outfit/"), TEXT("SKM_Elias_Outfit"))));
 	for (USkeletalMeshComponent* Part : { Face, Clothes })
@@ -835,6 +836,8 @@ void AGTCharacter::StopReading()
 	if (AGTProp* What = Book.Get()) { GTSound::Play(this, TEXT("Paper"), What->Mesh->Bounds.Origin, 0.25f, 0.9f); OnRead.ExecuteIfBound(What, false); }
 	Book.Reset();
 }
+
+UGTFaceInstance* AGTCharacter::Mien() const { const USkeletalMeshComponent* Face = BodyParts.IsEmpty() ? nullptr : Cast<USkeletalMeshComponent>(BodyParts[0]); return Face ? Cast<UGTFaceInstance>(Face->GetAnimInstance()) : nullptr; }
 
 void AGTCharacter::Direct(bool bOn)
 {

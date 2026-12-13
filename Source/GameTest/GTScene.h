@@ -55,6 +55,10 @@ public:
 	void SetChip(const FLinearColor& Colour, float Power);
 	/** Read by the animation: degrees the head turns. */
 	FVector2D HeadTurn() const;
+	/** Her face: what it says and how she feels. */
+	class UGTFaceInstance* Mien() const;
+	/** Between someone's eyes, for others to look at. */
+	static FVector EyesOf(const AActor* Who);
 	/** Further than a neck should go. */
 	float WrongTurn = 0.f;
 

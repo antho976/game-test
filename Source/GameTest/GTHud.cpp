@@ -21,7 +21,7 @@ namespace
 	const FLinearColor Ink(0.62f, 0.92f, 0.62f, 0.95f);
 	const FLinearColor Dim(0.50f, 0.78f, 0.52f, 0.85f);
 	const FLinearColor Alarm(1.f, 0.27f, 0.16f, 1.f);
-	constexpr float BootSeconds = 2.6f;
+	constexpr float HudBootSeconds = 2.6f;
 	FLinearColor Fade(FLinearColor C, float A) { C.A *= FMath::Clamp(A, 0.f, 1.f); return C; }
 }
 
@@ -110,7 +110,7 @@ void AGTHud::DrawHUD()
 	// At home, unhurt and with nothing hunting him, the display keeps out of the way.
 	const bool bCalm = GetWorld()->GetSubsystem<UGTHiveSubsystem>()->GetEnemies().IsEmpty() && Player->Health >= 100.f && Player->Strain <= 0.f && !Player->bHasPistol;
 	if (bCalm && !bDisplayGone) { DrawPrompt(Player); return; }
-	if (Now < BootSeconds) { DrawBoot(); return; }
+	if (Now < HudBootSeconds) { DrawBoot(); return; }
 	if (bDisplayGone) { DrawCorruption(Player); return; }
 	DrawVitals(Player);
 	DrawEnemies(Player);
@@ -251,10 +251,10 @@ void AGTHud::DrawMessages()
 {
 	const float X = Canvas->SizeX / S * 0.5f;
 	const AGTCharacter* Reader = Cast<AGTCharacter>(GetOwningPawn());
-	if (!Objective.IsEmpty() && Now > BootSeconds && !(Reader && Reader->IsReading()))
+	if (!Objective.IsEmpty() && Now > HudBootSeconds && !(Reader && Reader->IsReading()))
 	{
 		// Types itself out.
-		const int32 Shown = FMath::Clamp(int32((Now - FMath::Max(ObjectiveSince, BootSeconds)) * 45.f), 0, Objective.Len());
+		const int32 Shown = FMath::Clamp(int32((Now - FMath::Max(ObjectiveSince, HudBootSeconds)) * 45.f), 0, Objective.Len());
 		Text(TEXT("> ") + Objective.Left(Shown), 60, 56, 18, Ink);
 	}
 	if (Now < NoticeUntil) Text(Notice, X, 300, 22, Fade(Ink, NoticeUntil - Now), 0.5f);
