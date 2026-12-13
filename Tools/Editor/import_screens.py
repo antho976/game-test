@@ -17,7 +17,7 @@ if lib.does_asset_exist(blank): blank = lib.load_asset(blank)
 else: blank = assets.create_asset("RT_Blank", DEST, unreal.TextureRenderTarget2D, unreal.TextureRenderTargetFactoryNew())
 for k, v in dict(size_x=16, size_y=16, render_target_format=unreal.TextureRenderTargetFormat.RTF_RGBA8, clear_color=unreal.LinearColor(0, 0, 0, 1)).items(): blank.set_editor_property(k, v)
 lib.save_loaded_asset(blank)
-path = DEST + "/M_Broadcast"
+path = DEST + "/M_Broadcast"     # has_pixel_animation further down: the picture moves though the glass does not, so old frames must not smear over it
 if lib.does_asset_exist(path): m = lib.load_asset(path); mel.delete_all_material_expressions(m)
 else: m = assets.create_asset("M_Broadcast", DEST, unreal.Material, unreal.MaterialFactoryNew())
 y = 0
@@ -50,7 +50,7 @@ return c * lerp(panel, lamp, Wall) * inside * Glow * Power;""", 3, C=(pic, "RGB"
 mel.connect_material_property(light, "", P.MP_EMISSIVE_COLOR)
 mel.connect_material_property(e("Constant3Vector", constant=unreal.LinearColor(.004, .005, .006, 1)), "", P.MP_BASE_COLOR)
 mel.connect_material_property(num("Rough", .11), "", P.MP_ROUGHNESS)
-mel.recompile_material(m); lib.save_loaded_asset(m)
+m.set_editor_property("has_pixel_animation", True); mel.recompile_material(m); lib.save_loaded_asset(m)
 
 def inst(name, nums={}, **vecs):
     q = f"{DEST}/{name}"; i = lib.load_asset(q) if lib.does_asset_exist(q) else assets.create_asset(name, DEST, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())

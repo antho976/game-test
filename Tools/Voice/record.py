@@ -94,7 +94,7 @@ if __name__ == "__main__":
     with concurrent.futures.ThreadPoolExecutor(3) as x:
         for done in x.map(record, LINES):
             if done: print(done, flush=True)
-    names = dict(elias="ELIAS", mara="MARA", lily="LILY", lily7="LILY", official="SAFETY OFFICE", warden="UNKNOWN")
+    names = dict(elias="ELIAS", mara="MARA", lily="LILY", official="SAFETY OFFICE", warden="UNKNOWN")
     rows = []
     for name, who, text in LINES:
         seconds, c = curve(name)

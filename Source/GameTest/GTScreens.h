@@ -33,6 +33,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "GameTest") UMaterialInstanceDynamic* ShowOn(UMeshComponent* Mesh, int32 Slot = -1);
 	UFUNCTION(BlueprintCallable, Category = "GameTest") UTextureRenderTarget2D* GetPicture();
 
+	/** The set at home: Halden One, until the Safety Office wants every screen. */
+	void ShowAtHome(UMeshComponent* Mesh);
+	/** Where the programme is, in seconds. It runs on whether or not it is shown. */
+	float TeleTime() const { return Tele; }
+	bool TeleShown() const { return Airing.Show == EGTCast::Vigil || Airing.Show == EGTCast::Ident; }
+	/** Seconds until 21:00 as the clocks have it. Past nine it goes on below zero: a clock on a wall has no chip. */
+	float ToNine() const { return Airing.Show == EGTCast::Incident ? -Airing.Time : Airing.ToNine; }
+
 	/** He speaks: 1 to 3 for O01 to O03. Voice.Delay is how long he is on screen first. Afterwards the clock comes back. */
 	void Speak(int32 Speech, const FGTVoice& Voice, bool bStay = false);
 	/** Cuts to a picture now. Incident is drawn at once and then costs nothing. */
@@ -58,6 +66,12 @@ private:
 	void Paint();
 	bool Watched() const;
 	UPROPERTY() TObjectPtr<UTextureRenderTarget2D> Picture;
+	UPROPERTY() TObjectPtr<UTextureRenderTarget2D> TelePicture;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> HomeGlass;
+	TWeakObjectPtr<UMeshComponent> Home;
+	/** The evening starts in the middle of the programme, so that the lamplighter is on when the opening comes inside. */
+	float Tele = 34.f, TeleSince = 1.f;
+	bool bHomeOwn = false;
 	TArray<TWeakObjectPtr<UMeshComponent>> Screens;
 	FGTCast Airing;
 	float Rate = 1.f, Since = 1.f;

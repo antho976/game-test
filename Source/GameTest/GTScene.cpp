@@ -15,6 +15,7 @@
 #include "GTHud.h"
 #include "GTScreens.h"
 #include "HAL/IConsoleManager.h"
+#include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
 
 static TAutoConsoleVariable<int32> CVarScene(TEXT("gt.Scene"), 1, TEXT("How the flat starts. 0: empty, 1: the opening cinematic, 2: the evening."));
@@ -95,12 +96,15 @@ void AGTScene::BeginPlay()
 		for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 			for (UActorComponent* C : It->GetComponents())
 				if (UStaticMeshComponent* M = Cast<UStaticMeshComponent>(C))
-					for (UMaterialInterface* Mat : M->GetMaterials()) if (Mat && Mat->GetName().Contains(TEXT("MI_Broadcast"))) { Air->ShowOn(M); break; }
+					for (UMaterialInterface* Mat : M->GetMaterials()) if (Mat && Mat->GetName().Contains(TEXT("MI_Broadcast"))) { if (It->IsA<AGTDevice>()) Air->ShowAtHome(M); else Air->ShowOn(M); break; }
 	}
 	for (const TCHAR* Id : { TEXT("L01"), TEXT("L02") }) if (const FGTLine* One = FGTLine::Find(Id)) Memory.Add(One->Curve, One->Seconds, Memory.Seconds > 0.f ? MemoryGap : 0.f);
 	Memory.Delay = MemoryDelay;
 	if (const FGTLine* One = FGTLine::Find(TEXT("W01"))) Intruder.Add(One->Curve, One->Seconds);
 	Intruder.Delay = GTScreens::QuestionFrom;
+	// Dinner is on and so is the television.
+	AGTDevice::Set(this, TEXT("Hob3"), true);
+	AGTDevice::Set(this, TEXT("Screen"), true);
 	const int32 How = CVarScene.GetValueOnGameThread();
 	if (How == 0) { for (AGTPerson* One : People) One->SetActorHiddenInGame(true); return; }
 	if (How == 1) { Black = BlackWant = 1.f; Go(EGTBeat::Intro); }
@@ -235,7 +239,7 @@ void AGTScene::Go(EGTBeat Next)
 		for (TActorIterator<AGTProp> It(GetWorld()); It; ++It) It->bWanted = It->bReadable;
 		Cue(0.8f, [Lily] { if (Lily) Lily->Act(TEXT("TableLookUp")); });
 		const float T = Line(1.f, TEXT("L05"));
-		Cue(T, [this] { Objective(TEXT("READ LILY HER PAGE")); });
+		Cue(T, [this] { Objective(TEXT("READ THE PAGE ALOUD")); });
 		break;
 	}
 	case EGTBeat::Broadcast:
@@ -250,7 +254,8 @@ void AGTScene::Go(EGTBeat Next)
 		T = Line(T, TEXT("O03")) + 0.5f;
 		Cue(T, [Mara] { if (Mara) Mara->Act(TEXT("CookGlance"), false); });
 		T = Line(T, TEXT("M03")) + 0.3f;
-		T = Line(T, TEXT("E02")) + 0.5f;
+		T = Line(T, TEXT("E02")) + 0.4f;
+		T = Line(T, TEXT("L10")) + 0.6f;
 		T = Line(T, TEXT("M04")) + 2.f;
 		Cue(T, [this] { Go(EGTBeat::Nine); });
 		break;
@@ -288,17 +293,19 @@ void AGTScene::StartIntro()
 	}
 	if (Mara) Mara->Act(TEXT("CookLoop"), true, 0.f);
 	if (Lily) Lily->Act(TEXT("TableDraw"), true, 0.f);
-	AGTDevice::Set(this, TEXT("Hob1"), true);
+	if (USoundBase* Start = LoadObject<USoundBase>(nullptr, TEXT("/Game/Home/Sounds/S_ChipBoot.S_ChipBoot"), nullptr, LOAD_Quiet | LOAD_NoWarn)) Cue(0.02f, [this, Start] { UGameplayStatics::PlaySound2D(this, Start, 0.5f); });
+	if (USoundBase* Tape = LoadObject<USoundBase>(nullptr, TEXT("/Game/Home/Sounds/S_ChipMemory.S_ChipMemory"), nullptr, LOAD_Quiet | LOAD_NoWarn)) Cue(MemoryFrom, [this, Tape] { UGameplayStatics::PlaySound2D(this, Tape, 0.35f); });
 
 	// The chip plays its memory in the dark.
 	const FGTLine* First = FGTLine::Find(TEXT("L01"));
 	Line(MemoryFrom + Memory.Delay, TEXT("L01"));
 	Line(MemoryFrom + Memory.Delay + (First ? First->Seconds : 0.f) + MemoryGap, TEXT("L02"));
 	const float Out = MemoryFrom + GTScreens::MemorySeconds(Memory);
-	Cue(Out, [this] { BlackWant = 0.f; BlackRate = 0.5f; });
+	// The picture on the glass clears by itself, so the black behind it has to be gone before that.
+	Cue(Out - GTScreens::ClearSeconds - 0.1f, [this] { Black = BlackWant = 0.f; });
 	// Over the city, then into the flat.
-	Address(Out + 2.2f, 1, TEXT("O01"));
-	const float Inside = Line(Out + 2.2f, TEXT("O01")) + 0.8f;
+	Address(Out + 1.8f, 1, TEXT("O01"));
+	const float Inside = Line(Out + 1.8f, TEXT("O01")) + 0.8f;
 	const float Him1 = Inside + 11.f;
 	NoticeAt = Him1 + 1.2f;
 	const float Call = Him1 + 7.5f;
@@ -313,10 +320,10 @@ void AGTScene::StartIntro()
 
 	// From, to, eye at the start and end, what it looks at, lens, easing, hand-held sway.
 	Shots = {
-		{ Out - 1.f, Inside, In(74.f, -13.f, 9.f), In(13.5f, 1.55f, 2.3f), In(20.f, 2.f, 1.f), In(7.2f, 2.65f, 1.45f), 34.f, 30.f, 1.6f, 0.2f },
-		{ Inside, Inside + 3.5f, In(3.62f, 1.02f, 1.22f), In(3.50f, 0.96f, 1.18f), In(3.22f, 0.36f, 0.96f), In(3.22f, 0.36f, 0.97f), 32.f, 32.f, 1.f, 0.35f },
-		{ Inside + 3.5f, Inside + 7.f, In(2.30f, 2.78f, 1.16f), In(2.38f, 2.70f, 1.12f), In(2.82f, 2.12f, 0.76f), In(2.84f, 2.12f, 0.76f), 36.f, 34.f, 1.f, 0.35f },
-		{ Inside + 7.f, Him1, In(1.10f, 3.25f, 1.32f), In(1.32f, 3.16f, 1.32f), In(3.0f, 1.7f, 0.98f), In(3.1f, 1.7f, 0.98f), 44.f, 42.f, 1.f, 0.35f },
+		{ Out - GTScreens::ClearSeconds - 0.2f, Inside, In(74.f, -13.f, 9.f), In(13.5f, 1.55f, 2.3f), In(20.f, 2.f, 1.f), In(7.2f, 2.65f, 1.45f), 34.f, 30.f, 1.6f, 0.2f },
+		{ Inside, Inside + 3.6f, In(3.84f, 1.04f, 1.36f), In(3.72f, 0.95f, 1.30f), In(3.34f, 0.40f, 1.09f), In(3.34f, 0.40f, 1.08f), 36.f, 35.f, 1.f, 0.35f },
+		{ Inside + 3.6f, Inside + 7.f, In(2.28f, 3.12f, 1.26f), In(2.32f, 2.98f, 1.15f), In(2.47f, 2.57f, 0.76f), In(2.60f, 2.33f, 0.80f), 46.f, 46.f, 1.f, 0.35f },
+		{ Inside + 7.f, Him1, In(1.00f, 2.72f, 1.26f), In(1.34f, 2.62f, 1.28f), In(4.6f, 1.16f, 1.16f), In(4.7f, 1.22f, 1.18f), 58.f, 56.f, 1.f, 0.35f },
 		{ Him1, Call, In(6.96f, 1.81f, 1.68f), In(7.00f, 1.95f, 1.69f), In(6.62f, 2.87f, 1.74f), In(6.62f, 2.85f, 1.74f), 37.f, 34.f, 1.f, 0.3f },
 		{ Call, IntroEnd, In(4.35f, 3.75f, 1.50f), In(6.30f, 3.90f, 1.66f), In(6.6f, 2.80f, 1.54f), In(4.9f, 2.1f, 1.25f), 42.f, 66.f, 2.f, 0.4f },
 	};

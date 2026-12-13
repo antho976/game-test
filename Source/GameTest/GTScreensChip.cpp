@@ -9,7 +9,8 @@ namespace GTChipArt
 	using namespace GTScreens;
 
 	constexpr uint32 Hot = 0xF4FFF1, Lit = 0xB4F5B8, Dim = 0x6FA678, Black = 0x061008, Pane_ = 0x040A06;
-	constexpr float PageW = 1920.f, PageH = 1080.f, Left = 384.f, Body = 30.f, Row = 46.f;
+	constexpr float PageW = 1920.f, PageH = 1080.f, Left = 384.f, Body = 30.f;
+	constexpr float RidgeFront = 800.f;		// where her voice is drawn, and where the pulse line goes to meet it
 
 	struct FLine
 	{
@@ -103,212 +104,346 @@ namespace GTChipArt
 		}
 	};
 
+	// ------------------------------------------------------------ light in the glass
+
+	/** Lines that glow. They are kept until the end, so the soft light is laid down once and the sharp lines go on top. */
+	struct FWire
+	{
+		struct FOne { FVector2f A, B; float Width, Alpha, Heat; };
+		TArray<FOne> All;
+		void Add(FVector2f A, FVector2f B, float Alpha, float Width = 2.f, float Heat = 0.f) { if (Alpha > 0.012f) All.Add({ A, B, Width, Alpha, Heat }); }
+		void Draw(FGTPen& Pen)
+		{
+			// Lines that run on into each other share one band of light.
+			TArray<FVector2f> P;
+			TArray<float> A;
+			for (int32 i = 0; i < All.Num(); ++i)
+			{
+				const FOne& L = All[i];
+				if (P.IsEmpty()) { P.Add(L.A); A.Add(L.Alpha * (1.f + L.Heat)); }
+				P.Add(L.B); A.Add(L.Alpha * (1.f + L.Heat));
+				if (i + 1 < All.Num() && (All[i + 1].A - L.B).SizeSquared() < 0.01f) continue;
+				Pen.Soft(P, A, 8.f + L.Width * 4.f, Hex(Lit, 0.10f));
+				P.Reset(); A.Reset();
+			}
+			for (const FOne& L : All) Pen.Line(L.A, L.B, L.Width, Hex(Lit, L.Alpha));
+			for (const FOne& L : All) if (L.Heat > 0.05f) Pen.Line(L.A, L.B, L.Width, Hex(Hot, L.Heat * L.Alpha));
+			All.Reset();
+		}
+	};
+
+	/** Something solid, turning in the dark behind the glass. Near lines are brighter than far ones. */
+	struct FView
+	{
+		FVector2f Mid;
+		float Scale, Yaw, Pitch;
+		FVector2f Put(FVector3f P, float* Near = nullptr) const
+		{
+			const float SY = FMath::Sin(Yaw), CY = FMath::Cos(Yaw), SP = FMath::Sin(Pitch), CP = FMath::Cos(Pitch);
+			const FVector3f A(P.X * CY + P.Z * SY, P.Y, P.Z * CY - P.X * SY);
+			const FVector3f B(A.X, A.Y * CP - A.Z * SP, A.Z * CP + A.Y * SP);
+			if (Near) *Near = FMath::Clamp(0.5f + B.Z * 0.42f, 0.f, 1.f);
+			return Mid + FVector2f(B.X, B.Y) * (Scale * 5.f / (5.f - B.Z));
+		}
+	};
+
+	/** A heart at rest, -0.3 to 1, one beat for every whole number. */
+	float Heart(float Beat)
+	{
+		const float P = FMath::Frac(Beat);
+		auto Bump = [P](float At, float W, float H) { return H * FMath::Exp(-FMath::Square((P - At) / W)); };
+		return Bump(0.18f, 0.028f, 0.12f) - Bump(0.275f, 0.009f, 0.16f) + Bump(0.30f, 0.011f, 1.f) - Bump(0.328f, 0.012f, 0.28f) + Bump(0.50f, 0.045f, 0.20f);
+	}
+	constexpr float PulseY = 880.f, BeatsPerSecond = 1.04f;
+
+	/** The monitor line along the foot of the glass. Flat 1 stops the heart drawing and leaves the line. */
+	void Pulse(FGTPen& Pen, float Time, float From, float Y, float Flat, float Alpha)
+	{
+		constexpr float X0 = 150.f, X1 = 1770.f, Sweep = 3.1f;
+		FWire Wire;
+		const float Now = Time - From;
+		if (Now <= 0.f) return;
+		constexpr int32 Steps = 420;
+		const float Head = FMath::Frac(Now / Sweep);
+		FVector2f Last;
+		for (int32 i = 0; i <= Steps; ++i)
+		{
+			const float F = float(i) / Steps;
+			// How long ago the beam was here.
+			float Age = (Head - F) * Sweep;
+			if (Age < 0.f) Age += Sweep;
+			const float When = Now - Age;
+			const FVector2f At(FMath::Lerp(X0, X1, F), Y - 92.f * (1.f - Flat) * Heart(When * BeatsPerSecond));
+			if (i > 0 && When > 0.f && (Age < Sweep - 0.06f || Flat > 0.5f)) Wire.Add(Last, At, Alpha * FMath::Lerp(0.16f + 0.74f * FMath::Exp(-Age * 0.9f), 0.8f, Flat), 2.4f, FMath::Exp(-Age * 9.f) * (1.f - Flat));
+			Last = At;
+		}
+		Wire.Draw(Pen);
+		if (Flat < 0.5f) { const float X = FMath::Lerp(X0, X1, Head), Dot = Y - 92.f * Heart(Now * BeatsPerSecond); Pen.Glow(X - 2.f, Dot - 2.f, 4.f, 4.f, 34.f, Hex(Lit, 0.22f * Alpha)); Pen.Disc(FVector2f(X, Dot), 4.f, Hex(Hot, Alpha)); }
+	}
+
 	// ------------------------------------------------------------ start-up
+
+	// When things happen while it starts. The sound is cut to these: see ChipBoot in make_sounds.py.
+	constexpr float Opens = 0.55f, Builds = 1.05f, Named = 1.55f, CellAt = 2.55f, EarsAt = 3.0f, Silent = 3.45f, Again = 4.15f, Answers = 4.75f, BulletAt = 5.1f, OrdersAt = 6.1f, PlayAt = 7.55f, LetsGo = 8.35f;
+
+	/** The chip behind his ear, seen through itself, with what hit it. */
+	void Device(FGTPen& Pen, float Time)
+	{
+		const float Age = Time - Builds, Leave = Step(LetsGo - 0.25f, LetsGo + 0.25f, Time);
+		if (Age < 0.f || Leave >= 1.f) return;
+		// It turns until the bullet faces us, and we lean in.
+		const float Look = Step(BulletAt - 0.9f, BulletAt + 0.4f, Time);
+		const FView View{ FVector2f(1120.f, 452.f), 188.f * (1.f + 0.16f * Look + 0.012f * Age), FMath::Lerp(-1.25f + 0.34f * Age, 0.52f, Look) + 0.05f * FMath::Sin(Time * 0.8f), -0.16f + 0.06f * FMath::Sin(Time * 0.5f) };
+		const float Scan = FMath::Lerp(-1.9f, 1.9f, FMath::Frac(Age / 2.3f));
+		FWire Wire;
+		int32 Seed = 0;
+		auto Draw = [&](const TArray<FVector3f>& P, float Strong, float Delay, bool bClosed = false, float Width = 1.8f, float Heat = 0.f)
+		{
+			++Seed;
+			const int32 N = P.Num(), Num = bClosed ? N : N - 1;
+			for (int32 i = 0; i < Num; ++i)
+			{
+				const float Come = Settle((Age - Delay - 0.5f * i / FMath::Max(1, Num)) / 0.45f);
+				if (Come <= 0.f) continue;
+				float Na, Nb;
+				const FVector3f A = P[i], B = P[(i + 1) % N];
+				const FVector3f Off = FVector3f(Hash(Seed, i) - 0.5f, Hash(Seed, i + 50) - 0.5f, Hash(Seed, i + 90) - 0.5f) * (1.6f * (1.f - Come));
+				const FVector2f Pa = View.Put(A + Off, &Na), Pb = View.Put(B + Off, &Nb);
+				const float Read = FMath::Exp(-FMath::Square(((A.Y + B.Y) * 0.5f - Scan) / 0.10f));
+				Wire.Add(Pa, Pb, Strong * (0.22f + 0.78f * (Na + Nb) * 0.5f) * Come * (1.f + 0.9f * Read) * (1.f - Leave), Width, FMath::Max(Heat, 0.55f * Read));
+			}
+		};
+		using V = FVector3f;
+		auto Capsule = [](float HalfW, float HalfH, float Z) { TArray<V> P; for (int32 i = 0; i < 44; ++i) { const float A = UE_TWO_PI * i / 44.f, C = FMath::Cos(A), S = FMath::Sin(A); P.Add(V(C * HalfW, S * HalfW + (S >= 0.f ? 1.f : -1.f) * (HalfH - HalfW), Z)); } return P; };
+		auto Ring = [](V At, V U, V W, float R, int32 N) { TArray<V> P; for (int32 i = 0; i < N; ++i) { const float A = UE_TWO_PI * i / N; P.Add(At + U * (R * FMath::Cos(A)) + W * (R * FMath::Sin(A))); } return P; };
+		const V X(1.f, 0.f, 0.f), Y(0.f, 1.f, 0.f), Z(0.f, 0.f, 1.f);
+		// The case: a pill, two shells and the ribs between them.
+		const TArray<V> Front = Capsule(0.62f, 1.55f, 0.17f), Back = Capsule(0.62f, 1.55f, -0.17f);
+		Draw(Front, 0.95f, 0.f, true, 2.4f); Draw(Back, 0.6f, 0.15f, true, 2.f);
+		Draw(Capsule(0.56f, 1.49f, 0.21f), 0.45f, 0.25f, true);
+		for (int32 i = 0; i < 44; i += 4) Draw({ Front[i], Back[i] }, 0.45f, 0.3f);
+		// The two posts that hold it to him.
+		for (const float S : { -0.62f, 0.62f }) { Draw(Ring(V(0.f, S, -0.17f), X, Y, 0.10f, 14), 0.22f, 0.5f, true); Draw(Ring(V(0.f, S, -0.46f), X, Y, 0.07f, 14), 0.22f, 0.6f, true); for (int32 k = 0; k < 14; k += 7) { const float A = UE_TWO_PI * k / 14.f; Draw({ V(FMath::Cos(A) * 0.10f, S + FMath::Sin(A) * 0.10f, -0.17f), V(FMath::Cos(A) * 0.07f, S + FMath::Sin(A) * 0.07f, -0.46f) }, 0.22f, 0.6f); } }
+		// Coil at the top: how it talks to his ears.
+		for (int32 k = 0; k < 6; ++k) Draw(Ring(V(0.f, -0.98f, 0.02f), X, Y, 0.16f + k * 0.052f, 30), 0.5f, 0.45f + k * 0.04f, true, 1.4f);
+		// The chip proper, its legs and its tracks.
+		for (const float S : { 0.02f, 0.08f }) Draw({ V(-0.27f, -0.30f, S), V(0.27f, -0.30f, S), V(0.27f, 0.24f, S), V(-0.27f, 0.24f, S) }, 0.75f, 0.6f, true);
+		for (int32 k = 0; k < 6; ++k)
+		{
+			const float At = -0.24f + k * 0.084f;
+			for (const float S : { -1.f, 1.f }) Draw({ V(0.27f * S, At, 0.05f), V(0.36f * S, At, 0.f), V((0.40f + 0.030f * (k < 3 ? 2 - k : k - 3)) * S, At + 0.03f * (k - 2.5f), 0.f), V((0.40f + 0.030f * (k < 3 ? 2 - k : k - 3)) * S, k < 3 ? -0.56f : 0.52f, 0.f) }, 0.38f, 0.7f + k * 0.03f, false, 1.2f);
+		}
+		// The cell, with what is left in it.
+		for (const float H : { 0.62f, 1.30f }) Draw(Ring(V(0.f, H, 0.f), X, Z, 0.15f, 20), 0.6f, 0.6f, true);
+		for (int32 k = 0; k < 4; ++k) { const float A = UE_TWO_PI * (k + 0.5f) / 4.f; Draw({ V(FMath::Cos(A) * 0.15f, 0.62f, FMath::Sin(A) * 0.15f), V(FMath::Cos(A) * 0.15f, 1.30f, FMath::Sin(A) * 0.15f) }, 0.5f, 0.7f); }
+		for (int32 k = 0; k < 10; ++k) if (k < int32(10.f * 0.71f * Settle((Time - CellAt + 0.3f) / 0.8f))) Draw(Ring(V(0.f, 1.27f - k * 0.066f, 0.f), X, Z, 0.11f, 14), 0.85f, 0.f, true, 1.6f);
+		// The bullet. It came in from the front, high on one side, and stopped in the edge of the chip.
+		const V Into = V(-0.52f, 0.40f, -0.75f).GetSafeNormal(), Nose(0.20f, -0.10f, 0.06f);
+		const V U = V::CrossProduct(Into, Y).GetSafeNormal(), W = V::CrossProduct(Into, U);
+		const float Hit = 0.35f + 0.65f * Step(BulletAt - 0.1f, BulletAt + 0.15f, Time), Ping = FMath::Exp(-FMath::Max(0.f, Time - BulletAt) * 2.2f) * (Time > BulletAt ? 1.f : 0.f);
+		static const float Along[] = { 0.f, 0.05f, 0.14f, 0.27f, 0.40f, 0.62f, 0.66f, 0.72f }, Round[] = { 0.085f, 0.125f, 0.150f, 0.150f, 0.142f, 0.142f, 0.128f, 0.142f };
+		TArray<TArray<V>> Rings;
+		for (int32 k = 0; k < 8; ++k) Rings.Add(Ring(Nose - Into * Along[k], U, W, Round[k] * (k < 3 ? 1.f + 0.10f * FMath::Sin(k * 5.f) : 1.f), 18));
+		for (int32 k = 0; k < 8; ++k) Draw(Rings[k], 0.85f * Hit, 0.9f + k * 0.03f, true, 2.f, 0.8f * Ping);
+		for (int32 i = 0; i < 18; i += 3) { TArray<V> P; for (int32 k = 0; k < 8; ++k) P.Add(Rings[k][i]); Draw(P, 0.6f * Hit, 1.f, false, 1.6f, 0.8f * Ping); }
+		// What it did to the lid.
+		const V Hole = Nose - Into * ((0.17f - Nose.Z) / -Into.Z);
+		Draw(Ring(V(Hole.X, Hole.Y, 0.17f), X, Y, 0.19f, 16), 0.8f * Hit, 1.1f, true, 1.6f, 0.5f * Ping);
+		for (int32 k = 0; k < 7; ++k)
+		{
+			TArray<V> P;
+			float A = UE_TWO_PI * (k + 0.6f * Hash(k, 3)) / 7.f, R = 0.19f;
+			for (int32 j = 0; j < 5; ++j) { const V At(Hole.X + FMath::Cos(A) * R, Hole.Y + FMath::Sin(A) * R, 0.17f); if (FMath::Abs(At.X) > 0.60f) break; P.Add(At); A += (Hash(k, j + 10) - 0.5f) * 0.7f; R += 0.07f + 0.10f * Hash(k, j + 20); }
+			if (P.Num() > 1) Draw(P, 0.7f * Hit, 1.2f, false, 1.4f, 0.6f * Ping);
+		}
+		Wire.Draw(Pen);
+
+		// What it has to say about each part, on a line to the part.
+		struct FNote { float At; V Part; float Y; const TCHAR* Name; };
+		static const FNote Notes[] = { { EarsAt, V(0.f, -0.98f, 0.02f), 236.f, TEXT("EARS") }, { BulletAt, V(0.f, 0.f, 0.f), 446.f, TEXT("CASE") }, { CellAt, V(0.f, 0.95f, 0.f), 656.f, TEXT("CELL") } };
+		constexpr float NoteX = 1430.f;
+		for (int32 i = 0; i < 3; ++i)
+		{
+			const FNote& N = Notes[i];
+			const float In = Step(N.At, N.At + 0.35f, Time) * (1.f - Leave);
+			if (In <= 0.f) continue;
+			const FVector2f Part = View.Put(i == 1 ? Nose - Into * 0.55f : N.Part), Elbow(NoteX - 70.f, N.Y - 8.f), End(NoteX - 18.f, N.Y - 8.f);
+			Pen.Line(Part, FMath::Lerp(Part, Elbow, FMath::Min(1.f, In * 1.6f)), 1.6f, Hex(Dim, 0.8f * In));
+			if (In > 0.6f) Pen.Line(Elbow, End, 1.6f, Hex(Dim, 0.8f * In));
+			Pen.Disc(Part, 4.f, Hex(Hot, In));
+		}
+	}
 
 	void Boot(FGTPen& Pen, float Time)
 	{
-		constexpr float V = Left + Body * 0.6f * 16.f;		// the column of answers
-		constexpr float R = 418.f;
+		constexpr float NoteX = 1430.f, Small = 26.f;
 		static const FLine Lines[] =
 		{
-			{ 1.30f, Left, 292.f, TEXT("CRADLE M2"), 84.f, 22.f },
-			{ 1.95f, Left, 350.f, TEXT("ARMY ISSUE"), Body, 40.f },
-			{ 2.35f, V, 350.f, TEXT("SGT KANE, E."), Body, 40.f, Dim },
-			{ 2.75f, Left, R + Row * 0, TEXT("CELL"), Body, 60.f, Dim },
-			{ 2.95f, V, R + Row * 0, TEXT("71%") },
-			{ 3.10f, Left, R + Row * 1, TEXT("LEFT EAR"), Body, 60.f, Dim },
-			{ 3.30f, V, R + Row * 1, TEXT("OK") },
-			{ 3.42f, Left, R + Row * 2, TEXT("RIGHT EAR"), Body, 60.f, Dim },
-			{ 3.62f, V, R + Row * 2, TEXT("NO ANSWER"), Body, 60.f, Lit, 4.75f },
-			{ 4.75f, V, R + Row * 2, TEXT("NO ANSWER. AGAIN"), Body, 90.f, Lit, 5.55f },
-			{ 5.55f, V, R + Row * 2, TEXT("OK"), Body, 60.f },
-			{ 5.70f, Left, R + Row * 3, TEXT("CASE"), Body, 60.f, Dim },
-			{ 5.85f, V, R + Row * 3, TEXT("1 BULLET. HOLDING") },
-			{ 6.30f, Left, R + Row * 4, TEXT("ORDERS"), Body, 60.f, Dim },
-			{ 6.45f, V, R + Row * 4, TEXT("NONE SINCE DISCHARGE") },
-			{ 7.15f, Left, R + Row * 5.5f, TEXT("SIGNATURE EXPIRED 2,214 DAYS"), Body, 60.f },
-			{ 7.95f, Left, R + Row * 6.5f, TEXT("HALDEN CIVIL LINK: LIMITED"), Body, 60.f },
-			{ 8.75f, Left, R + Row * 8.f, TEXT(">"), Body, 60.f },
-			{ 9.10f, Left + Body * 1.2f, R + Row * 8.f, TEXT("PLAY 0417"), Body, 17.f },
+			{ EarsAt, NoteX, 236.f, TEXT("LEFT EAR   OK"), Small, 60.f, Lit, LetsGo },
+			{ EarsAt + 0.28f, NoteX, 276.f, TEXT("RIGHT EAR"), Small, 60.f, Lit, LetsGo },
+			{ Silent, NoteX + 11 * Small * 0.6f, 276.f, TEXT("NO ANSWER"), Small, 60.f, Lit, Again },
+			{ Again, NoteX + 11 * Small * 0.6f, 276.f, TEXT("AGAIN"), Small, 60.f, Hot, Answers },
+			{ Answers, NoteX + 11 * Small * 0.6f, 276.f, TEXT("OK"), Small, 60.f, Lit, LetsGo },
+			{ BulletAt, NoteX, 446.f, TEXT("1 BULLET"), Small, 50.f, Hot, LetsGo },
+			{ BulletAt + 0.42f, NoteX, 486.f, TEXT("HOLDING"), Small, 30.f, Lit, LetsGo },
+			{ CellAt, NoteX, 656.f, TEXT("CELL 71%"), Small, 60.f, Lit, LetsGo },
+			{ Named, 150.f, 372.f, TEXT("CRADLE M2"), 112.f, 20.f, Lit, LetsGo },
+			{ Named + 0.45f, 152.f, 428.f, TEXT("ARMY ISSUE   SGT KANE, E."), Small, 50.f, Dim, LetsGo },
+			{ OrdersAt, 152.f, 536.f, TEXT("ORDERS      NONE SINCE DISCHARGE"), Small, 70.f, Lit, LetsGo },
+			{ OrdersAt + 0.42f, 152.f, 578.f, TEXT("SIGNATURE   EXPIRED 2,214 DAYS"), Small, 70.f, Lit, LetsGo },
+			{ OrdersAt + 0.84f, 152.f, 620.f, TEXT("CITY LINK   LIMITED"), Small, 70.f, Lit, LetsGo },
+			{ PlayAt, 152.f, 726.f, TEXT("> PLAY 0417"), 34.f, 18.f, Hot, LetsGo },
 		};
-		static const FHang Hangs[] = { { 3.85f, 0.9f }, { 4.95f, 0.6f }, { 7.55f, 0.3f } };
+		static const FHang Hangs[] = { { Silent + 0.1f, 0.55f }, { Again + 0.1f, 0.4f } };
+		if (Time < Opens)
+		{
+			// The glass wakes: a point, then a line, then a picture.
+			const float In = Step(0.10f, 0.22f, Time), Wide = 4.f + 1500.f * FMath::Square(Step(0.24f, 0.50f, Time));
+			Pen.Glow(960.f - Wide * 0.5f, 538.f, Wide, 4.f, 60.f, Hex(Lit, 0.30f * In));
+			Pen.Rect(960.f - Wide * 0.5f, 538.f, Wide, 4.f, Hex(Hot, In));
+			return;
+		}
+		const float Open = Settle((Time - Opens) / 0.32f), Fade = FMath::Exp(-(Time - Opens) * 6.f);
+		if (Fade > 0.01f) { const float Tall = PageH * Open; Pen.Shade(-Pen.Over, 540.f - Tall * 0.5f, PageW + Pen.Over * 2.f, Tall * 0.5f, Hex(Lit, 0.f), Hex(Lit, 0.30f * Fade)); Pen.Shade(-Pen.Over, 540.f, PageW + Pen.Over * 2.f, Tall * 0.5f, Hex(Lit, 0.30f * Fade), Hex(Lit, 0.f)); }
 		FScreen Screen{ Pen, Time, Hangs, UE_ARRAY_COUNT(Hangs) };
-		if (Time < 1.30f) Screen.Cursor(Left, 292.f, 84.f, Time + 0.25f, Step(0.f, 0.08f, Time));
-		else Screen.Run(Lines, UE_ARRAY_COUNT(Lines));
-		Pen.Scan(0.f, 200.f, PageW, 680.f, 0.26f);
+		Device(Pen, Time);
+		if (Time < LetsGo) Screen.Run(Lines, UE_ARRAY_COUNT(Lines));
+		// His pulse, under everything. When the memory starts, the same line becomes her voice.
+		const float Go = Step(LetsGo, BootSeconds, Time);
+		Pulse(Pen, Time, Opens + 0.35f, FMath::Lerp(PulseY, RidgeFront, Go), Go, 1.f);
+		if (Time < LetsGo && Time > 1.2f) Pen.Text(TEXT("PULSE 62"), 152.f, PulseY + 46.f, 20.f, EGTFace::Chip, Hex(Dim, Step(1.2f, 1.6f, Time)));
+		Pen.Scan(-Pen.Over, 0.f, PageW + Pen.Over * 2.f, PageH, 0.24f);
 	}
 
 	// ------------------------------------------------------------ the stored memory
 
-	/** A pencil stroke through a few points, sampled evenly enough to be dotted. */
-	TArray<FVector2f> Curve(const TArray<FVector2f>& P, int32 Between, bool bClosed = false)
+	/**
+	 * Her voice as a country. Every row is a moment of it: new ones rise at the front and roll away from us, so what she said last is nearest.
+	 * When she is done the rows stand up, square off and light their windows: it was the city all along.
+	 */
+	void Ridges(FGTPen& Pen, float Time, const FGTVoice& Voice, float City, float Ground)
 	{
-		TArray<FVector2f> Out;
-		const int32 N = P.Num(), Spans = bClosed ? N : N - 1;
-		auto At = [&](int32 i) { return bClosed ? P[(i + N) % N] : P[FMath::Clamp(i, 0, N - 1)]; };
-		for (int32 i = 0; i < Spans; ++i)
+		constexpr float Rate = 7.f, Life = 5.4f, Horizon = 318.f;
+		constexpr int32 Cols = 110;
+		const float T0 = Voice.Delay, End = Voice.Delay + Voice.Seconds;
+		const int32 Newest = FMath::FloorToInt(Time * Rate), Oldest = FMath::Max(0, Newest - int32(Life * Rate));
+		TArray<FVector2f> Row;
+		Row.SetNum(Cols + 1);
+		TArray<float> Light;
+		Light.SetNum(Cols + 1);
+		for (int32 k = Oldest; k <= Newest + 1; ++k)
 		{
-			const FVector2f A = At(i - 1), B = At(i), C = At(i + 1), D = At(i + 2);
-			for (int32 k = 0; k < Between; ++k)
+			// The one at the very front is still being drawn, now.
+			const bool bLive = k == Newest + 1;
+			const float When = bLive ? Time : k / Rate, Age = Time - When, Far = Age / Life;
+			const float Z = 1.f + Far * 4.2f, Y = Horizon + (RidgeFront - Horizon + 420.f * City) / Z, Half = FMath::Lerp(1500.f, 2100.f, City) / Z;
+			const float Told = (When - T0) / FMath::Max(0.1f, Voice.Seconds);
+			const bool bLost = Told > LostFrom && Told < LostTo;
+			const float Loud = bLost ? 0.f : 0.65f * Voice.At(When) + 0.35f * Voice.At(When - 0.04f);
+			const float Fog = FMath::Pow(1.f - FMath::Clamp(Far, 0.f, 1.f), 0.9f);
+			for (int32 c = 0; c <= Cols; ++c)
 			{
-				const float T = float(k) / Between;
-				Out.Add((B * 2.f + (C - A) * T + (A * 2.f - B * 5.f + C * 4.f - D) * (T * T) + (B * 3.f - A - C * 3.f + D) * (T * T * T)) * 0.5f);
+				const float U = 2.f * c / Cols - 1.f;
+				// A voice has a few strong tones. They wander as she speaks, so the hills run on from row to row.
+				float H = 0.f;
+				for (int32 j = 0; j < 8; ++j)
+				{
+					const float At = 0.36f * FMath::Sin(j * 2.4f + When * (0.5f + 0.9f * Hash(j, 1))), Wide = 0.022f + 0.035f * Hash(j, 2);
+					H += (0.35f + 0.65f * FMath::Abs(FMath::PerlinNoise1D(When * 3.1f + j * 13.7f)) * 1.8f) * FMath::Exp(-FMath::Square((U - At) / Wide)) * (1.f - 0.07f * j);
+				}
+				H = H * Loud * FMath::Exp(-FMath::Square(U * 1.9f)) + 0.035f * (Hash(c, k & 1023) - 0.5f) * (0.25f + Loud) ;
+				if (City > 0.f)
+				{
+					// Towers: a few columns share a roof.
+					const int32 Tower = (c + (k % 3)) / 3;
+					const float Roof = (0.10f + 0.95f * FMath::Square(Hash(Tower * 7 + 3, k & 1023))) * (0.35f + 0.65f * FMath::Exp(-FMath::Square(U * 1.5f)));
+					const float Up = Settle(City * 1.7f - 0.6f * Hash(Tower, k & 1023) - 0.1f);
+					H = FMath::Lerp(H, Roof, Up);
+				}
+				Row[c] = FVector2f(960.f + U * Half, Y - H * FMath::Lerp(330.f, 560.f, City) / Z);
 			}
-		}
-		Out.Add(bClosed ? P[0] : P[N - 1]);
-		return Out;
-	}
-
-	/** Lily at seven in her father's helmet, as well as an army chip can picture it: points first, then lines it is nearly sure of. */
-	void Lily(FGTPen& Pen, float Time, const FGTVoice& Voice)
-	{
-		const float Told = FMath::Clamp((Time - Voice.Delay) / Voice.Seconds, 0.f, 1.f);
-		const float Loud = Voice.At(Time) * 0.6f + Voice.At(Time - 0.05f) * 0.4f;
-		const bool bLost = Told > LostFrom && Told < LostTo;
-		const int32 Guess = int32(Time * 7.f);		// it draws her again seven times a second
-		const FVector2f Mid(960.f, 330.f);
-		constexpr float Unit = 124.f;
-		// The salute comes with the order, snaps up, and wobbles.
-		const float Since = (Told - OrderFrom) * Voice.Seconds;
-		const float Arm = Since > 0.f ? 1.f - FMath::Exp(-Since * 7.f) * FMath::Cos(Since * 10.f) : 0.f;
-		const float Tilt = -0.07f + 0.10f * Loud * FMath::Sin(Time * 9.f) - 0.05f * Arm;
-		auto Turn = [](FVector2f P, FVector2f About, float A) { const FVector2f D = P - About; return About + FVector2f(D.X * FMath::Cos(A) - D.Y * FMath::Sin(A), D.X * FMath::Sin(A) + D.Y * FMath::Cos(A)); };
-		const FVector2f Neck(0.f, 0.9f);
-
-		int32 Stroke = 0;
-		auto Draw = [&](TArray<FVector2f> P, float Turned = 0.f, float Weight = 1.f)
-		{
-			const int32 Seed = ++Stroke * 131;
-			const float Begin = 0.45f + Stroke * 0.085f;
-			for (int32 i = 0; i < P.Num(); ++i)
+			// Hills have slopes. Walls don't.
+			if (City > 0.f) for (int32 c = Cols; c > 0; --c) if ((c + (k % 3)) % 3 == 0) Row[c].X = FMath::Lerp(Row[c].X, Row[c - 1].X + 0.01f, FMath::Min(1.f, City * 1.6f));
+			// Each row hides what is behind it.
+			for (int32 c = 0; c < Cols; ++c) if (FMath::Max(Row[c].Y, Row[c + 1].Y) > 0.f) Pen.Shape({ Row[c], Row[c + 1] + FVector2f(0.6f, 0.f), FVector2f(Row[c + 1].X + 0.6f, Y + 60.f / Z), FVector2f(Row[c].X, Y + 60.f / Z) }, Hex(0, Ground));
+			const float Heat = FMath::Exp(-Age * 5.f), Bright = (0.13f + 0.80f * Fog * (0.35f + 0.65f * FMath::Exp(-Age * 0.55f))) * Ground;
+			const float Wide = FMath::Max(1.1f, 2.6f / FMath::Pow(Z, 0.4f));
+			if (Age < 2.4f && !bLost) { for (int32 c = 0; c <= Cols; ++c) Light[c] = 1.f - FMath::Square(2.f * c / Cols - 1.f); Pen.Soft(Row, Light, 30.f / Z, Hex(Lit, 0.20f * Bright * (1.f - Age / 2.4f))); }
+			for (int32 c = 0; c < Cols; ++c)
 			{
-				if (Turned != 0.f) P[i] = Turn(P[i], Neck, Turned);
-				P[i].Y += Loud * 0.02f;
-				const float Wander = bLost ? 0.10f : 0.013f;
-				P[i] = P[i] + FVector2f(Hash(Seed + i, Guess) - 0.5f, Hash(Seed + i, Guess + 77) - 0.5f) * Wander;
-				// Every point flies in from where it was filed.
-				const float Come = Settle((Time - Begin - Hash(Seed, i) * 0.5f) / 0.9f);
-				P[i] = P[i] + FVector2f(Hash(i, Seed) - 0.5f, Hash(i, Seed + 9) - 0.5f) * (1.f - Come) * 3.2f;
-				P[i] = Mid + P[i] * Unit;
+				if (bLost && (Hash(c, k) < 0.6f)) continue;
+				const float Edge = 1.f - FMath::Square(2.f * c / Cols - 1.f);
+				const FVector2f A = Row[c], B = Row[c + 1];
+				if (B.X < -Pen.Over || A.X > PageW + Pen.Over) continue;
+				Pen.Line(A, B, Wide, Hex(Lit, Bright * Edge));
+				if (Heat > 0.05f) Pen.Line(A, B, Wide, Hex(Hot, Heat * Edge * Ground));
 			}
-			for (int32 i = 0; i < P.Num(); ++i)
+			if (City > 0.25f)
 			{
-				const float Seen = Step(0.f, 0.4f, Time - Begin - Hash(Seed, i) * 0.3f);
-				const float Sure = Step(0.f, 0.35f, Time - Begin - 1.15f - i * 0.018f);
-				const bool bGone = bLost && Hash(Seed + i, Guess / 2) < 0.62f;
-				if (bGone) continue;
-				if (i + 1 < P.Num() && Hash(Seed + i, Guess) > 0.035f) Pen.Line(P[i], P[i + 1], 2.6f * Weight, Hex(Lit, 0.88f * Sure * Weight));
-				if (i % 2 == 0) Pen.Rect(P[i].X - 2.f, P[i].Y - 2.f, 4.f, 4.f, Hex(Lit, Seen * FMath::Lerp(0.9f, 0.55f, Sure)));
+				// Windows.
+				const float On = Step(0.25f, 0.9f, City) * Ground;
+				for (int32 c = 1; c < Cols; ++c)
+				{
+					if ((c + (k % 3)) % 3 == 2) continue;		// the wall between two towers
+					const float X = (Row[c].X + Row[c + 1].X) * 0.5f, Top = FMath::Max(Row[c].Y, Row[c + 1].Y), Gap = 15.f / Z, S = 5.5f / Z;
+					for (int32 r = 1; r < 12; ++r)
+					{
+						const float Wy = Top + r * Gap;
+						if (Wy > Y - 3.f / Z || X < -Pen.Over || X > PageW + Pen.Over) break;
+						const float H = Hash(c * 131 + r, k & 1023);
+						if (H > 0.40f || H / 0.40f > On * 1.4f) continue;
+						Pen.Rect(X - S, Wy - S * 0.5f, S * 2.f, S, Hex(Lit, 0.55f * Fog * On));
+					}
+				}
 			}
-		};
-		using F = FVector2f;
-		// Helmet, far too big.
-		Draw(Curve({ F(-1.00f, 0.06f), F(-1.02f, -0.42f), F(-0.70f, -0.92f), F(0.f, -1.14f), F(0.70f, -0.92f), F(1.02f, -0.42f), F(1.00f, 0.06f) }, 5), Tilt);
-		Draw(Curve({ F(-1.00f, 0.06f), F(-1.22f, 0.20f), F(-0.62f, 0.30f), F(0.f, 0.34f), F(0.62f, 0.30f), F(1.22f, 0.20f), F(1.00f, 0.06f) }, 4), Tilt);
-		Draw(Curve({ F(-1.00f, 0.06f), F(-0.5f, 0.17f), F(0.f, 0.20f), F(0.5f, 0.17f), F(1.00f, 0.06f) }, 4), Tilt, 0.7f);
-		// Face under it: round, all cheeks, one tooth missing.
-		Draw(Curve({ F(-0.66f, 0.30f), F(-0.68f, 0.58f), F(-0.44f, 0.90f), F(0.f, 1.02f), F(0.44f, 0.90f), F(0.68f, 0.58f), F(0.66f, 0.30f) }, 4));
-		Draw(Curve({ F(-0.06f, 0.47f), F(0.f, 0.52f), F(0.07f, 0.47f) }, 3), 0.f, 0.8f);
-		const float Grin = 0.05f + 0.10f * Loud;
-		Draw(Curve({ F(-0.32f, 0.63f), F(-0.14f, 0.71f + Grin * 0.7f), F(0.02f, 0.73f + Grin), F(0.18f, 0.71f + Grin * 0.7f), F(0.34f, 0.61f) }, 3));
-		Draw(Curve({ F(-0.32f, 0.63f), F(-0.02f, 0.69f), F(0.34f, 0.61f) }, 4), 0.f, 0.8f);
-		Draw({ F(0.02f, 0.69f), F(0.025f, 0.69f + Grin * 0.8f) }, 0.f, 0.8f);
-		Draw({ F(0.12f, 0.685f), F(0.12f, 0.69f + Grin * 0.75f) }, 0.f, 0.8f);
-		// Two bunches, and a strap nobody did up.
-		for (const float D : { -1.f, 1.f })
-		{
-			const float Fly = Tilt * 1.2f * D + 0.04f * Loud;
-			Draw(Curve({ F(0.72f * D, 0.40f), F(0.98f * D, 0.36f - Fly), F(1.26f * D, 0.62f - Fly), F(1.22f * D, 1.00f), F(1.06f * D, 1.16f), F(0.98f * D, 0.86f), F(0.72f * D, 0.48f) }, 3));
-			Draw({ F(0.80f * D, 0.34f), F(0.82f * D, 0.54f) });
-		}
-		Draw(Curve({ F(0.64f, 0.30f), F(0.58f, 0.92f), F(0.30f, 1.24f + Loud * 0.05f) }, 4), Tilt * 0.6f, 0.7f);
-		// His jacket, down to her knees.
-		Draw(Curve({ F(-0.26f, 1.00f), F(-0.40f, 1.18f), F(-0.74f, 1.34f), F(-0.94f, 1.62f), F(-1.02f, 2.10f), F(-1.10f, 2.62f) }, 4));
-		Draw(Curve({ F(0.26f, 1.00f), F(0.40f, 1.18f), F(0.74f, 1.34f), F(0.98f, 1.62f), F(1.10f, 2.10f), F(1.18f, 2.62f) }, 4));
-		Draw({ F(-0.40f, 1.18f), F(-0.22f, 1.40f), F(0.f, 1.56f), F(0.22f, 1.40f), F(0.40f, 1.18f) });
-		Draw(Curve({ F(0.f, 1.56f), F(0.02f, 2.0f), F(0.f, 2.62f) }, 4), 0.f, 0.7f);
-		Draw({ F(0.24f, 1.82f), F(0.48f, 1.82f), F(0.78f, 1.82f), F(0.78f, 2.03f), F(0.48f, 2.03f), F(0.24f, 2.03f), F(0.24f, 1.82f) }, 0.f, 0.8f);
-		if (Time > 3.6f && !bLost) Pen.Text(TEXT("KANE"), Mid.X + 0.51f * Unit, Mid.Y + 1.985f * Unit, 19.f, EGTFace::Chip, Hex(Lit, 0.85f * Step(3.6f, 4.f, Time)), 0.5f);
-		// The arm that salutes: from hanging to the rim of the helmet. A sleeve is the bone line pushed out on both sides.
-		if (Arm > 0.02f)
-		{
-			const FVector2f Shoulder(-0.78f, 1.52f);
-			const FVector2f Elbow = Shoulder + F(FMath::Lerp(-0.30f, -1.02f, Arm), FMath::Lerp(0.85f, 0.10f, Arm));
-			const FVector2f Hand(FMath::Lerp(-1.05f, -1.04f, Arm), FMath::Lerp(3.2f, 0.24f, Arm));
-			const FVector2f Up = (Elbow - Shoulder).GetSafeNormal(), Along = (Hand - Elbow).GetSafeNormal();
-			const FVector2f U(-Up.Y, Up.X), V(-Along.Y, Along.X), Bend = (U + V).GetSafeNormal(), Cuff = Elbow + (Hand - Elbow) * 0.52f;
-			for (const float D : { -1.f, 1.f }) Draw(Curve({ Shoulder + U * (0.17f * D), Elbow + Bend * ((D > 0.f ? 0.20f : 0.26f) * D) - Up * 0.10f, Elbow + Bend * ((D > 0.f ? 0.20f : 0.28f) * D) + Along * 0.10f, Cuff + V * (0.19f * D) }, 4));
-			Draw({ Cuff - V * 0.22f, Cuff - V * 0.07f, Cuff + V * 0.07f, Cuff + V * 0.22f });
-			Draw({ Cuff - V * 0.22f + Along * 0.11f, Cuff - V * 0.07f + Along * 0.11f, Cuff + V * 0.07f + Along * 0.11f, Cuff + V * 0.22f + Along * 0.11f }, 0.f, 0.7f);
-			const FVector2f Wrist = Hand - Along * 0.22f;
-			Draw(Curve({ Cuff - V * 0.10f + Along * 0.11f, Wrist - V * 0.09f, Hand - V * 0.12f, Hand + Along * 0.26f - V * 0.04f, Hand + Along * 0.24f + V * 0.06f, Hand + V * 0.11f, Wrist + V * 0.09f, Cuff + V * 0.10f + Along * 0.11f }, 3));
 		}
 	}
 
 	/** Ends above the subtitle rows, so her words can run under it. */
 	void Memory(FGTPen& Pen, float Time, const FGTVoice& Voice)
 	{
-		constexpr float X0 = 384.f, X1 = 1536.f, Base = 750.f;
-		const float Told = FMath::Clamp((Time - Voice.Delay) / Voice.Seconds, 0.f, 1.f), Head = FMath::Lerp(X0, X1, Told);
-		const bool bLost = Told > LostFrom && Told < LostTo;
+		const float End = MemorySeconds(Voice), Done = Voice.Delay + Voice.Seconds;
+		const float City = Step(Done - 0.15f, Done + 1.5f, Time);
+		// At the very end the glass clears and the real city is behind it.
+		const float Ground = Step(End, End - ClearSeconds, Time);
+		Pen.Fill(Hex(0, Ground));
+		Ridges(Pen, Time, Voice, City, Ground);
+		// One of those windows is warm. It is where his will be when the real city comes through: see the first shot in GTScene.
+		const float Warm = Step(0.45f, 0.95f, City) * Step(End + 0.1f, End - 0.5f, Time);
+		if (Warm > 0.f)
+		{
+			const FVector2f At(HomeX, HomeY);
+			Pen.Glow(At.X - 12.f, At.Y - 5.f, 24.f, 10.f, 34.f, Hex(0xFFA445, 0.30f * Warm));
+			Pen.Rect(At.X - 14.f, At.Y - 6.f, 28.f, 12.f, Hex(0xFFD296, Warm));
+		}
 		FScreen Screen{ Pen, Time };
-		Lily(Pen, Time, Voice);
-
-		// The trace. Real loudness, one bar for every eight pixels; what has not been played is a dotted line.
-		constexpr int32 Bars = 144;
-		constexpr float Pitch = (X1 - X0) / Bars;
-		const float Open = Step(0.3f, 0.9f, Time);
-		for (int32 i = 0; i < Bars; ++i)
+		const float Out = Step(Done + 0.7f, Done + 0.1f, Time);
+		if (Out > 0.f)
 		{
-			const float F = (i + 0.5f) / Bars, X = X0 + (i + 0.5f) * Pitch;
-			const bool bHole = F > LostFrom && F < LostTo;
-			if (F > Told) { if (i % 2 == 0 && F < Open) Pen.Rect(X - 1.5f, Base - 1.5f, 3.f, 3.f, Hex(Dim, 0.6f)); continue; }
-			const float Age = (Told - F) * Voice.Seconds, Heat = FMath::Exp(-Age * 4.f);
-			if (bHole) continue;
-			const float Tall = FMath::Max(3.f, Voice.At(Voice.Delay + F * Voice.Seconds) * 84.f * (0.8f + 0.2f * Hash(i, 4)));
-			Pen.Rect(X - 2.f, Base - Tall, 4.f, Tall * 2.f, Hex(Lit, 0.62f + 0.38f * FMath::Exp(-Age * 0.7f)));
-			if (Heat > 0.02f) Pen.Rect(X - 2.f, Base - Tall, 4.f, Tall * 2.f, Hex(Hot, Heat));
+			const float Told = FMath::Clamp((Time - Voice.Delay) / Voice.Seconds, 0.f, 1.f);
+			const FLine Lines[] =
+			{
+				{ 0.10f, 150.f, 128.f, TEXT("STORED MEMORY 0417"), 26.f, 60.f, Dim },
+				{ 0.35f, 148.f, 206.f, TEXT("LILY"), 84.f, 16.f },
+				{ 0.85f, 152.f, 250.f, TEXT("PLAYED 1,306 TIMES"), 26.f, 60.f, Dim },
+			};
+			if (Out > 0.5f) for (const FLine& L : Lines) Screen.Type(L);
+			const int32 Now = int32(FMath::Clamp(Time - Voice.Delay, 0.f, Voice.Seconds)), All = FMath::RoundToInt(Voice.Seconds);
+			const float In = Step(0.6f, 0.9f, Time) * Out;
+			Pen.Text(FString::Printf(TEXT("0:%02d"), Now), 1470.f, 128.f, 26.f, EGTFace::Chip, Hex(Lit, In));
+			Pen.Text(FString::Printf(TEXT("0:%02d"), All), 1770.f, 128.f, 26.f, EGTFace::Chip, Hex(Dim, In), 1.f);
+			Pen.Rect(1470.f, 148.f, 300.f, 2.f, Hex(Dim, 0.5f * In));
+			Pen.Rect(1470.f, 146.f, 300.f * Told, 6.f, Hex(Lit, In));
+			if (Told > LostFrom)
+			{
+				// A hole in the recording, and the chip's own words for it.
+				const bool bFlag = Told < LostTo + 0.04f;
+				Pen.Rect(1470.f + 300.f * LostFrom, 142.f, 300.f * (FMath::Min(Told, LostTo) - LostFrom), 14.f, Hex(0));
+				if (bFlag) Pen.Rect(1464.f, 170.f, 184.f, 32.f, Hex(Lit, In));
+				Pen.Text(TEXT("SECTOR LOST"), 1470.f, 194.f, 26.f, EGTFace::Chip, bFlag ? Hex(Black, In) : Hex(Dim, In));
+			}
 		}
-		const float H0 = FMath::Lerp(X0, X1, LostFrom), H1 = FMath::Lerp(X0, X1, LostTo);
-		if (Told > LostFrom)
-		{
-			// The hole it leaves: an outline, and the chip's own words for it.
-			const float A = bLost ? 1.f : 0.75f, To = FMath::Min(Head, H1);
-			for (const float Y : { Base - 46.f, Base + 44.f }) Pen.Rect(H0 + 2.f, Y, To - H0 - 4.f, 2.f, Hex(Dim, A));
-			Pen.Rect(H0 + 2.f, Base - 46.f, 2.f, 92.f, Hex(Dim, A));
-			if (To >= H1) Pen.Rect(H1 - 4.f, Base - 46.f, 2.f, 92.f, Hex(Dim, A));
-		}
-		if (Told > 0.f && Told < 1.f) { Pen.Glow(Head - 1.f, Base - 54.f, 2.f, 108.f, 46.f, Hex(Lit, 0.10f)); Pen.Rect(Head - 1.f, Base - 90.f, 2.f, 180.f, Hex(Hot, 0.9f)); }
-		if (Told > LostFrom)
-		{
-			const FString Words(TEXT("SECTOR LOST"));
-			const float Size = 22.f, Width = Words.Len() * Size * 0.6f, X = (H0 + H1) * 0.5f - Width * 0.5f, Y = Base + 116.f;
-			const bool bFlag = bLost && FMath::Frac((Told - LostFrom) * Voice.Seconds * 4.f) < 0.6f;
-			if (bFlag) Pen.Rect(X - 8.f, Y - 21.f, Width + 16.f, 29.f, Hex(Lit));
-			Pen.Text(Words, X, Y, Size, EGTFace::Chip, bFlag ? Hex(Black) : Hex(Dim));
-		}
-
-		const FLine Lines[] =
-		{
-			{ 0.15f, Left, 122.f, TEXT("STORED MEMORY 0417 - LILY, AGE 7"), 34.f, 60.f },
-			{ 0.95f, Left, 164.f, TEXT("PLAYED 1,306 TIMES"), 22.f, 60.f, Dim },
-		};
-		for (const FLine& L : Lines) Screen.Type(L);
-		const int32 Now = int32(FMath::Clamp(Time - Voice.Delay, 0.f, Voice.Seconds)), All = FMath::RoundToInt(Voice.Seconds);
-		if (Time > 0.9f)
-		{
-			Pen.Text(FString::Printf(TEXT("0:%02d"), Now), X0, Base + 116.f, 22.f, EGTFace::Chip, Hex(Lit));
-			Pen.Text(FString::Printf(TEXT("0:%02d"), All), X1, Base + 116.f, 22.f, EGTFace::Chip, Hex(Dim), 1.f);
-		}
-		Pen.Scan(0.f, 70.f, PageW, 820.f, 0.30f);
-		// Cut off the way he shuts it: the picture drops to a line, the line goes out.
-		const float End = MemorySeconds(Voice), Shut = Step(End - 0.28f, End - 0.06f, Time);
-		if (Shut > 0.f)
-		{
-			Pen.Rect(-Pen.Over, -Pen.Above, PageW + Pen.Over * 2.f, Pen.Above + PageH * 0.5f * Shut, Hex(0, 1.f));
-			Pen.Rect(-Pen.Over, PageH - PageH * 0.5f * Shut, PageW + Pen.Over * 2.f, Pen.Above + PageH * 0.5f * Shut, Hex(0, 1.f));
-			Pen.Rect(X0, PageH * 0.5f - 1.5f, X1 - X0, 3.f, Hex(Hot, Shut * Step(End, End - 0.08f, Time)));
-		}
+		Pen.Scan(-Pen.Over, 0.f, PageW + Pen.Over * 2.f, PageH, 0.24f * Ground);
 	}
 
 	// ------------------------------------------------------------ over the game
@@ -455,7 +590,6 @@ void GTScreens::DrawChip(FGTPen& Pen, EGTChip Part, float Time, const FGTVoice& 
 	case EGTChip::Memory:
 		if (Said.Seconds <= 0.f) Said.Seconds = 11.95f;
 		if (Said.Delay <= 0.f) Said.Delay = 1.2f;
-		Pen.Fill(Hex(0));
 		Memory(Pen, Time, Said);
 		break;
 	case EGTChip::Notice:

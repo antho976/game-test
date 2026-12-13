@@ -77,7 +77,11 @@ His old crew and other unpossessed people are out there. The crew does not want 
 
 ### The daughter
 
-She is about 10. The AI does not possess children. It collects them and uses their young brains as processing power, and Lily is one of them. She is also bait: the AI saw his old army chip hold, and it wants unhackable chips like his in its hands to build a super crew, so it lets him follow her.
+She is grown: 27, draws for a living, home for dinner that night. (The director made her an adult on 13 December 2026. The rest of this section is a proposal that fits the change and is waiting for a yes.)
+
+She never had a chip put in. The AI can only write to people through one, so at nine o'clock it cannot touch her. It calls people like her the unwritten, and it collects them: they are the only minds in Halden that it cannot read, and it wants to know why they said no. She is also bait: the AI saw his old army chip hold, and it wants unhackable chips like his in its hands to build a super crew, so it lets him follow her.
+
+The ending needs a chip with her memories on it. In this version the AI puts one in her after it takes her. That chip is the last thing left of her, and the thing she had always refused.
 
 ### Names
 
@@ -103,13 +107,13 @@ The opening is the night of the incident, from an ordinary evening at home to th
 
 | Minutes | Place | What happens | What it teaches or plants |
 | --- | --- | --- | --- |
-| 0 to 4 | Home | An ordinary evening with Mara and Lily. The player walks the apartment. A news broadcast plays in the background: an official announces a safety update going out tonight. | The family. Everyone is chipped. His chip is old and looked down on. The officials pushed tonight's update. Chips hold memories. |
+| 0 to 4 | Home | An ordinary evening with Mara and Lily. The player walks the apartment. A news broadcast plays in the background: an official announces a safety update going out tonight. | The family. Everyone but Lily is chipped. His chip is old and looked down on. The officials pushed tonight's update. Chips hold memories. |
 | 4 to 7 | Home | The incident. Screens and lights across the city change at once. His wife stops mid-sentence. His chip throws errors and holds, and the AI notices. | The scale of it, seen from one window. Why he is spared, and why the AI wants him. |
 | 7 to 12 | Home | His wife speaks in her own voice, slightly wrong, and attacks. Neighbours take Lily while he is pinned. The scene ends when the player kills her. | First powerless scene: unarmed, and no option that saves her. |
 | 12 to 14 | Home | Aftermath, as a cinematic. Silence. He leaves. | The tone of the whole game. |
 | 14 to 20 | Stairwell and corridors | Possessed neighbours stand still, listening. Some talk like themselves. He has no gun. | Stealth: sight, sound, hiding, the takedown. |
 | 20 to 25 | Street | He gets a pistol with a few rounds. One shot turns every head on the block. | Guns alone never solve it. Scarcity. |
-| 25 to 30 | Tunnel | He sees Lily loaded into a transport with other children. The AI lets him see her. His chip is hijacked for seconds while something he cannot kill closes in. He gets through a door or dies. An old army channel crackles: his crew. Title. | Second powerless scene. His chip can be turned against him. The crew exists. She is bait. |
+| 25 to 30 | Tunnel | He sees Lily loaded into a transport with others who have no chip. The AI lets him see her. His chip is hijacked for seconds while something he cannot kill closes in. He gets through a door or dies. An old army channel crackles: his crew. Title. | Second powerless scene. His chip can be turned against him. The crew exists. She is bait. |
 
 The two powerless scenes are different on purpose. The first takes away the will to fight. The second takes away the ability.
 

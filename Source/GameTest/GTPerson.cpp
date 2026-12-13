@@ -104,7 +104,7 @@ void AGTPerson::Freeze(bool bOn)
 	Face->bPauseAnims = bOn;
 }
 
-FVector AGTPerson::Mouth() const { return GetMesh()->GetSkeletalMeshAsset() ? GetMesh()->GetSocketLocation(TEXT("head")) + FVector(0, 0, 2.f) : GetActorLocation() + FVector(0, 0, Who == EGTWho::Lily ? 25.f : 65.f); }
+FVector AGTPerson::Mouth() const { return GetMesh()->GetSkeletalMeshAsset() ? GetMesh()->GetSocketLocation(TEXT("head")) + FVector(0, 0, 2.f) : GetActorLocation() + FVector(0, 0, Who == EGTWho::Lily ? 34.f : 65.f); }
 
 FVector2D AGTPerson::HeadTurn() const
 {

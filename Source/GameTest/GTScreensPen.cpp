@@ -67,6 +67,25 @@ void FGTPen::Line(FVector2f A, FVector2f B, float Width, const FLinearColor& Col
 	Quad(V, V + 1, V + 5, V + 4); Quad(V + 1, V + 2, V + 6, V + 5); Quad(V + 2, V + 3, V + 7, V + 6);
 }
 
+void FGTPen::Soft(const TArray<FVector2f>& Points, const TArray<float>& Alpha, float Reach, const FLinearColor& Color)
+{
+	const int32 N = Points.Num();
+	if (N < 2) return;
+	Begin(nullptr, true);
+	// One band for the whole line, so the light has no seams where it bends. It falls off steeply and then slowly.
+	static const float Across[] = { -1.f, -0.62f, -0.34f, -0.14f, 0.f, 0.14f, 0.34f, 0.62f, 1.f }, Strong[] = { 0.f, 0.09f, 0.30f, 0.66f, 1.f, 0.66f, 0.30f, 0.09f, 0.f };
+	const int32 V = Verts.Num();
+	const float R = Reach * S;
+	for (int32 i = 0; i < N; ++i)
+	{
+		const FVector2f At = Px(Points[i]);
+		const FVector2f In = (At - Px(Points[FMath::Max(0, i - 1)])).GetSafeNormal(), Out = (Px(Points[FMath::Min(N - 1, i + 1)]) - At).GetSafeNormal();
+		const FVector2f D = (In + Out).GetSafeNormal(), Side(-D.Y, D.X);
+		for (int32 k = 0; k < 9; ++k) { FLinearColor Tint = Color; Tint.A *= Alpha[i] * Strong[k]; Vert(At + Side * (R * Across[k]), Tint); }
+	}
+	for (int32 i = 0; i + 1 < N; ++i) for (int32 k = 0; k < 8; ++k) Quad(V + i * 9 + k, V + i * 9 + k + 1, V + i * 9 + k + 10, V + i * 9 + k + 9);
+}
+
 void FGTPen::Path(const TArray<FVector2f>& Points, float Width, const FLinearColor& Color, bool bClosed)
 {
 	const int32 N = Points.Num();
@@ -99,7 +118,7 @@ void FGTPen::Shape(const TArray<FVector2f>& Points, const FLinearColor& Color)
 	const int32 N = Points.Num();
 	if (N < 3) return;
 	Begin(nullptr, false);
-	FVector2f Mid;
+	FVector2f Mid(0.f, 0.f);
 	for (const FVector2f& P : Points) Mid = Mid + P * (1.f / N);
 	const int32 V = Vert(Px(Mid), Color);
 	FLinearColor Clear = Color;

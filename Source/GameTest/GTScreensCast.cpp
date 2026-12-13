@@ -256,6 +256,7 @@ bool GTScreens::DrawNamed(FGTPen& Pen, const FString& Name, float Time)
 	else if (Name == TEXT("breach")) DrawChip(Pen, EGTChip::Breach, Time, Voice);
 	else if (Name == TEXT("subtitle")) DrawSubtitle(Pen, TEXT("MARA"), TEXT("Plates. Top shelf. And if you break another one, soldier, you're eating off the floor."), Time, 5.f);
 	else if (Name == TEXT("title")) DrawTitle(Pen, Time);
+	else if (Name == TEXT("tele")) DrawTele(Pen, Time);
 	else if (IsCast(Name))
 	{
 		FGTCast Cast;

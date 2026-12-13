@@ -194,6 +194,13 @@ UMaterialInstanceDynamic* UGTBroadcast::ShowOn(UMeshComponent* Mesh, int32 Slot)
 	return Own;
 }
 
+void UGTBroadcast::ShowAtHome(UMeshComponent* Mesh)
+{
+	HomeGlass = ShowOn(Mesh);
+	Home = Mesh;
+	TelePicture = GTScreensArt::NewTarget(this, 1024, 576, true);
+}
+
 void UGTBroadcast::Speak(int32 Speech, const FGTVoice& Voice, bool bStay)
 {
 	Cut(EGTCast::Address);
@@ -222,7 +229,17 @@ FLinearColor UGTBroadcast::Light() const
 	{
 	case EGTCast::Incident: return FLinearColor(0.80f, 0.86f, 0.74f, 1.f);
 	case EGTCast::Ident: return FLinearColor(1.f, 0.78f, 0.46f, 0.10f);
-	default: return FLinearColor(1.f, 0.86f, 0.64f, 0.22f);
+	case EGTCast::Address: case EGTCast::Standby: return FLinearColor(1.f, 0.86f, 0.64f, 0.22f);
+	default: break;
+	}
+	// The programme, with the small unrest of a moving picture.
+	const float Stir = 1.f + 0.10f * FMath::PerlinNoise1D(Tele * 2.7f) + 0.05f * FMath::PerlinNoise1D(Tele * 9.f + 7.f);
+	float In;
+	switch (GTScreens::TeleShow(Tele, &In))
+	{
+	case EGTTele::Cartoon: return In < 3.9f ? FLinearColor(1.f, 0.72f, 0.45f, 0.10f * Stir) : FLinearColor(0.80f, 0.86f, 0.72f, 0.30f * Stir) + FLinearColor(0.20f, -0.06f, -0.22f, 0.16f) * GTScreens::LampGlow(Tele);
+	case EGTTele::Weather: return FLinearColor(0.52f, 0.86f, 0.90f, 0.28f * Stir);
+	default: return FLinearColor(1.f, 0.42f, 0.22f, 0.42f * Stir);
 	}
 }
 
@@ -240,7 +257,20 @@ void UGTBroadcast::Paint()
 
 void UGTBroadcast::Tick(float DeltaTime)
 {
-	if (Airing.Show == EGTCast::Incident) { if (bStale) Paint(); return; }
+	Tele += DeltaTime;
+	if (HomeGlass)
+	{
+		// The whole city changes in one frame, and so does this.
+		const bool bOwn = TeleShown();
+		if (bOwn != bHomeOwn) { bHomeOwn = bOwn; HomeGlass->SetTextureParameterValue(PictureName, bOwn ? TelePicture.Get() : GetPicture()); TeleSince = 1.f; }
+		TeleSince += DeltaTime;
+		if (bOwn && TeleSince >= 1.f / 24.f && Home.IsValid() && Home->WasRecentlyRendered(0.3f))
+		{
+			TeleSince = FMath::Fmod(TeleSince, 1.f / 24.f);
+			GTScreensArt::Render(this, TelePicture, [this](FGTPen& Pen) { GTScreens::DrawTele(Pen, Tele); });
+		}
+	}
+	if (Airing.Show == EGTCast::Incident) { Airing.Time += DeltaTime; if (bStale) Paint(); return; }
 	Airing.Time += DeltaTime;
 	Airing.Air += DeltaTime;
 	Airing.ToNine = FMath::Max(0.6f, Airing.ToNine - DeltaTime * Rate);

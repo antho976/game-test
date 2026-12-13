@@ -38,6 +38,8 @@ public:
 	void Fill(const FLinearColor& Color) { Rect(-Over, -Above, W + Over * 2.f, H + Above * 2.f, Color); }
 	void Rect(float X, float Y, float InW, float InH, const FLinearColor& Color, bool bAdd = false);
 	void Line(FVector2f A, FVector2f B, float Width, const FLinearColor& Color, bool bAdd = false);
+	/** Light round a line, gone at Reach on either side. One strength per point. */
+	void Soft(const TArray<FVector2f>& Points, const TArray<float>& Alpha, float Reach, const FLinearColor& Color);
 	void Path(const TArray<FVector2f>& Points, float Width, const FLinearColor& Color, bool bClosed = false);
 	/** Any convex shape. */
 	void Shape(const TArray<FVector2f>& Points, const FLinearColor& Color);
