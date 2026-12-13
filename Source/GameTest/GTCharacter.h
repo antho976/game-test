@@ -1,0 +1,213 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/StaticMeshComponent.h"
+#include "GameFramework/Character.h"
+#include "GTTypes.h"
+#include "GTVault.h"
+#include "GTCharacter.generated.h"
+
+class AGTEnemy;
+class AGTHinge;
+class AGTInteractable;
+class AGTProp;
+class UPhysicsHandleComponent;
+class UCameraComponent;
+class UInputAction;
+class UInputMappingContext;
+class UPointLightComponent;
+class USpringArmComponent;
+class USkeletalMeshComponent;
+class UStaticMeshComponent;
+struct FInputActionValue;
+
+UENUM(BlueprintType)
+enum class EGTMelee : uint8 { Fists, Pipe, Knife };
+
+/** What a checkpoint gives back. */
+USTRUCT()
+struct FGTPlayerSnapshot
+{
+	GENERATED_BODY()
+	FTransform Transform;
+	FRotator Control = FRotator::ZeroRotator;
+	float Health = 100.f;
+	bool bHasPistol = false;
+	int32 Loaded = 0;
+	int32 Reserve = 0;
+	EGTMelee Melee = EGTMelee::Fists;
+	int32 MeleeUses = 0;
+};
+
+UCLASS()
+class AGTCharacter : public ACharacter
+{
+	GENERATED_BODY()
+public:
+	AGTCharacter();
+
+	// --- Tuning. Change these in the editor's details panel while playing.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GT|Move") float CrouchSpeed = 150.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GT|Move") float WalkSpeed = 230.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GT|Move") float AimSpeed = 170.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GT|Move") float SprintSpeed = 500.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GT|Noise") float CrouchNoise = 90.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GT|Noise") float WalkNoise = 380.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GT|Noise") float SprintNoise = 1100.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GT|Noise") float ShotNoise = 4500.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GT|Weapons") float PistolDamage = 45.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GT|Weapons") int32 MagazineSize = 7;
+	/** The undecided chip ability. Turn it off here to play without it. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GT|Chip") bool bSweepEnabled = true;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GT|Chip") float SweepCost = 34.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GT|Chip") float SweepRadius = 2200.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GT|Chip") float StrainRecovery = 4.f;
+
+	// --- State, read by the interface and by tests.
+	UPROPERTY(BlueprintReadOnly, Category = "GT") float Health = 100.f;
+	UPROPERTY(BlueprintReadOnly, Category = "GT") float Strain = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "GT") bool bHasPistol = false;
+	UPROPERTY(BlueprintReadOnly, Category = "GT") int32 Loaded = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "GT") int32 Reserve = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "GT") EGTMelee Melee = EGTMelee::Fists;
+	UPROPERTY(BlueprintReadOnly, Category = "GT") int32 MeleeUses = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "GT") bool bAiming = false;
+	UPROPERTY(BlueprintReadOnly, Category = "GT") bool bSprinting = false;
+	UPROPERTY(BlueprintReadOnly, Category = "GT") bool bVaulting = false;
+	UPROPERTY(BlueprintReadOnly, Category = "GT") bool bTakedown = false;
+	UPROPERTY(BlueprintReadOnly, Category = "GT") float LastNoise = 0.f;
+	/** Counted up by shadow volumes. */
+	int32 Shadows = 0;
+	float LastHurtTime = -10.f;
+	float LastShotTime = -10.f;
+	float LastNoiseTime = -10.f;
+	float LastSweepTime = -10.f;
+	float LastHitMarkerTime = -10.f;
+	float InteractHeld = 0.f;
+
+	UFUNCTION(BlueprintCallable, Category = "GT") bool IsDead() const { return Health <= 0.f; }
+	UFUNCTION(BlueprintCallable, Category = "GT") bool IsHiding() const { return HideSpot.IsValid(); }
+	/** 0 is invisible, 1 is standing in the open. */
+	UFUNCTION(BlueprintCallable, Category = "GT") float GetVisibility() const;
+	UFUNCTION(BlueprintCallable, Category = "GT") void Hijack(UPARAM(meta = (Bitmask, BitmaskEnum = "/Script/GameTest.EGTHijack")) int32 Flags, float Seconds);
+	bool IsHijacked(EGTHijack What) const;
+	float HijackLeft() const;
+	bool WasSeenHiding() const { return bSeenHiding; }
+	bool IsReloading() const { return ReloadLeft > 0.f; }
+	bool IsBusy() const { return bVaulting || bTakedown || IsDead(); }
+
+	void GivePistol(int32 Rounds);
+	void GiveMelee(EGTMelee New, int32 Uses);
+	void EnterHiding(AActor* Spot, bool bSeen);
+	void LeaveHiding();
+	void TakeHit(float Amount, AActor* From);
+	void MakeNoise(float Radius);
+
+	AGTEnemy* FindTakedown() const;
+	AGTInteractable* FindInteractable() const;
+	void PickUp(AGTProp* Prop);
+	/** Sets down what he carries, or throws it. */
+	UFUNCTION(BlueprintCallable, Category = "GT") void DropHeld(bool bThrow);
+	UFUNCTION(BlueprintCallable, Category = "GT") AGTProp* GetHeld() const { return Held.Get(); }
+	/** What the prompt is on right now. */
+	UFUNCTION(BlueprintCallable, Category = "GT") AGTInteractable* GetLookedAt() const { return FindInteractable(); }
+	/** Something is in his right hand that the fingers should close around. */
+	bool IsHoldingWeapon() const { return PistolMesh->IsVisible() || MeleeMesh->IsVisible(); }
+	bool IsGripping() const { return Gripped.IsValid(); }
+
+	/** Where each hand should be and how strongly: 0 is left, 1 is right. Read by the animation. */
+	FVector HandAt[2] = { FVector::ZeroVector, FVector::ZeroVector };
+	float HandAlpha[2] = { 0.f, 0.f };
+
+	FGTPlayerSnapshot TakeSnapshot() const;
+	void RestoreSnapshot(const FGTPlayerSnapshot& Snapshot);
+
+	virtual void Tick(float DeltaTime) override;
+	virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
+	virtual void PawnClientRestart() override;
+
+protected:
+	virtual void BeginPlay() override;
+
+private:
+	void BuildBody();
+	void BuildInput();
+	void OnMove(const FInputActionValue& Value);
+	void OnLook(const FInputActionValue& Value);
+	void OnCrouch();
+	void OnVault();
+	void OnAttack();
+	void OnReload();
+	void OnSwapShoulder();
+	void OnSweep();
+	void OnInteractStart();
+	void OnInteractEnd();
+	void OnRestart();
+	void OnSpin(const FInputActionValue& Value);
+	void TickHands(float DeltaTime);
+	void Reach(const FVector& At, float Seconds);
+
+	void Shoot();
+	void Swing();
+	void FinishSwing();
+	void BeginTakedown(AGTEnemy* Target);
+	void TickTakedown(float DeltaTime);
+	void TickCamera(float DeltaTime);
+	void TickFootsteps(float DeltaTime);
+	void TickHeldWeapon(float DeltaTime);
+	void UpdateWeaponMeshes();
+	void PlayMove(const TCHAR* Path, bool bWholeBody, float Rate = 1.f, float BlendOut = 0.2f);
+	void Overload();
+
+	UPROPERTY(VisibleAnywhere) TObjectPtr<USpringArmComponent> Boom;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UCameraComponent> Camera;
+	/** Face, clothes and hair. They follow the mesh, which holds the skeleton and his hands. */
+	UPROPERTY(VisibleAnywhere) TArray<TObjectPtr<UPrimitiveComponent>> BodyParts;
+	/** Where a weapon sits in his right palm. */
+	UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> Palm;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> PistolMesh;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> MeleeMesh;
+
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UPointLightComponent> Flash;
+	/** A faint light on him alone, so he doesn't turn into a black shape in dark rooms. */
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UPointLightComponent> Edge;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UPhysicsHandleComponent> Grip;
+
+	TWeakObjectPtr<AGTProp> Held;
+	TWeakObjectPtr<AGTProp> LampPressed;
+	TWeakObjectPtr<AGTHinge> Gripped;
+	FQuat HeldTurn = FQuat::Identity;
+	float HeldSpin = 0.f, HeldLost = 0.f;
+	float PressTime = 0.f, GripMoved = 0.f;
+	FVector2D GripLook = FVector2D::ZeroVector;
+	FVector ReachAt = FVector::ZeroVector;
+	float ReachLeft = 0.f;
+	mutable uint64 FoundFrame = 0;
+	mutable TWeakObjectPtr<AGTInteractable> Found;
+
+	UPROPERTY() TObjectPtr<UInputMappingContext> Mapping;
+	UPROPERTY() TMap<FName, TObjectPtr<UInputAction>> Actions;
+
+	TWeakObjectPtr<AActor> HideSpot;
+	FTransform BeforeHiding;
+	bool bSeenHiding = false;
+
+	TWeakObjectPtr<AGTEnemy> TakedownTarget;
+	float TakedownTime = 0.f;
+
+	FGTVault Vault;
+	/** Space was pressed a moment ago: climb as soon as there is something in reach. */
+	float VaultWanted = 0.f;
+
+	TMap<EGTHijack, float> HijackUntil;
+	TWeakObjectPtr<AGTInteractable> Using;
+	float ReloadLeft = 0.f;
+	float SwingLeft = 0.f;
+	bool bSwingPending = false;
+	float StepDistance = 0.f;
+	float Shoulder = 1.f;
+	float ShoulderNow = 1.f;
+	float Kick = 0.f;
+	bool bWantsAim = false;
+	bool bWantsSprint = false;
+};

@@ -1,0 +1,117 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimInstanceProxy.h"
+#include "Animation/AnimNode_SequencePlayer.h"
+#include "AnimNodes/AnimNode_BlendSpacePlayer.h"
+#include "AnimNodes/AnimNode_Slot.h"
+#include "AnimNodes/AnimNode_TwoWayBlend.h"
+#include "GTAnimInstance.generated.h"
+
+class UAnimSequence;
+class UBlendSpace;
+
+/** Puts an aiming pose and one-shot moves (swing, reload) on the upper body and leaves the legs walking. */
+USTRUCT(BlueprintInternalUseOnly)
+struct FAnimNode_GTUpperBody : public FAnimNode_Base
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FPoseLink Legs;
+	UPROPERTY() FPoseLink Aim;
+	FName SlotName = TEXT("Upper");
+	float AimAlpha = 0.f;
+	/** Degrees, up is positive. */
+	float AimPitch = 0.f;
+	/** How much of a one-shot move the legs join in with. 1 when standing still. */
+	float SlotLegs = 1.f;
+	/** Where the hands reach, in the space of the body. 0 is left, 1 is right. */
+	FVector HandAt[2] = { FVector::ZeroVector, FVector::ZeroVector };
+	float HandAlpha[2] = { 0.f, 0.f };
+	/** Degrees the head turns from the chest. */
+	float LookYaw = 0.f, LookPitch = 0.f;
+	/** Closes the right hand around a weapon. The fingers come from the aiming pose. */
+	float GripAlpha = 0.f;
+
+	virtual void Initialize_AnyThread(const FAnimationInitializeContext& Context) override;
+	virtual void CacheBones_AnyThread(const FAnimationCacheBonesContext& Context) override;
+	virtual void Update_AnyThread(const FAnimationUpdateContext& Context) override;
+	virtual void Evaluate_AnyThread(FPoseContext& Output) override;
+
+private:
+	void BlendUpper(FCompactPose& Base, const FCompactPose& Over, float UpperAlpha, float LegsAlpha) const;
+	void Pitch(FCompactPose& Pose, float Degrees) const;
+	void LookAround(FCompactPose& Pose) const;
+	void ReachWith(FCompactPose& Pose, int32 Side) const;
+
+	FSlotNodeWeightInfo Weight;
+	TArray<bool> IsUpper;
+	TArray<FCompactPoseBoneIndex> Fingers;
+	FCompactPoseBoneIndex Spine{ INDEX_NONE };
+	TArray<FCompactPoseBoneIndex> Bend, Neck;
+	FCompactPoseBoneIndex Arm[2][3] = { { FCompactPoseBoneIndex(INDEX_NONE), FCompactPoseBoneIndex(INDEX_NONE), FCompactPoseBoneIndex(INDEX_NONE) }, { FCompactPoseBoneIndex(INDEX_NONE), FCompactPoseBoneIndex(INDEX_NONE), FCompactPoseBoneIndex(INDEX_NONE) } };
+};
+
+struct FGTAnimProxy : public FAnimInstanceProxy
+{
+	FGTAnimProxy(UAnimInstance* Instance);
+
+	virtual void PreUpdate(UAnimInstance* Instance, float DeltaSeconds) override;
+	virtual FAnimNode_Base* GetCustomRootNode() override { return &Full; }
+	virtual void GetCustomNodes(TArray<FAnimNode_Base*>& Out) override { Out.Append({ &Full, &Upper, &Air, &Stance, &Stand, &Crouch, &Fall, &AimIdle }); }
+
+	FAnimNode_BlendSpacePlayer_Standalone Stand, Crouch;
+	FAnimNode_SequencePlayer_Standalone Fall, AimIdle;
+	FAnimNode_TwoWayBlend Stance, Air;
+	FAnimNode_GTUpperBody Upper;
+	/** Moves that take the whole body: takedown, vault. */
+	FAnimNode_Slot Full;
+};
+
+/**
+ * How everyone in the game moves. Only the movement code moves a character: any motion baked into
+ * an animation is dropped, and the feet are timed to the real speed.
+ */
+UCLASS()
+class UGTAnimInstance : public UAnimInstance
+{
+	GENERATED_BODY()
+public:
+	UGTAnimInstance();
+
+	/** Plays once, on the upper body or on all of it. */
+	void PlayMove(UAnimSequence* Move, bool bWholeBody, float Rate = 1.f, float BlendIn = 0.1f, float BlendOut = 0.2f, float StartAt = 0.f);
+
+	virtual void NativeUpdateAnimation(float DeltaSeconds) override;
+
+	UPROPERTY() TObjectPtr<UBlendSpace> StandMoves;
+	UPROPERTY() TObjectPtr<UBlendSpace> CrouchMoves;
+	UPROPERTY() TObjectPtr<UAnimSequence> FallLoop;
+	UPROPERTY() TObjectPtr<UAnimSequence> PistolIdle;
+
+	// Read by the proxy.
+	float Speed = 0.f;
+	float Direction = 0.f;
+	float MoveAlpha = 0.f;
+	float CrouchAlpha = 0.f;
+	float AirAlpha = 0.f;
+	float AimAlpha = 0.f;
+	float AimPitch = 0.f;
+	FVector HandAt[2] = { FVector::ZeroVector, FVector::ZeroVector };
+	float HandAlpha[2] = { 0.f, 0.f };
+	float LookYaw = 0.f, LookPitch = 0.f;
+	float GripAlpha = 0.f;
+
+protected:
+	virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override { return new FGTAnimProxy(this); }
+};
+
+/** The same movement, with the clips made for Elias's own body. */
+UCLASS()
+class UGTEliasAnimInstance : public UGTAnimInstance
+{
+	GENERATED_BODY()
+public:
+	UGTEliasAnimInstance();
+};

@@ -1,0 +1,294 @@
+#include "GTAnimInstance.h"
+#include "Animation/AnimSequence.h"
+#include "Animation/BlendSpace.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GTCharacter.h"
+#include "TwoBoneIK.h"
+#include "UObject/ConstructorHelpers.h"
+
+// The walk clips cover 300 cm a second at normal speed; the standing blend space goes on to a 600 cm/s jog.
+static constexpr float WalkClipSpeed = 300.f;
+
+// ---------------------------------------------------------------- upper body
+
+void FAnimNode_GTUpperBody::Initialize_AnyThread(const FAnimationInitializeContext& Context)
+{
+	FAnimNode_Base::Initialize_AnyThread(Context);
+	Legs.Initialize(Context);
+	Aim.Initialize(Context);
+	Weight.Reset();
+	Context.AnimInstanceProxy->RegisterSlotNodeWithAnimInstance(SlotName);
+}
+
+void FAnimNode_GTUpperBody::CacheBones_AnyThread(const FAnimationCacheBonesContext& Context)
+{
+	Legs.CacheBones(Context);
+	Aim.CacheBones(Context);
+
+	const FBoneContainer& Bones = Context.AnimInstanceProxy->GetRequiredBones();
+	auto Find = [&Bones](const TCHAR* Name)
+	{
+		const int32 Index = Bones.GetPoseBoneIndexForBoneName(Name);
+		return Index == INDEX_NONE ? FCompactPoseBoneIndex(INDEX_NONE) : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(Index));
+	};
+	Spine = Find(TEXT("spine_01"));
+	Bend.Reset();
+	for (const TCHAR* Name : { TEXT("spine_02"), TEXT("spine_03"), TEXT("spine_04") })
+	{
+		if (const FCompactPoseBoneIndex Bone = Find(Name); Bone != INDEX_NONE) Bend.Add(Bone);
+	}
+	Neck.Reset();
+	for (const TCHAR* Name : { TEXT("neck_01"), TEXT("neck_02"), TEXT("head") })
+	{
+		if (const FCompactPoseBoneIndex Bone = Find(Name); Bone != INDEX_NONE) Neck.Add(Bone);
+	}
+	static const TCHAR* const ArmNames[2][3] = { { TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l") }, { TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r") } };
+	for (int32 s = 0; s < 2; ++s) for (int32 i = 0; i < 3; ++i) Arm[s][i] = Find(ArmNames[s][i]);
+	IsUpper.Init(false, Bones.GetCompactPoseNumBones());
+	Fingers.Reset();
+	if (const FCompactPoseBoneIndex Hand = Arm[1][2]; Hand != INDEX_NONE)
+	{
+		TArray<bool> InHand;
+		InHand.Init(false, IsUpper.Num());
+		for (FCompactPoseBoneIndex Bone(Hand.GetInt() + 1); Bone < IsUpper.Num(); ++Bone)
+		{
+			const FCompactPoseBoneIndex Parent = Bones.GetParentBoneIndex(Bone);
+			if (Parent != Hand && !InHand[Parent.GetInt()]) continue;
+			InHand[Bone.GetInt()] = true;
+			Fingers.Add(Bone);
+		}
+	}
+	if (Spine == INDEX_NONE) return;
+	for (FCompactPoseBoneIndex Bone(Spine.GetInt()); Bone < IsUpper.Num(); ++Bone)
+	{
+		const FCompactPoseBoneIndex Parent = Bones.GetParentBoneIndex(Bone);
+		IsUpper[Bone.GetInt()] = Bone == Spine || (Parent != INDEX_NONE && IsUpper[Parent.GetInt()]);
+	}
+}
+
+void FAnimNode_GTUpperBody::Update_AnyThread(const FAnimationUpdateContext& Context)
+{
+	FAnimInstanceProxy* Proxy = Context.AnimInstanceProxy;
+	Proxy->GetSlotWeight(SlotName, Weight.SlotNodeWeight, Weight.SourceWeight, Weight.TotalNodeWeight);
+	Proxy->UpdateSlotNodeWeight(SlotName, Weight.SlotNodeWeight, Context.GetFinalBlendWeight());
+	Legs.Update(Context);
+	if (const float Used = FMath::Max(AimAlpha, GripAlpha); Used > ZERO_ANIMWEIGHT_THRESH) Aim.Update(Context.FractionalWeight(Used));
+}
+
+static FQuat MeshRotation(const FCompactPose& Pose, FCompactPoseBoneIndex Bone)
+{
+	FQuat Out = FQuat::Identity;
+	for (; Bone != INDEX_NONE; Bone = Pose.GetParentBoneIndex(Bone)) Out = Pose[Bone].GetRotation() * Out;
+	return Out;
+}
+
+void FAnimNode_GTUpperBody::BlendUpper(FCompactPose& Base, const FCompactPose& Over, float UpperAlpha, float LegsAlpha) const
+{
+	if (Spine == INDEX_NONE || Base.GetNumBones() != IsUpper.Num()) return;
+	const FQuat SpineFacing = MeshRotation(Over, Spine);
+	for (const FCompactPoseBoneIndex Bone : Base.ForEachBoneIndex())
+	{
+		const float Alpha = IsUpper[Bone.GetInt()] ? UpperAlpha : LegsAlpha;
+		if (Alpha > ZERO_ANIMWEIGHT_THRESH && Bone != Spine) Base[Bone].BlendWith(Over[Bone], Alpha);
+	}
+	// The chest keeps the direction it has in the move, whatever the hips are doing under it.
+	const FQuat Local = MeshRotation(Base, Base.GetParentBoneIndex(Spine)).Inverse() * SpineFacing;
+	Base[Spine].SetRotation(FQuat::Slerp(Base[Spine].GetRotation(), Local, UpperAlpha).GetNormalized());
+}
+
+void FAnimNode_GTUpperBody::Pitch(FCompactPose& Pose, float Degrees) const
+{
+	if (Bend.IsEmpty() || FMath::IsNearlyZero(Degrees, 0.1f)) return;
+	// In the mesh, forward is +Y.
+	const float Angle = FMath::DegreesToRadians(Degrees / Bend.Num());
+	const FQuat Tilt = FQuat::FindBetweenNormals(FVector::YAxisVector, FVector(0, FMath::Cos(Angle), FMath::Sin(Angle)));
+	for (const FCompactPoseBoneIndex Bone : Bend)
+	{
+		const FQuat Parent = MeshRotation(Pose, Pose.GetParentBoneIndex(Bone));
+		Pose[Bone].SetRotation((Parent.Inverse() * Tilt * Parent * Pose[Bone].GetRotation()).GetNormalized());
+	}
+}
+
+static FTransform MeshPlace(const FCompactPose& Pose, FCompactPoseBoneIndex Bone)
+{
+	FTransform Out = FTransform::Identity;
+	for (; Bone != INDEX_NONE; Bone = Pose.GetParentBoneIndex(Bone)) Out = Out * Pose[Bone];
+	return Out;
+}
+
+void FAnimNode_GTUpperBody::LookAround(FCompactPose& Pose) const
+{
+	if (Neck.IsEmpty() || (FMath::Abs(LookYaw) < 0.2f && FMath::Abs(LookPitch) < 0.2f)) return;
+	// In the mesh, forward is +Y and up is +Z. The turn is shared along the neck.
+	const float Share = 1.f / Neck.Num();
+	const FQuat Turn = FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(LookYaw * Share));
+	const FQuat Nod = FQuat(FVector::XAxisVector, FMath::DegreesToRadians(LookPitch * Share));
+	for (const FCompactPoseBoneIndex Bone : Neck)
+	{
+		const FQuat Parent = MeshRotation(Pose, Pose.GetParentBoneIndex(Bone));
+		Pose[Bone].SetRotation((Parent.Inverse() * Turn * Nod * Parent * Pose[Bone].GetRotation()).GetNormalized());
+	}
+}
+
+void FAnimNode_GTUpperBody::ReachWith(FCompactPose& Pose, int32 Side) const
+{
+	const float Alpha = HandAlpha[Side];
+	const FCompactPoseBoneIndex Upper = Arm[Side][0], Lower = Arm[Side][1], Hand = Arm[Side][2];
+	if (Alpha < 0.01f || Upper == INDEX_NONE || Lower == INDEX_NONE || Hand == INDEX_NONE) return;
+	const FTransform Shoulder = MeshPlace(Pose, Upper), Elbow = MeshPlace(Pose, Lower), Wrist = MeshPlace(Pose, Hand);
+	// The fingers get there, so the wrist stops a little short.
+	const FVector Reach = HandAt[Side] - Shoulder.GetLocation();
+	const FVector Goal = FMath::Lerp(Wrist.GetLocation(), HandAt[Side] - Reach.GetSafeNormal() * 9.f, Alpha);
+	const FVector Pole = Elbow.GetLocation() + FVector(Side == 1 ? -22.f : 22.f, -18.f, -40.f);
+	FVector NewElbow, NewWrist;
+	AnimationCore::SolveTwoBoneIK(Shoulder.GetLocation(), Elbow.GetLocation(), Wrist.GetLocation(), Pole, Goal, NewElbow, NewWrist, false, 1.0, 1.0);
+
+	const FQuat SwingUpper = FQuat::FindBetweenVectors(Elbow.GetLocation() - Shoulder.GetLocation(), NewElbow - Shoulder.GetLocation());
+	const FQuat UpperNow = SwingUpper * Shoulder.GetRotation();
+	const FVector Fore = SwingUpper.RotateVector(Wrist.GetLocation() - Elbow.GetLocation());
+	const FQuat LowerNow = FQuat::FindBetweenVectors(Fore, NewWrist - NewElbow) * SwingUpper * Elbow.GetRotation();
+	const FQuat AboveShoulder = MeshRotation(Pose, Pose.GetParentBoneIndex(Upper));
+	Pose[Upper].SetRotation((AboveShoulder.Inverse() * UpperNow).GetNormalized());
+	Pose[Lower].SetRotation((UpperNow.Inverse() * LowerNow).GetNormalized());
+}
+
+void FAnimNode_GTUpperBody::Evaluate_AnyThread(FPoseContext& Output)
+{
+	Legs.Evaluate(Output);
+	if (AimAlpha > ZERO_ANIMWEIGHT_THRESH)
+	{
+		FPoseContext AimPose(Output);
+		Aim.Evaluate(AimPose);
+		BlendUpper(Output.Pose, AimPose.Pose, AimAlpha, 0.f);
+		Pitch(Output.Pose, AimPitch * AimAlpha);
+	}
+	if (Weight.SlotNodeWeight > ZERO_ANIMWEIGHT_THRESH)
+	{
+		FPoseContext Source(Output), Move(Output);
+		Source = Output;
+		const FAnimationPoseData SourceData(Source);
+		FAnimationPoseData MoveData(Move);
+		Output.AnimInstanceProxy->SlotEvaluatePose(SlotName, SourceData, Weight.SourceWeight, MoveData, Weight.SlotNodeWeight, Weight.TotalNodeWeight);
+		BlendUpper(Output.Pose, Move.Pose, 1.f, SlotLegs);
+	}
+	if (GripAlpha > ZERO_ANIMWEIGHT_THRESH)
+	{
+		FPoseContext AimPose(Output);
+		Aim.Evaluate(AimPose);
+		for (const FCompactPoseBoneIndex Bone : Fingers) Output.Pose[Bone].BlendWith(AimPose.Pose[Bone], GripAlpha);
+	}
+	LookAround(Output.Pose);
+	for (int32 Side = 0; Side < 2; ++Side) ReachWith(Output.Pose, Side);
+}
+
+// ---------------------------------------------------------------- proxy
+
+FGTAnimProxy::FGTAnimProxy(UAnimInstance* Instance) : FAnimInstanceProxy(Instance)
+{
+	const UGTAnimInstance* Owner = CastChecked<UGTAnimInstance>(Instance);
+	Stand.SetBlendSpace(Owner->StandMoves);
+	Crouch.SetBlendSpace(Owner->CrouchMoves);
+	Fall.SetSequence(Owner->FallLoop);
+	AimIdle.SetSequence(Owner->PistolIdle);
+	Stance.A.SetLinkNode(&Stand);
+	Stance.B.SetLinkNode(&Crouch);
+	Air.A.SetLinkNode(&Stance);
+	Air.B.SetLinkNode(&Fall);
+	Upper.Legs.SetLinkNode(&Air);
+	Upper.Aim.SetLinkNode(&AimIdle);
+	Full.SlotName = TEXT("DefaultSlot");
+	Full.bAlwaysUpdateSourcePose = true;
+	Full.Source.SetLinkNode(&Upper);
+}
+
+void FGTAnimProxy::PreUpdate(UAnimInstance* Instance, float DeltaSeconds)
+{
+	FAnimInstanceProxy::PreUpdate(Instance, DeltaSeconds);
+	const UGTAnimInstance* Owner = CastChecked<UGTAnimInstance>(Instance);
+	// Each clip slows down to the real speed instead of blending with a slower one, so the feet don't slide.
+	const float Gait = Owner->Speed <= WalkClipSpeed ? WalkClipSpeed : FMath::GetMappedRangeValueClamped(FVector2D(WalkClipSpeed, 400.f), FVector2D(WalkClipSpeed, 600.f), Owner->Speed);
+	const float Rate = FMath::Lerp(1.f, FMath::Clamp(Owner->Speed / Gait, 0.3f, 1.2f), Owner->MoveAlpha);
+	Stand.SetPosition(FVector(Owner->Direction, Gait * Owner->MoveAlpha, 0));
+	Stand.SetPlayRate(Rate);
+	Crouch.SetPosition(FVector(Owner->Direction, 100.f * Owner->MoveAlpha, 0));
+	Crouch.SetPlayRate(FMath::Lerp(1.f, FMath::Clamp(Owner->Speed / WalkClipSpeed, 0.3f, 1.2f), Owner->MoveAlpha));
+	Stance.Alpha = Owner->CrouchAlpha;
+	Air.Alpha = Owner->AirAlpha;
+	Upper.AimAlpha = Owner->AimAlpha;
+	Upper.AimPitch = Owner->AimPitch;
+	for (int32 i = 0; i < 2; ++i) { Upper.HandAt[i] = Owner->HandAt[i]; Upper.HandAlpha[i] = Owner->HandAlpha[i]; }
+	Upper.LookYaw = Owner->LookYaw;
+	Upper.GripAlpha = Owner->GripAlpha;
+	Upper.LookPitch = Owner->LookPitch;
+	Upper.SlotLegs = (1.f - Owner->MoveAlpha) * (1.f - Owner->CrouchAlpha);
+}
+
+// ---------------------------------------------------------------- instance
+
+UGTAnimInstance::UGTAnimInstance()
+{
+	static ConstructorHelpers::FObjectFinder<UBlendSpace> StandAsset(TEXT("/Game/Characters/Mannequins/Anims/Unarmed/BS_Idle_Walk_Run"));
+	static ConstructorHelpers::FObjectFinder<UBlendSpace> CrouchAsset(TEXT("/Game/Characters/Mannequins/Anims/Moves/BS_MM_CrouchStrafe"));
+	static ConstructorHelpers::FObjectFinder<UAnimSequence> FallAsset(TEXT("/Game/Characters/Mannequins/Anims/Unarmed/Jump/MM_Fall_Loop"));
+	static ConstructorHelpers::FObjectFinder<UAnimSequence> PistolAsset(TEXT("/Game/Characters/Mannequins/Anims/Pistol/MF_Pistol_Idle_ADS"));
+	StandMoves = StandAsset.Object;
+	CrouchMoves = CrouchAsset.Object;
+	FallLoop = FallAsset.Object;
+	PistolIdle = PistolAsset.Object;
+	RootMotionMode = ERootMotionMode::IgnoreRootMotion;
+}
+
+UGTEliasAnimInstance::UGTEliasAnimInstance()
+{
+	static ConstructorHelpers::FObjectFinder<UBlendSpace> StandAsset(TEXT("/Game/Characters/Elias/Anims/Unarmed/BS_Idle_Walk_Run"));
+	static ConstructorHelpers::FObjectFinder<UBlendSpace> CrouchAsset(TEXT("/Game/Characters/Elias/Anims/Moves/BS_MM_CrouchStrafe"));
+	static ConstructorHelpers::FObjectFinder<UAnimSequence> FallAsset(TEXT("/Game/Characters/Elias/Anims/Unarmed/Jump/MM_Fall_Loop"));
+	static ConstructorHelpers::FObjectFinder<UAnimSequence> PistolAsset(TEXT("/Game/Characters/Elias/Anims/Pistol/MF_Pistol_Idle_ADS"));
+	StandMoves = StandAsset.Object;
+	CrouchMoves = CrouchAsset.Object;
+	FallLoop = FallAsset.Object;
+	PistolIdle = PistolAsset.Object;
+}
+
+void UGTAnimInstance::PlayMove(UAnimSequence* Move, bool bWholeBody, float Rate, float BlendIn, float BlendOut, float StartAt)
+{
+	if (Move) PlaySlotAnimationAsDynamicMontage(Move, bWholeBody ? TEXT("DefaultSlot") : TEXT("Upper"), BlendIn, BlendOut, Rate, 1, -1.f, StartAt);
+}
+
+void UGTAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
+{
+	const ACharacter* Body = Cast<ACharacter>(TryGetPawnOwner());
+	if (!Body) return;
+	const AGTCharacter* Player = Cast<AGTCharacter>(Body);
+	const bool bAim = Player && Player->bAiming;
+
+	const FVector Velocity = Body->GetVelocity();
+	Speed = Velocity.Size2D();
+	const bool bMoving = Speed > 12.f;
+	MoveAlpha = FMath::FInterpConstantTo(MoveAlpha, bMoving ? 1.f : 0.f, DeltaSeconds, bMoving ? 8.f : 6.f);
+	CrouchAlpha = FMath::FInterpTo(CrouchAlpha, Body->IsCrouched() ? 1.f : 0.f, DeltaSeconds, 12.f);
+	AirAlpha = FMath::FInterpConstantTo(AirAlpha, Body->GetCharacterMovement()->IsFalling() ? 1.f : 0.f, DeltaSeconds, 7.f);
+	AimAlpha = FMath::FInterpTo(AimAlpha, bAim ? 1.f : 0.f, DeltaSeconds, 14.f);
+	if (bMoving)
+	{
+		// Only someone aiming walks sideways. Everyone else turns into the direction they go.
+		const FVector Local = Body->GetActorRotation().UnrotateVector(Velocity);
+		const float Want = bAim ? FMath::RadiansToDegrees(FMath::Atan2(Local.Y, Local.X)) : 0.f;
+		Direction = FRotator::NormalizeAxis(Direction + FRotator::NormalizeAxis(Want - Direction) * FMath::Min(1.f, DeltaSeconds * 12.f));
+	}
+	if (Player)
+	{
+		const FTransform& Body3D = GetOwningComponent()->GetComponentTransform();
+		for (int32 i = 0; i < 2; ++i) { HandAt[i] = Body3D.InverseTransformPosition(Player->HandAt[i]); HandAlpha[i] = Player->HandAlpha[i]; }
+		// The head follows the eyes, as far as a neck goes, and rests when he would have to look behind him.
+		GripAlpha = FMath::FInterpTo(GripAlpha, Player->IsHoldingWeapon() ? 1.f : 0.f, DeltaSeconds, 12.f);
+		const FRotator Off = (Player->GetControlRotation() - Player->GetActorRotation()).GetNormalized();
+		const bool bLook = !bAim && !Player->IsBusy() && FMath::Abs(Off.Yaw) < 115.f;
+		LookYaw = FMath::FInterpTo(LookYaw, bLook ? FMath::Clamp(float(Off.Yaw), -58.f, 58.f) : 0.f, DeltaSeconds, 6.f);
+		// The aiming pose hangs its head, so it is lifted until he looks along the sights.
+		LookPitch = FMath::FInterpTo(LookPitch, bAim ? 24.f : bLook ? FMath::Clamp(float(Off.Pitch), -32.f, 26.f) : 0.f, DeltaSeconds, bAim ? 14.f : 6.f);
+	}
+	// The pistol pose itself points a little high.
+	AimPitch = FMath::Clamp(FRotator::NormalizeAxis(Body->GetBaseAimRotation().Pitch), -70.f, 70.f) - 11.f;
+}
