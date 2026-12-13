@@ -1,4 +1,5 @@
 #include "GTHome.h"
+#include "GTScreens.h"
 #include "Components/AudioComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
@@ -203,6 +204,10 @@ void AGTProp::Break(FVector Direction)
 	Mesh->SetSimulatePhysics(false);
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Mesh->SetVisibility(false);
+	// What was in it goes with it.
+	TArray<AActor*> Inside;
+	GetAttachedActors(Inside);
+	for (AActor* One : Inside) One->SetActorHiddenInGame(true);
 	const FVector Middle = Mesh->Bounds.Origin;
 	for (const FGTShard& One : Shards)
 	{
@@ -234,6 +239,9 @@ void AGTProp::Mend()
 	for (UStaticMeshComponent* Piece : Pieces) if (Piece) Piece->DestroyComponent();
 	Pieces.Reset();
 	bBroken = false;
+	TArray<AActor*> Inside;
+	GetAttachedActors(Inside);
+	for (AActor* One : Inside) One->SetActorHiddenInGame(false);
 	Mesh->SetVisibility(true);
 	Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	Mesh->SetSimulatePhysics(true);
@@ -543,9 +551,26 @@ void AGTDevice::Tick(float DeltaTime)
 	if (Humming)
 	{
 		const bool bPlay = bRun || Level > 0.02f;
-		if (bPlay && !Humming->IsPlaying()) Humming->Play(FMath::FRand() * 2.f);
-		if (bPlay) Humming->SetVolumeMultiplier(FMath::Max(0.001f, HumVolume * FMath::Max(Level, Glow == EGTGlow::Coil ? Want * 0.25f : 0.f)));
+		// The set plays the programme, from wherever it has got to, and nothing while the city has the screen.
+		const UGTBroadcast* Air = Glow == EGTGlow::Screen ? UGTBroadcast::Get(this) : nullptr;
+		if (bPlay && !Humming->IsPlaying()) Humming->Play(Air ? FMath::Fmod(Air->TeleTime(), GTScreens::TeleSeconds) : FMath::FRand() * 2.f);
+		const float Volume = Air && !Air->TeleShown() ? 0.f : HumVolume;
+		if (bPlay) Humming->SetVolumeMultiplier(FMath::Max(0.001f, Volume * FMath::Max(Level, Glow == EGTGlow::Coil ? Want * 0.25f : 0.f)));
 		else if (Humming->IsPlaying()) Humming->FadeOut(0.15f, 0.f);
+	}
+	if (Glow == EGTGlow::Screen && Level > 0.002f)
+	{
+		// What is on the screen is what falls into the room.
+		if (const UGTBroadcast* Air = UGTBroadcast::Get(this))
+		{
+			const FLinearColor Now = Air->Light();
+			Rect->SetUseTemperature(false);
+			Rect->SetLightColor(FLinearColor(Now.R, Now.G, Now.B));
+			Shown = Level;
+			Show();
+			Rect->SetIntensity(RectPower * Level * Now.A * 4.f);
+			return;
+		}
 	}
 	if (FMath::IsNearlyEqual(Level, Shown, 0.0004f)) return;
 	Shown = Level;
@@ -769,4 +794,105 @@ void AGTAmbience::BeginPlay()
 	if (!Loop) return;
 	if (bEverywhere) UGameplayStatics::SpawnSound2D(this, Loop, Volume);
 	else UGameplayStatics::SpawnSoundAttached(Loop, RootComponent, NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, false, Volume, 1.f, 0.f, GTSound::Room());
+}
+
+// ---------------------------------------------------------------- steam
+
+AGTSteam::AGTSteam()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+}
+
+void AGTSteam::BeginPlay()
+{
+	Super::BeginPlay();
+	UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
+	UMaterialInterface* Look = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Home/Materials/MI_Steam.MI_Steam"), nullptr, LOAD_Quiet | LOAD_NoWarn);
+	if (Look) for (int32 i = 0; i < Puffs; ++i)
+	{
+		UStaticMeshComponent* One = NewObject<UStaticMeshComponent>(this);
+		One->SetMobility(EComponentMobility::Movable);
+		One->SetupAttachment(RootComponent);
+		One->RegisterComponent();
+		One->SetStaticMesh(Plane);
+		One->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		One->SetCastShadow(false);
+		One->bAffectDistanceFieldLighting = false;
+		UMaterialInstanceDynamic* Own = One->CreateDynamicMaterialInstance(0, Look);
+		Own->SetScalarParameterValue(TEXT("Seed"), i * 0.37f + FMath::FRand());
+		Clouds.Add(One);
+		Looks.Add(Own);
+	}
+	if (Lid) LidAt = Lid->GetActorTransform();
+	if (!Sound.IsEmpty()) if (USoundBase* Loop = GTSound::Find(Sound)) Boiling = UGameplayStatics::SpawnSoundAttached(Loop, RootComponent, NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, false, 0.001f, 1.f, 0.f, GTSound::Room(), nullptr, false);
+	Heat = Needs.IsNone() || AGTDevice::IsOn(this, Needs) ? 1.f : 0.f;
+}
+
+void AGTSteam::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	// A full pot takes its time, both ways.
+	const bool bHot = Needs.IsNone() || AGTDevice::IsOn(this, Needs);
+	Heat = FMath::FInterpConstantTo(Heat, bHot ? 1.f : 0.f, DeltaTime, 1.f / 14.f);
+	Time += DeltaTime;
+	if (Boiling) Boiling->SetVolumeMultiplier(FMath::Max(0.001f, Volume * Heat));
+	if (Lid)
+	{
+		// It lifts a little on the steam and drops again, in fits.
+		const float Fit = FMath::Max(0.f, FMath::PerlinNoise1D(Time * 0.55f) + 0.15f) * Heat, Tap = FMath::Abs(FMath::Sin(Time * 21.f + 3.f * FMath::PerlinNoise1D(Time * 4.f)));
+		Lid->SetActorLocationAndRotation(LidAt.GetLocation() + FVector(0, 0, 0.22f * Fit * Tap), (FQuat(FVector(0.8f, 0.6f, 0.f), FMath::DegreesToRadians(1.1f * Fit * Tap)) * LidAt.GetRotation()));
+	}
+	const APlayerCameraManager* Eye = UGameplayStatics::GetPlayerCameraManager(this, 0);
+	if (!Eye || Clouds.IsEmpty()) return;
+	const FVector From = Eye->GetCameraLocation();
+	const bool bLit = Lamp.IsNone() || AGTDevice::IsOn(this, Lamp);
+	for (int32 i = 0; i < Clouds.Num(); ++i)
+	{
+		const float Turn = Time / Life + float(i) / Clouds.Num(), K = FMath::Frac(Turn);
+		const int32 Lap = FMath::FloorToInt(Turn);
+		const float A = FMath::Frac(Lap * 0.618f + i * 0.37f) * UE_TWO_PI, Out = Mouth * 0.55f * FMath::Frac(Lap * 0.37f + i * 0.71f);
+		// Up, slower and wider as it goes, and the air of the room bends it.
+		const FVector Drift(FMath::PerlinNoise1D(Time * 0.31f + i * 0.4f) * 9.f * K, FMath::PerlinNoise1D(Time * 0.27f + i * 0.4f + 40.f) * 9.f * K + 3.f * K * K, 0.f);
+		const FVector At = GetActorLocation() + (FVector(FMath::Cos(A) * Out, FMath::Sin(A) * Out, Height * (1.f - FMath::Square(1.f - K) * 0.55f - 0.45f * (1.f - K))) + Drift);
+		const float Wide = Mouth * FMath::Lerp(0.9f, 2.9f, FMath::Pow(K, 0.7f));
+		const FVector To = (From - At).GetSafeNormal();
+		// The plane lies flat, so its up has to point at the eye; it keeps the same side up while he walks round it.
+		const FQuat Face = FRotationMatrix::MakeFromZY(To, FVector::UpVector).ToQuat();
+		Clouds[i]->SetWorldTransform(FTransform(Face, At, FVector(Wide / 100.f, Wide * 1.25f / 100.f, 1.f)));
+		// Not in his face: it thins out when he leans in.
+		const float Near = FMath::SmoothStep(12.f, 45.f, float(FVector::Dist(From, At)));
+		Looks[i]->SetScalarParameterValue(TEXT("Lift"), bLit ? Catches : 0.f);
+		Looks[i]->SetScalarParameterValue(TEXT("Amount"), Strength * Heat * Near * FMath::SmoothStep(0.f, 0.18f, K) * FMath::Square(1.f - K));
+	}
+}
+
+// ---------------------------------------------------------------- the clock on the wall
+
+AGTClock::AGTClock()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	for (TObjectPtr<UStaticMeshComponent>* One : { &Hour, &Minute, &Second })
+	{
+		*One = CreateDefaultSubobject<UStaticMeshComponent>(One == &Hour ? TEXT("Hour") : One == &Minute ? TEXT("Minute") : TEXT("Second"));
+		(*One)->SetupAttachment(RootComponent);
+		(*One)->SetMobility(EComponentMobility::Movable);
+		(*One)->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+}
+
+void AGTClock::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	const UGTBroadcast* Air = UGTBroadcast::Get(this);
+	if (!Air) return;
+	const double Now = 21.0 * 3600.0 - Air->ToNine();
+	const int32 Whole = FMath::FloorToInt(Now);
+	// The second hand jumps, and shivers where it lands.
+	const float Since = float(Now - Whole), Shiver = 1.6f * FMath::Exp(-Since * 16.f) * FMath::Cos(Since * 70.f);
+	Second->SetRelativeRotation(FRotator(Sense * ((Whole % 60) * 6.f + Shiver), 0, 0));
+	Minute->SetRelativeRotation(FRotator(Sense * float(FMath::Fmod(Now / 60.0, 60.0) * 6.0), 0, 0));
+	Hour->SetRelativeRotation(FRotator(Sense * float(FMath::Fmod(Now / 3600.0, 12.0) * 30.0), 0, 0));
+	if (Whole != Last) { if (Last >= 0) GTSound::Play(this, TEXT("Tick"), GetActorLocation(), 0.16f); Last = Whole; }
 }

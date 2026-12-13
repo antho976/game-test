@@ -18,6 +18,10 @@ put("SM_Rug", (5.0, LY + .02, .001), 1.5, tag="Soft")
 put("SM_WindowGlass", (7.245, WY, 1.475), shadow=False)
 put("SM_Fridge", (.76, .02, 0))
 
+# The clock. The game turns the hands, so they are not fixed to the room; all three sit on the spindle and lie one over the other by themselves.
+CLOCK = (3.62, W, 1.88); put("SM_WallClock", CLOCK, 180)
+put(None, (CLOCK[0], CLOCK[1] - .0288, CLOCK[2]), 180, "Clock")
+
 # ---- doors and drawers. open: degrees or metres, axis in the mesh's own space
 Z, X, Y = (0, 0, 1), (1, 0, 0), (0, 1, 0)
 # The leaf's origin is the hinge pin (HINGE in build_home.py), in the space of its frame.
@@ -44,7 +48,7 @@ put("SM_Rocker", (3.68, .003, 1.16), 90, "Switch", device="KitchenStrip", label=
 put("SM_TapLever", (2.0385, .072, .985), 0, "Switch", device="Tap", label="TAP", turn=(-32, 0, 0), sound="Tap")
 for i, (x, y, r) in enumerate(HOB):
     put("SM_Knob", (kx(3.5) - .195 + i * .13, .5975, .80), 0, "Switch", rot=(-90, 0, 0), device=f"Hob{i}", label="HOB", turn=(0, 0, 130), sound="Knob")
-    put("SM_HobRing", (kx(3.5) + x, y, .9208), 0, "Device", device=f"Hob{i}", on=False, glow="COIL", hum="HobHum", scale=r / .09, light=dict(type="Point", at=(0, 0, .05), power=22, radius=1.1, kelvin=1500, shadows=False))
+    put("SM_HobRing", (kx(3.5) + x, y, .9208), 0, "Device", device=f"Hob{i}", on=False, glow="COIL", hum="HobHum", scale=r / .09, light=dict(type="Point", at=(0, 0, .05), power=22, radius=1.1, kelvin=1500, shadows=False) if i != 3 else dict(type="Point", at=(0, .22, .03), power=9, radius=.8, kelvin=1500, shadows=True))      # the pot stands on this one, so only what gets out in front of it
 put(None, (0, 0, 2.0), kind="Device", device="MAIN", on=True)
 put("SM_Pendant", (2.55, 2.35, 2.505), 0, "Pendant", device="Pendant", on=True, extra="SM_Bulb", extra_at=(0, 0, -.90), length=.98, hum="BulbHum", hum_volume=.10,
     light=dict(type="Spot", at=(0, 0, -.965), power=430, radius=6.5, kelvin=2550, cone=(66, 82), source=.022))
@@ -52,14 +56,14 @@ put(None, (2.35, .17, 1.553), kind="Device", device="KitchenStrip", on=True, glo
 put("SM_Lamp", (5.74, .215, .562), 24, "Prop", label="HOLD TO PICK UP", surface="Metal", mass=1.1, fragile="SmallLamp", id="Lamp")
 put(None, (5.74, .215, .562 + .245), 0, "Device", device="SmallLamp", on=True, glow="FILAMENT", parent="Lamp", light=dict(type="Point", at=(0, 0, 0), power=330, radius=5.0, kelvin=2350, source=.03))
 put(None, (.76, .16, 1.60), 0, "Device", device="FridgeLight", on=False, glow="LED", strip="SM_Fridge", hum="Fridge", light=dict(type="Point", at=(0, .12, -.10), power=170, radius=2.6, kelvin=5200, source=.03))
-put("SM_Screen", (5.05, 0, 1.36), 0, "Device", device="Screen", on=False, glow="SCREEN", label="SCREEN", hum="ScreenHum", light=dict(type="Rect", at=(0, .08, 0), power=240, radius=5.0, kelvin=7800, size=(1.3, .72), yaw=90, shadows=False))
+put("SM_Screen", (5.05, 0, 1.36), 0, "Device", device="Screen", on=True, glow="SCREEN", label="SCREEN", hum="Tele", hum_volume=.30, light=dict(type="Rect", at=(0, .08, 0), power=240, radius=5.0, kelvin=7800, size=(1.3, .72), yaw=90, shadows=False))
 put(None, (-1.2, 3.7, 2.40), kind="Device", device="Landing", on=True, own=True, glow="TUBE", strip="SM_Landing", hum="TubeHum", light=dict(type="Rect", at=(0, 0, 0), power=900, radius=5.5, kelvin=4600, size=(1.15, .03), pitch=-90))
 put("SM_Stream", (2.02, .264, 1.136), 0, "Water", device="Tap", pool="SM_SinkWater", pool_at=(2.02, .30, .732), rise=.115, hum="TapRun", hum_volume=.7)
 
 # ---- loose things. mass kg, brk: speed into something hard that breaks it, cm/s
 def prop(mesh, x, y, z, yaw=0, rot=None, **k): put(mesh, (x, y, z), yaw, "Prop", rot=rot, **k)
 CER, GLS = dict(surface="Ceramic"), dict(surface="Glass")
-mug = lambda x, y, z, yaw=0, dark=False: prop("SM_MugDark" if dark else "SM_MugBone", x, y, z, yaw, label="MUG", mass=.32, brk=330, **CER)
+mug = lambda x, y, z, yaw=0, dark=False, **k: prop("SM_MugDark" if dark else "SM_MugBone", x, y, z, yaw, label="MUG", mass=.32, brk=330, **CER, **k)
 tumbler = lambda x, y, z: prop("SM_Tumbler", x, y, z, j(180), label="GLASS", mass=.2, brk=270, **GLS)
 plate = lambda x, y, z: prop("SM_Plate", x, y, z, j(180), label="PLATE", mass=.5, brk=280, **CER)
 bowl = lambda x, y, z: prop("SM_Bowl", x, y, z, j(180), label="BOWL", mass=.35, brk=310, **CER)
@@ -73,11 +77,22 @@ for k in range(4): tumbler(2.47 + k * .088, .10 + (k % 2) * .05, S1)
 prop("SM_CoffeeTin", 2.92, .115, S1, 200, label="COFFEE", mass=.6, surface="Metal"); prop("SM_SaltJar", 3.07, .12, S1, -60, label="SALT", mass=.5, surface="Ceramic")
 bottle(3.29, .105, S1); bottle(3.385, .125, S1)
 C = .9165                                             # worktop
-prop("SM_Board", 1.46, .30, C, 4, label="BOARD", mass=.9, surface="Wood"); mug(1.50, .31, C + .0205, 150, True)
+prop("SM_Board", 1.46, .30, C, 4, label="BOARD", mass=.9, surface="Wood", id="Board"); mug(1.725, .15, C, 150, True)
+# Half way through the carrots. x and y on the board itself; the slices are one piece and go where the board goes.
+def on_board(x, y): c, s_ = math.cos(math.radians(4)), math.sin(math.radians(4)); return 1.46 + x * c - y * s_, .30 + x * s_ + y * c, C + .0205
+prop("SM_Knife", *on_board(-.006, .086), 11, label="KNIFE", mass=.18, surface="Metal"); prop("SM_Carrot", *on_board(-.062, -.086), 178, label="CARROT", mass=.09, surface="Wood"); prop("SM_OnionHalf", *on_board(.096, -.058), 70, label="ONION", mass=.08, surface="Plastic")
+put("SM_CarrotCut", on_board(-.044, -.012), 9, parent="Board"); prop("SM_BreadLoaf", 2.665, .37, C, 172, label="BREAD", mass=.5, surface="Cloth")
 prop("SM_Soap", 2.36, .085, C, 70, label="SOAP", mass=.35, surface="Plastic"); bottle(2.60, .12, C)
-prop("SM_Kettle", kx(3.5) - .14, .18, .9225, 205, label="KETTLE", mass=1.3, surface="Metal"); prop("SM_Pan", kx(3.5) + .13, .42, .9225, 62, label="PAN", mass=1.9, surface="Metal")
+prop("SM_Kettle", kx(3.5) + .155, .155, .9225, 205, label="KETTLE", mass=1.3, surface="Metal"); prop("SM_Pan", kx(3.5) - .14, .18, .9225, 78, label="PAN", mass=1.9, surface="Metal")
+# Dinner, on the front ring, which the opening switches on (Hob3): Mara stirs there, and the camera sees it. One thing that nobody can knock apart. The lid is pushed back until it dips in on the
+# near side and lies still there; the spoon stands on the floor of the pot and leans on the rim in the gap. OPEN is the way the gap looks.
+OPEN = 40; pot = lambda along, z: (kx(3.5) + HOB[3][0] + along * math.cos(math.radians(OPEN)), HOB[3][1] + along * math.sin(math.radians(OPEN)), .9225 + z)
+put("SM_Pot", pot(0, 0), OPEN); put("SM_Stew", pot(0, STEW), OPEN); put("SM_PotLid", pot(-.045, .1571), rot=(0, 5.7, OPEN), id="PotLid"); put("SM_WoodSpoon", pot(.0950, .1131), rot=(0, -50, OPEN))
+put(None, pot(.045, .130), kind="Steam", id="PotSteam", needs="Hob3", lamp="KitchenStrip", catches=3, mouth=.15, height=.70, strength=2.0, sound="Simmer", volume=.35, lid="PotLid")
 T = .7505                                             # table
-plate(2.28, 2.10, T); prop("SM_BookOpen", 2.90, 2.17, T, -78, label="BOOK", mass=.35, surface="Paper", variant=3); mug(2.66, 2.02, T, -40); tumbler(2.06, 2.30, T); bottle(2.50, 2.52, T); tumbler(2.63, 2.60, T); bowl(2.22, 2.60, T)
+plate(2.28, 2.10, T); prop("SM_BookOpen", 2.90, 2.17, T, -78, label="BOOK", mass=.35, surface="Paper", variant=3); mug(2.66, 2.02, T, -40, id="TeaMug"); put("SM_TeaSurface", (2.66, 2.02, T + .080), parent="TeaMug"); put(None, (2.66, 2.02, T + .088), kind="Steam", id="TeaSteam", parent="TeaMug", lamp="Pendant", catches=2.2, mouth=.05, height=.17, life=2.8, puffs=6, strength=.6); tumbler(2.47, 2.24, T); bottle(2.385, 2.30, T); tumbler(2.48, 2.13, T); bowl(2.09, 2.62, T)
+# Lily's end. Her pencil comes down on the right-hand page (TableDraw). Two places stay free for the plates: (3.10, 2.35) and (2.02, 2.35).
+prop("SM_Sketchbook", 2.53, 2.563, T, 184, label="SKETCHBOOK", mass=.5, surface="Paper"); prop("SM_PencilCup", 2.83, 2.60, T, 30, label="PENCILS", mass=.12, surface="Metal")
 chair(2.22, 1.66, 84); chair(3.02, 1.60, 112); chair(2.47, 3.12, -98)
 Q = .386                                              # low table
 for k, (m, h, v) in enumerate((("SM_Book1", .031, 9), ("SM_Book0", .022, 4), ("SM_Book2", .016, 15))):

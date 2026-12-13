@@ -7,7 +7,7 @@ Every asset is modelled at real size. `put` lines at the end are the room.
 """
 import bpy, json, math, os, random, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import kit
+import kit, make_food as food
 from kit import Asset, rr, rect, put, flat, grid, cushion, pillow, block, simulate, smooth, thicken, seam_loops, shatter, solid
 from mathutils import Matrix, Vector
 
@@ -637,21 +637,25 @@ def Scarf():
     a = Asset("SM_Scarf"); a.mesh(o, "Scarf"); [bpy.data.objects.remove(x) for x in (peg, tip, wall, o)]; a.done("hull", ao=.05, sharp=80)
 
 
-@asset
-def Pencil():
-    """A child's drawing pencil, used and sharpened often. Lies along x, point toward +x, origin at its centre on the table."""
-    a = Asset("SM_Pencil"); L_, r = .150, .0039; up = r * math.cos(PI / 6); hx = lambda q: [(q * math.cos(PI / 3 * i), q * math.sin(PI / 3 * i)) for i in range(6)]
+def pencil(a, L_=.150, paint="PencilPaint", m=None):
+    """A drawing pencil, used and sharpened often. Lies along x, point toward +x, its middle over the origin."""
+    r = .0039; up = r * math.cos(PI / 6)
     put_ = lambda x, pts: [(x, y, z + up) for y, z in pts]; x0, x1 = -L_ / 2, L_ / 2 - .0225
     # Paint over cedar: a scalloped edge where the sharpener cut each flat a little further than the corners.
     n = 36; rim = [(a_, r * math.cos(PI / 6) / math.cos((a_ + PI / 6) % (PI / 3) - PI / 6)) for a_ in [2 * PI * i / n for i in range(n)]]
     body = [(q * math.cos(t), q * math.sin(t)) for t, q in rim]; cutx = [x1 - .0032 * (1 - (q / r - .866) / .134) + .0002 * math.sin(3 * t) for t, q in rim]
-    a.loft([[(x, y, z + up) for y, z in body] for x in (x0 + .0006, x0 + .05)] + [[(x, y, z + up) for x, (y, z) in zip(cutx, body)]], "PencilPaint", cap=(False, False), wear=(0,), grain="x")
+    a.loft([[(x, y, z + up) for y, z in body] for x in (x0 + .0006, x0 + .05)] + [[(x, y, z + up) for x, (y, z) in zip(cutx, body)]], paint, cap=(False, False), wear=(0,), grain="x", m=m)
     cone = lambda x, q: [(x, q * math.cos(t), q * math.sin(t) + up) for t, _ in rim]
-    a.loft([[(x, y, z + up) for x, (y, z) in zip(cutx, body)], cone(x1 + .0165, .00112)], "WoodOiled", cap=(False, False), grain="x")
-    a.loft([cone(x1 + .0165, .00112), cone(x1 + .0212, .00042), cone(x1 + .0220, .00020)], "PencilLead", cap=(False, True))
+    a.loft([[(x, y, z + up) for x, (y, z) in zip(cutx, body)], cone(x1 + .0165, .00112)], "WoodOiled", cap=(False, False), grain="x", m=m)
+    a.loft([cone(x1 + .0165, .00112), cone(x1 + .0212, .00042), cone(x1 + .0220, .00020)], "PencilLead", cap=(False, True), m=m)
     # The blunt end: cut square, chewed once, the lead showing.
-    a.loft([put_(x0, [(y * .93, z * .93) for y, z in body]), put_(x0 + .0006, body)], "WoodOiled", cap=(False, False)); a.loft([cone(x0, .00112), put_(x0, [(y * .93, z * .93) for y, z in body])], "WoodOiled", cap=(False, False)); a.loft([cone(x0 - .0001, .0000001 + .00112), cone(x0 - .0002, .0008)], "PencilLead", cap=(False, True))
-    a.hull((L_, .0078, .0070), (0, 0, .0035)); a.done("boxes", ao=.01, sharp=35)
+    a.loft([put_(x0, [(y * .93, z * .93) for y, z in body]), put_(x0 + .0006, body)], "WoodOiled", cap=(False, False), m=m); a.loft([cone(x0, .00112), put_(x0, [(y * .93, z * .93) for y, z in body])], "WoodOiled", cap=(False, False), m=m); a.loft([cone(x0 - .0001, .0000001 + .00112), cone(x0 - .0002, .0008)], "PencilLead", cap=(False, True), m=m)
+
+
+@asset
+def Pencil():
+    """A child's. Origin at its centre on the table."""
+    a = Asset("SM_Pencil"); pencil(a); a.hull((.150, .0078, .0070), (0, 0, .0035)); a.done("boxes", ao=.01, sharp=35)
 
 
 # ================================================================ light and power
@@ -748,6 +752,375 @@ def Board():
 @asset
 def Soap():
     a = Asset("SM_Soap"); a.lathe([(0, 0), (.028, 0), (.031, .003), (.031, .115), (.028, .124), (.014, .130), (.013, .138), (0, .138)], "AmberGlass", seg=36, rim=()); a.lathe([(.0145, .134), (.0145, .150), (.005, .152), (.005, .172), (0, .172)], "BlackSteel", seg=24); a.tube([(-.008, 0, .172), (.034, 0, .172), (.036, 0, .160)], .0045, "BlackSteel", seg=12, bend=.008); a.done("hull", ao=0)
+
+
+# ================================================================ dinner. Origin at the bottom centre unless it says otherwise
+
+POT_R, POT_H, STEW = .120, .150, .105                        # outer radius, height of the rim, how high the stew stands
+def food_uv(b, faces, where, uv, pad=3):
+    """Lays a surface of the painted sheet on these faces. uv(loop) gives 0 to 1 across that surface, v upward."""
+    luv = b.loops.layers.uv.get("UV") or b.loops.layers.uv.new("UV"); x, y, w, h = food.AT[where]
+    for f in faces:
+        for l in f.loops: u, v = uv(l); l[luv].uv = ((x + pad + min(1, max(0, u)) * (w - 2 * pad)) / food.S, 1 - (y + pad + (1 - min(1, max(0, v))) * (h - 2 * pad)) / food.S)
+
+
+def flaws(a, b, spots, seed):
+    """Places where the enamel has been knocked off, down to the iron: t round the pot, r, z and size.
+    Each is a flake, rusty at its edge, with a ragged edge that lies on the turned body b."""
+    tree = kit.bvhtree.BVHTree.FromBMesh(b); q = random.Random(seed)
+    for t, r, z, size in spots:
+        at, n, _, _ = tree.find_nearest((r * math.cos(t), r * math.sin(t), z)); n = n if n.dot(at - Vector((0, 0, .06))) > 0 else -n; u = n.cross(Vector((0, 0, 1))).normalized(); v = n.cross(u); c = kit.bmesh.new(); k = 15; rim = [q.uniform(.55, 1.15) for _ in range(k)]; long = q.uniform(.6, 1.5); rows = []
+        for s, up in ((.50, .00005), (.80, .00006), (1.35, .00003)):
+            row = []
+            for i in range(k): f = 2 * PI * i / k; d = (u * math.cos(f) * long + v * math.sin(f) / long) * size * s * rim[i]; h, m, _, _ = tree.find_nearest(at + d); m = m if m.dot(n) > 0 else -m; row.append(c.verts.new(h + m * up))
+            rows.append(row)
+        e = c.verts.new(at + n * .00003); F = [c.faces.new((e, rows[0][i], rows[0][(i + 1) % k])) for i in range(k)] + [c.faces.new((A[i], B[i], B[(i + 1) % k], A[(i + 1) % k])) for A, B in zip(rows, rows[1:]) for i in range(k)]; c.normal_update()
+        if F[0].normal.dot(n) < 0: kit.bmesh.ops.reverse_faces(c, faces=c.faces)
+        rust = c.copy(); kit.bmesh.ops.delete(c, geom=list(c.faces)[2 * k:], context="FACES"); rust.faces.ensure_lookup_table(); kit.bmesh.ops.delete(rust, geom=list(rust.faces)[:2 * k], context="FACES"); a.add(c, "CastIron"); a.add(rust, "EnamelGreen", wear_all=1.0)
+
+
+def turned(prof, seg=72):
+    """The bare mesh of a lathe, to be worked on before it is added."""
+    b = kit.bmesh.new(); R = [[b.verts.new((r * math.cos(2 * PI * i / seg), r * math.sin(2 * PI * i / seg), z)) for i in range(seg)] if r > 1e-6 else [b.verts.new((0, 0, z))] for r, z in prof]
+    for A, B in zip(R, R[1:]):
+        for i in range(seg):
+            j = (i + 1) % seg; v = [A[0], B[i], B[j]] if len(A) == 1 else [A[i], A[j], B[0]] if len(B) == 1 else [A[i], A[j], B[j], B[i]]; b.faces.new(v)
+    kit.bmesh.ops.recalc_face_normals(b, faces=b.faces); return b
+
+
+@asset
+def Pot():
+    """Enamelled steel: green outside, bone inside, the rim left black. Handles along y."""
+    a = Asset("SM_Pot"); R, h = POT_R, POT_H
+    wall = [(0, .0012), (.092, .0012), (.098, 0), (.105, .0010), (.1115, .0052), (.1152, .0115), (.1165, .019)] + [(.1165 + (R - .1185) * (z / h) ** .7 + .0022 * math.sin(PI * z / h), z) for z in [.019 + (h - .023) * i / 11 for i in range(1, 12)]] + [(R - .0012, h - .0025)]
+    b = turned(wall); flaws(a, b, [(.35, .113, .007, .0052), (.47, .116, .013, .0022), (.66, .112, .006, .0034), (2.10, .113, .007, .0046), (2.22, .115, .011, .0018), (3.90, .114, .009, .0060), (4.60, .111, .005, .0030), (5.50, .113, .007, .0044), (5.62, .114, .010, .0020), (.98, R, .1445, .0030), (1.22, R, .1440, .0046), (1.31, R, .1400, .0016), (4.15, R, .1445, .0036), (5.20, R, .060, .0026), (2.75, R, .092, .0019), (.12, R, .118, .0017)], 4); a.add(b, "EnamelGreen")
+    # A rolled rim, dipped once more in black. Then the bone inside, with a soft corner to the floor.
+    a.lathe([(R - .0016, h - .0040), (R + .0006, h - .0042), (R + .0021, h - .0026), (R + .0024, h - .0006), (R + .0016, h + .0012), (R - .0002, h + .0019), (R - .0020, h + .0013), (R - .0031, h - .0004), (R - .0034, h - .0030)], "BlackSteel", seg=72, rim=(3, 4, 5))
+    a.lathe([(R - .0034, h - .0026), (R - .0038, h * .7), (.1150, .030), (.1125, .015), (.1060, .0065), (.0950, .0038), (0, .0036)], "Enamel", seg=72)
+    for s in (-1, 1):                                            # loop handles, welded on through two flat pads and drowned in the same enamel
+        q = lambda x, y, z: (x, s * y, z); y0 = R - .0005
+        a.tube([q(-.037, y0 - .006, .1120), q(-.036, y0 + .010, .1135), q(-.028, y0 + .033, .1170), q(.028, y0 + .033, .1170), q(.036, y0 + .010, .1135), q(.037, y0 - .006, .1120)], lambda t: .0046 + .0007 * math.sin(PI * t), "EnamelGreen", seg=14, bend=.020, wear_all=.62)
+        for x in (-.037, .037): a.lathe([(0, .0042), (.0055, .0040), (.0090, .0022), (.0112, 0)], "EnamelGreen", at=q(x, math.sqrt(y0 ** 2 - x * x) - .0006, .1120), rot=(-90 * s, 0, -s * math.degrees(math.asin(x / y0))), seg=20, rim=(1,))
+    for k in range(3): t = 2.2 + k * .5 + .13 * k * k; a.lathe([(0, .0006), (.0016, .0004), (.0024, 0)], "EnamelGreen", at=((R - .0009) * math.cos(t), (R - .0009) * math.sin(t), .020 + .004 * k), rot=(0, 90, math.degrees(t)), seg=10)      # beads where the glaze ran in the kiln
+    for t, l, wide in ((.02, .040, .0030), (.10, .019, .0022)):              # where the spoon has dripped, and it has dried on
+        b = kit.bmesh.new(); rows = []; q = random.Random(int(l * 1e4)); out = lambda z: next((p[0] + (n[0] - p[0]) * (z - p[1]) / (n[1] - p[1]) for p, n in zip(wall[3:], wall[4:]) if p[1] <= z <= n[1]), R - .0012)
+        for i in range(15):
+            s = 1 - (1 - i / 14) ** 1.9; z = h - .0030 - l * s; w = wide * (.62 + .75 * max(0, (s - .72) / .28) * (1 - max(0, (s - .93) / .07) ** 2) ** .5 + .12 * math.sin(s * 9 + l * 99)) * (1 if i < 14 else .35); thick = (.0004 + .0007 * max(0, (s - .6) / .4)) * (1 if i < 14 else .2); bow = .0005 * math.sin(s * 4 + l * 60)
+            rows.append([b.verts.new(((out(z) - .0001 + thick * math.cos(e)) * math.cos(t + (bow + w * math.sin(e)) / R), (out(z) - .0001 + thick * math.cos(e)) * math.sin(t + (bow + w * math.sin(e)) / R), z)) for e in [-PI / 2 + PI * j / 6 for j in range(7)]])
+        F = [b.faces.new((A[j], B[j], B[j + 1], A[j + 1])) for A, B in zip(rows, rows[1:]) for j in range(6)]; b.normal_update()
+        if F[40].normal.dot(Vector((math.cos(t), math.sin(t), 0))) < 0: kit.bmesh.ops.reverse_faces(b, faces=b.faces)
+        food_uv(b, F, "meat", lambda e: (.5 + (e.vert.co.y - R * math.sin(t)) * 20, .1 + (h - e.vert.co.z) * 9)); a.add(b, "StewBits", uv="kept", offset=False)
+    a.done("hull", ao=.05)
+
+
+def chunk(a, at, size, seed, where, mat="StewBits", cuts=7, rot=(0, 0, 0), soft=5.0):
+    """A cut piece of something cooked: flat faces from the knife, corners gone soft."""
+    r = random.Random(seed); b = kit.bmesh.new(); kit.bmesh.ops.create_icosphere(b, subdivisions=3, radius=1.0); P = []
+    while len(P) < cuts:
+        n = Vector((r.gauss(0, 1), r.gauss(0, 1), r.gauss(0, 1))).normalized()
+        if all(n.dot(m) < .55 for m, _ in P): P.append((n, r.uniform(.62, .92)))
+    for v in b.verts: d = v.co.normalized(); k = sum(max(0, d.dot(n) / q) ** (soft * 2) for n, q in P) + .80 ** (soft * 2); v.co = d * k ** (-1 / (soft * 2)) * (1 + .030 * math.sin(d.x * 7 + seed) * math.sin(d.y * 9 + d.z * 6))
+    b.normal_update(); luv = b.loops.layers.uv.new("UV")
+    for f in b.faces: n = [abs(c) for c in f.normal]; i, j = [(1, 2), (0, 2), (0, 1)][n.index(max(n))]; food_uv(b, [f], where, lambda l: (.5 + l.vert.co[i] * .42, .5 + l.vert.co[j] * .42))
+    b.transform(Matrix.Diagonal((*size, 1))); a.add(b, mat, kit.xf(at, rot), uv="kept", offset=False)
+
+
+def coin(a, r, t, m=None, where="roundA", mat="Food", seed=0, side="carrot"):
+    """A slice of carrot, lying on its lower face."""
+    q = random.Random(seed); n = 30; p = [q.uniform(0, 6.3) for _ in range(3)]; turn = q.uniform(0, 6.3); form = lambda f: 1 + .025 * math.sin(2 * f + p[0]) + .012 * math.sin(3 * f + p[1]); wedge = q.uniform(-.0005, .0005); b = kit.bmesh.new(); R = []
+    for k, z in ((.0, t), (.45, t), (.80, t), (.965, t), (1.0, t - .0006), (1.012, t * .5), (1.0, .0006), (.965, 0), (.0, 0)):
+        R.append([b.verts.new((r * k * form(f) * math.cos(f), r * k * form(f) * math.sin(f), z + (wedge * k * math.cos(f) if z > t * .6 else 0))) for f in [2 * PI * i / n for i in range(n)]] if k else [b.verts.new((0, 0, z))])
+    face, skin = [], []
+    for k, (A, B) in enumerate(zip(R, R[1:])):
+        for i in range(n): j = (i + 1) % n; (skin if 3 < k < 6 else face).append(b.faces.new([A[0], B[i], B[j]] if len(A) == 1 else [A[i], A[j], B[0]] if len(B) == 1 else [A[i], A[j], B[j], B[i]]))
+    kit.bmesh.ops.recalc_face_normals(b, faces=b.faces); c, s = math.cos(turn), math.sin(turn)
+    food_uv(b, face, where, lambda l: (.5 + (l.vert.co.x * c - l.vert.co.y * s) / r * .475, .5 + (l.vert.co.x * s + l.vert.co.y * c) / r * .475)); food_uv(b, skin, side, lambda l: (.3 + .03 * turn + l.vert.co.z * 6, abs(math.atan2(l.vert.co.y, l.vert.co.x)) / PI))
+    a.add(b, mat, m, uv="kept", offset=False)
+
+
+def sheet_height(where):
+    """The height painted on the food sheet (T_Food_M, blue), in metres: the bigger creases belong in the shape too."""
+    if not hasattr(sheet_height, "px"): im = bpy.data.images.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "Textures/T_Food_M.png")); im.colorspace_settings.name = "Non-Color"; sheet_height.w, sheet_height.px = im.size[0], list(im.pixels)
+    n, (x, y, w, h) = sheet_height.w, [v * sheet_height.w / food.S for v in food.AT[where]]
+    def at(u, v): i, j = int(x + 1 + min(1, u) * (w - 3)), int(n - 1 - (y + 1 + (1 - min(1, v)) * (h - 3))); return (sheet_height.px[(j * n + i) * 4 + 2] - .5) * .008
+    return at
+
+
+def crumb(a, at, s, seed):
+    r = random.Random(seed); b = kit.bmesh.new(); kit.bmesh.ops.create_icosphere(b, subdivisions=1, radius=s)
+    for v in b.verts: v.co = v.co * r.uniform(.6, 1.15); v.co.z = max(v.co.z * .8 + s * .6, 0)
+    food_uv(b, b.faces, "crumb" if seed % 3 else "crust", lambda l: (.4 + l.vert.co.x * 8, .4 + l.vert.co.y * 8)); a.add(b, "Food", kit.xf(at), uv="kept", offset=False)
+
+
+@asset
+def Stew():
+    """Only the surface, for the pot: a polar grid that the material makes boil. UV0: the middle of the pot is (.5, .5), the wall .5 from it.
+    Origin at its centre. The pieces stand still and the stew moves around them."""
+    a = Asset("SM_Stew"); R, n = POT_R - .0030, 52; b = kit.bmesh.new(); luv = b.loops.layers.uv.new("UV"); G = []
+    for j in range(n + 1):                                       # a square grid pressed into a circle: cells of 4 mm everywhere, where spokes and rings would leave 15 mm at the wall
+        for i in range(n + 1):
+            u, v = 2 * i / n - 1, 2 * j / n - 1; r, f = (u, PI / 4 * v / u) if abs(u) > abs(v) else (v, PI / 2 - PI / 4 * u / v) if v else (0, 0)
+            x, y = R * r * math.cos(f), R * r * math.sin(f); G.append(b.verts.new((x, y, .0008 * math.sin(x * 61 + 1) * math.sin(y * 47 + 2) + .0016 * max(0, (abs(r) - .93) / .07) ** 2)))        # it climbs the wall a little
+    for j in range(n):
+        for i in range(n): k = j * (n + 1) + i; b.faces.new((G[k], G[k + 1], G[k + n + 2], G[k + n + 1]))
+    for f in b.faces:
+        for l in f.loops: l[luv].uv = (.5 + l.vert.co.x / R * .5, .5 + l.vert.co.y / R * .5)
+    a.add(b, "Stew", uv="kept", offset=False)
+    # Half sunk: potato, meat, carrot. They lie in heaps, some only just showing.
+    q = random.Random(17); laid = []
+    for k in range(34):
+        s = q.uniform(.0105, .0175) if k < 22 else q.uniform(.008, .012)
+        for _ in range(300):
+            f, r = q.uniform(0, 2 * PI), (R - s * .9) * q.random() ** .55; x, y = r * math.cos(f), r * math.sin(f)
+            if all(math.hypot(x - X, y - Y) > (s + S_) * .78 for X, Y, S_ in laid): break
+        else: continue
+        laid.append((x, y, s)); what = ("potato", "meat", "carrot", "potato", "meat", "carrot", "meat")[k % 7]; low = q.uniform(-.0062, -.0026); tilt = (q.uniform(-26, 26), q.uniform(-26, 26), q.uniform(0, 360))
+        if what == "carrot": coin(a, s * .82, q.uniform(.0048, .0075), kit.xf((x, y, low), tilt), "roundA" if k % 2 else "roundB", "StewBits", k)
+        else: chunk(a, (x, y, low - .001), (s * q.uniform(.95, 1.2), s * q.uniform(.75, .95), s * q.uniform(.60, .78)), k + 11, what, rot=tilt)
+    kit.bmesh.ops.delete(a.bm, geom=[f for f in a.bm.faces if max(v.co.z for v in f.verts) < -.0040], context="FACES")                  # nobody sees what is under it
+    # What has dried on the wall above it: an uneven skin, thinner toward the top.
+    n = 144; q = random.Random(9); up = [.0040 + .0030 * math.sin(i / n * 2 * PI * 3 + 1) + .0022 * math.sin(i / n * 2 * PI * 11) + .0016 * q.random() for i in range(n)]; wall = lambda z: POT_R - .0040 + .0004 * z / .03
+    b = kit.bmesh.new(); rows = [[b.verts.new(((wall(z) + o) * math.cos(2 * PI * i / n), (wall(z) + o) * math.sin(2 * PI * i / n), z)) for i in range(n) for z in (t * up[i] * 1.4 - .001 * (1 - t),)] for t, o in ((0, -.0003), (.6, -.0003), (1, .0006))]; F = []
+    for A, B in zip(rows, rows[1:]): F += [b.faces.new((A[i], B[i], B[(i + 1) % n], A[(i + 1) % n])) for i in range(n)]
+    food_uv(b, F, "sauce", lambda l: (abs(math.atan2(l.vert.co.y, l.vert.co.x)) / PI, .15 + l.vert.co.z / .012 * .7)); a.add(b, "StewBits", uv="kept", offset=False)
+    a.done("hull", ao=.02, sharp=75)
+
+
+LID_R = .1236
+@asset
+def PotLid():
+    """Origin in the plane where it meets the rim, in its middle."""
+    a = Asset("SM_PotLid"); R = LID_R; dome = lambda r: .0245 * (1 - (r / .112) ** 2) ** .62 + .0042 if r < .112 else .0042
+    out = [(0, dome(0)), (.014, dome(.014))] + [(r, dome(r)) for r in [.014 + .098 * i / 13 for i in range(1, 13)]] + [(.1118, .0044), (.1140, .0030), (.1200, .0028), (R - .0018, .0026)]
+    b = turned(out); flaws(a, b, [(.50, .1185, .003, .0040), (.63, .1190, .003, .0020), (2.60, .1185, .003, .0030), (4.40, .1180, .003, .0048), (5.60, .1190, .003, .0024), (5.10, .070, .022, .0026), (1.90, .095, .016, .0016)], 8); a.add(b, "EnamelGreen")
+    a.lathe([(R - .0022, .0030), (R - .0004, .0029), (R + .0012, .0018), (R + .0013, .0006), (R + .0002, -.0004), (R - .0020, -.0004)], "BlackSteel", seg=72, rim=(1, 2, 3))
+    a.lathe([(R - .0018, 0), (.1150, .0002), (.1128, -.0018), (.1112, -.0052), (.1098, -.0054), (.1092, -.0022), (.1070, .0060)] + [(r, dome(r) - .0020) for r in (.100, .085, .065, .040, .015)] + [(0, dome(0) - .0020)], "Enamel", seg=72)
+    # The knob: black, turned, on a steel washer.
+    z = dome(0) - .0004; a.lathe([(.0155, 0), (.0152, .0009), (.0100, .0012), (0, .0012)], "Steel", at=(0, 0, z), seg=32, rim=(0,)); a.lathe([(.0062, .0010), (.0060, .0070), (.0090, .0098), (.0158, .0118), (.0182, .0150), (.0180, .0192), (.0150, .0222), (.0080, .0236), (0, .0238)], "BlackSteel", at=(0, 0, z), seg=36, rim=(3, 4, 5)); a.lathe([(0, .0250), (.0034, .0248), (.0046, .0238)], "Steel", at=(0, 0, z), seg=16)
+    a.done("hull", ao=.04)
+
+
+@asset
+def WoodSpoon():
+    """Lies along x on its back, the bowl toward -x. 30 cm."""
+    a = Asset("SM_WoodSpoon"); n, m = 64, 28; L_ = .300; ease = lambda t: t * t * (3 - 2 * t) if 0 < t < 1 else float(t >= 1); rows = []
+    for i in range(n + 1):
+        t = i / n; t = (1 - math.cos(PI * min(1, t / .42))) / 2 * .24 if t < .42 else .24 + (t - .42) / .58 * .76; x = t * L_                               # closer together round the bowl
+        bowl = max(0, 1 - ((x - .034) / .0342) ** 2) ** .5; grip = .0054 + .0012 * ease((x - .10) / .16) - .0030 * max(0, (x - .292) / .008) ** 2; k = ease((x - .046) / .038)
+        w = max(.0215 * bowl, 0) * (1 - k) + grip * k if x < .084 else grip; w = max(w, grip * ease((x - .040) / .02), .0006); low = .0105 * bowl * (1 - k) + .0052 * k; low = max(low, .0006); top = .0040 * (1 - k) + .0052 * k
+        dip = .0086 * max(0, 1 - ((x - .032) / .0285) ** 2); mid = .0105 + .0020 * k; R = []
+        for j in range(m):
+            f = 2 * PI * j / m; c, s = math.cos(f), math.sin(f); y = w * c; z = mid + (top * s ** (.5 + .5 * k) if s > 0 else low * s); z -= dip * max(0, 1 - (c / .86) ** 2) if s > 0 else 0; R.append((x - L_ / 2, y + .0012 * math.sin(x * 14), z))
+        rows.append(R)
+    a.loft(rows, "WoodOiled", wear_all=.30, grain="x"); a.done("hull", ao=.02, sharp=80)
+
+
+@asset
+def Knife():
+    """A cook's knife lying on its side along x, point toward +x, edge toward -y. Its tip and its handle touch the board."""
+    a = Asset("SM_Knife"); up = .0075; m = kit.xf((0, 0, up), (0, 2.0, 0)); L_, h = .205, .046; n = 34; x0 = -.030                                  # the heel of the blade
+    back = lambda t: .0165 - .0215 * max(0, (t - .55) / .45) ** 2.1; cut = lambda t: -(h - .0165) + (h - .0165 - .0050) * t ** 3.4 + .0012 * (1 - t) - .0004 * math.sin(t * 9); T = lambda t: .00115 * (1 - .62 * t)
+    grind = lambda t: cut(t) + .0030; A, B, F = [], [], []; b = kit.bmesh.new(); e = kit.bmesh.new()
+    for i in range(n + 1):
+        t = (i / n) ** .85; x = x0 + L_ * t; hi, lo, g = back(t), cut(t), grind(t); g = min(g, hi - .0004); th = T(t); q = .00042; mid = lo + (hi - lo) * .55
+        A.append([b.verts.new((x, y, z)) for y, z in ((g, q), (mid, th * .80), (hi - .0005, th), (hi, th * .6), (hi, -th * .6), (hi - .0005, -th), (mid, -th * .80), (g, -q))]); B.append([e.verts.new((x, y, z)) for y, z in ((g, q), (lo, 0), (g, -q))])
+    for P, Q in zip(A, A[1:]): [b.faces.new((P[j], Q[j], Q[j + 1], P[j + 1])) for j in range(7)]
+    for P, Q in zip(B, B[1:]): [e.faces.new((P[j + 1], Q[j + 1], Q[j], P[j])) for j in range(2)]
+    b.faces.new(A[0]); b.faces.new(A[-1][::-1]); [kit.bmesh.ops.recalc_face_normals(x, faces=x.faces) for x in (b, e)]
+    for w in (b, e):                                             # open shells: make sure they look outward
+        w.normal_update()
+        if sum(f.normal.z * f.calc_center_median().z for f in w.faces) < 0: kit.bmesh.ops.reverse_faces(w, faces=w.faces)
+    a.add(b, "Stainless", m, grain="x", wear_all=.35); a.add(e, "Steel", m, grain="x", wear_all=.8)
+    # Bolster, tang and two walnut scales on three pins.
+    side = [(-.030, .0162), (-.052, .0150), (-.090, .0128), (-.125, .0132), (-.148, .0150), (-.1535, .0110), (-.1535, -.0060), (-.149, -.0125), (-.140, -.0150), (-.120, -.0128), (-.095, -.0105), (-.060, -.0118), (-.040, -.0140), (-.030, -.0135)]
+    def soft(P, n=5):                                            # a curve through the corners
+        o = []
+        for i in range(len(P)): p, q, r, s = (P[(i + k) % len(P)] for k in (-1, 0, 1, 2)); o += [tuple(.5 * (2 * q[c] + (r[c] - p[c]) * t + (2 * p[c] - 5 * q[c] + 4 * r[c] - s[c]) * t * t + (3 * q[c] - p[c] - 3 * r[c] + s[c]) * t ** 3) for c in (0, 1)) for t in [k / n for k in range(n)]]
+        return o
+    o = soft(side)[::-1]; cx, cy = -.092, .0005; shrink = lambda g: [(cx + (x - cx) * (1 - g / .062), cy + (y - cy) * (1 - g / .0140)) for x, y in o]
+    a.loft([[(x, y, z) for x, y in shrink(g)] for z, g in ((-.00115, 0), (.00115, 0))], "Stainless", m=m, wear_all=.5)
+    for s in (-1, 1): a.loft([[(min(x, -.0345), y, s * z) for x, y in shrink(g)] for z, g in ((.00115, .0001), (.0052, .0001), (.0072, .0008), (.0083, .0022), (.0086, .0042))][::s], "Walnut", m=m, wear=(1, 2, 3), grain="x")
+    for x, y in ((-.052, .0012), (-.092, .0006), (-.132, .0002)):
+        for s in (-1, 1): a.lathe([(0, .0088), (.0030, .00875), (.0032, .0084)], "Steel", at=m @ Vector((x, y, 0)), rot=(0 if s > 0 else 180, 2.0 * 1, 0), seg=16)
+    a.hull((.205, .040, .004), (.072, -.004, .004)); a.hull((.130, .030, .0176), (-.090, 0, .0105)); a.done("boxes", ao=.015, sharp=40)
+
+
+@asset
+def Carrot():
+    """Lies along x, its point toward +x. Pulled last week: a little crooked, with what the knife left of the green."""
+    a = Asset("SM_Carrot"); L_, n, m = .168, 60, 28; b = kit.bmesh.new(); r = random.Random(2); bend = lambda t: (.0052 * math.sin(t * 3.6 + .3) + .0016 * math.sin(t * 9), .0030 * math.sin(t * 2.8) ** 2)
+    R = lambda t: .0158 * min(1, (t / .050 + .12)) ** .5 * (1 - t) ** .30 * (1 - .46 * t) + .0006 * math.sin(t * 41) * (1 - t) + .0005 * math.sin(t * 17 + 2); rows = []; hgt = sheet_height("carrot")
+    for i in range(n + 1):
+        t = min(.9985, (i / n) ** .92); y, z = bend(t); q = max(.0007, R(t)); rows.append([b.verts.new((-L_ / 2 + t * L_, y + (q + hgt(t, j / m)) * math.cos(2 * PI * j / m), .0150 + z + (q * (1 + .03 * math.sin(4 * PI * j / m + 3 * t)) + hgt(t, j / m)) * math.sin(2 * PI * j / m))) for j in range(m)])
+    luv = b.loops.layers.uv.new("UV")
+    for i in range(n):
+        for j in range(m):
+            f = b.faces.new((rows[i][j], rows[i][(j + 1) % m], rows[i + 1][(j + 1) % m], rows[i + 1][j])); c = [((i + p) / n, (j + q) / m) for p, q in ((0, 0), (0, 1), (1, 1), (1, 0))]; k = iter(c); food_uv(b, [f], "carrot", lambda l: next(k))
+    for row, t in ((rows[0], .004), (rows[-1], .99)): f = b.faces.new(row); food_uv(b, [f], "carrot", lambda l: (t, (l.vert.co.y * 30) % 1))
+    kit.bmesh.ops.recalc_face_normals(b, faces=b.faces); a.add(b, "Food", uv="kept", offset=False)
+    c = Vector((-L_ / 2, bend(0)[0], .0150))
+    for k in range(7):                                           # leaf stalks, cut through at about one length, each hollowed on its inner side
+        f = 2 * PI * k / 7 + .4; q = .0030 if k else 0; tall = r.uniform(.011, .021); w = r.uniform(.0014, .0021); d = Vector((-1, .30 * math.cos(f) + r.uniform(-.1, .1), .30 * math.sin(f) + r.uniform(-.05, .12))).normalized(); p = c + Vector((.0022, q * math.cos(f), q * math.sin(f)))
+        b = kit.bmesh.new(); u = d.orthogonal().normalized(); v = d.cross(u); S_ = []
+        for i, t in enumerate((0, .35, .8, 1.0)): o = p + d * tall * t + Vector((0, 0, -.0016 * t * t)); S_.append([b.verts.new(o + (u * math.cos(2 * PI * j / 9) + v * math.sin(2 * PI * j / 9) * (.72 if j < 5 else .95)) * w * (1.25 - .35 * t)) for j in range(9)])
+        F = [b.faces.new((P[j], P[(j + 1) % 9], Q[(j + 1) % 9], Q[j])) for P, Q in zip(S_, S_[1:]) for j in range(9)]; food_uv(b, F, "stalk", lambda l: (.2 + .08 * k + (l.vert.co.y * 37) % .2, .95 - .5 * min(1, (l.vert.co - p).length / tall))); e = b.faces.new(S_[-1]); food_uv(b, [e], "stalk", lambda l: (.5, .97)); kit.bmesh.ops.recalc_face_normals(b, faces=b.faces); a.add(b, "Food", uv="kept", offset=False)
+    a.done("hull", ao=.02, sharp=70)
+
+
+@asset
+def CarrotCut():
+    """Nine slices as the knife left them: a run that fell over one by one, and some that rolled."""
+    a = Asset("SM_CarrotCut"); t = .0056; x = -.030
+    for k in range(5):                                           # each leans on the one before
+        r = .0138 - .0005 * k; tilt = 19 + 2 * k if k else 0; s = .0112
+        z = r * math.sin(math.radians(tilt)) if k else 0; coin(a, r, t, kit.xf((x + s * k * 1.12 + (r * math.cos(math.radians(tilt)) - r), .0015 * math.sin(k * 2.1), z), (0, tilt, 0)) @ kit.xf((0, 0, 0), (0, 0, 70 * k)), "roundA" if k % 2 else "roundB", seed=k)
+    for k, (x, y, r, t, rx) in enumerate(((.006, .034, .0122, .0050, 0), (-.034, -.033, .0116, .0064, 0), (.046, -.021, .0108, .0046, 0), (.049, .021, .0098, .0060, 0))): coin(a, r, t, kit.xf((x, y, 0), (rx, 0, 40 * k)), "roundB" if k % 2 else "roundA", seed=k + 20)
+    a.done("hull", ao=.015, sharp=60)
+
+
+@asset
+def OnionHalf():
+    """Cut across, face up, standing on its root. The dry skin has come away along one side."""
+    a = Asset("SM_OnionHalf"); R, n = .0360, 64; tip = kit.xf((0, 0, .0006), (3.5, -2.5, 0)); form = lambda f: 1 + .018 * math.cos(2 * f + .6) + .012 * math.cos(3 * f + 2); top = .0290
+    b = kit.bmesh.new(); rings = [(0, .0004), (.10, 0), (.20, -.0003), (.315, .0002), (.44, -.0002), (.56, .0003), (.685, -.0003), (.80, .0001), (.895, -.0004), (.965, 0), (.988, -.0004)]; V = [[b.verts.new((0, 0, top + rings[0][1]))]]
+    for k, z in rings[1:]: V.append([b.verts.new((R * k * form(f) * math.cos(f), R * k * form(f) * math.sin(f), top + z + .0005 * math.sin(f * 2 + k * 5) * k)) for f in [2 * PI * i / n for i in range(n)]])
+    F = [b.faces.new([A[0], B[i], B[(i + 1) % n]] if len(A) == 1 else [A[i], B[i], B[(i + 1) % n], A[(i + 1) % n]]) for A, B in zip(V, V[1:]) for i in range(n)]; food_uv(b, F, "onion", lambda l: (.5 + l.vert.co.x / R * .478, .5 + l.vert.co.y / R * .478))
+    D = [V[-1]]; prof = [(1.0, top - .0012), (1.012, top - .006), (.985, top * .62), (.90, top * .40), (.74, top * .20), (.50, top * .075), (.24, .0016), (.10, .0002)]
+    for k, z in prof: D.append([b.verts.new((R * k * form(f) * math.cos(f) * (1 + .006 * math.sin(f * 9)), R * k * form(f) * math.sin(f) * (1 + .006 * math.sin(f * 9)), z)) for f in [2 * PI * i / n for i in range(n)]])
+    for k, (A, B) in enumerate(zip(D, D[1:])):
+        for i in range(n): f = b.faces.new((A[i], B[i], B[(i + 1) % n], A[(i + 1) % n])); c = iter([(i / n, 1 - k / 8), (i / n, 1 - (k + 1) / 8), ((i + 1) / n, 1 - (k + 1) / 8), ((i + 1) / n, 1 - k / 8)]); food_uv(b, [f], "peel", lambda l: next(c))
+    e = b.faces.new(D[-1][::-1]); food_uv(b, [e], "peel", lambda l: (.5, .02)); b.normal_update(); a.add(b, "Food", tip, uv="kept", offset=False)
+    # The loose skin: dry, thin, torn at the top.
+    q = random.Random(6); N = 34; b = kit.bmesh.new(); P = []
+    for i in range(N + 1):
+        f = 2.3 + 2.5 * i / N; t = i / N; out = .0034 * math.sin(PI * t) ** .7 * (1 + .35 * math.sin(t * 13)); hi = top - .004 + .0065 * math.sin(PI * t) ** .5 * (.55 + .45 * q.random()) + .0015 * math.sin(i * 1.3); col = []
+        for s in range(6): z = .0075 + (hi - .0075) * s / 5; k = 1.012 - .55 * max(0, 1 - z / (top * .62)) ** 2.0; g = out * (s / 5) ** 1.6 + .0005; col.append((((R * k * form(f)) + g) * math.cos(f), ((R * k * form(f)) + g) * math.sin(f), z))
+        P.append(col)
+    for side in (0, 1):
+        V = [[b.verts.new(Vector(p) * (1 if not side else .9965)) for p in col] for col in P]
+        for i in range(N):
+            for s in range(5): vs = (V[i][s], V[i + 1][s], V[i + 1][s + 1], V[i][s + 1]); f = b.faces.new(vs if not side else vs[::-1]); c = [(i / N, s / 5), ((i + 1) / N, s / 5), ((i + 1) / N, (s + 1) / 5), (i / N, (s + 1) / 5)]; c = iter(c if not side else c[::-1]); food_uv(b, [f], "peel", lambda l: (lambda p: (.1 + p[0] * .5, .30 + p[1] * .68))(next(c)))
+    a.add(b, "Food", tip, uv="kept", offset=False)
+    for k in range(9): f = k * 2.4; a.tube([(.0012 * math.cos(f), .0012 * math.sin(f), .0030), (.004 * math.cos(f), .004 * math.sin(f), .0012), (q.uniform(.006, .011) * math.cos(f + .5), q.uniform(.006, .011) * math.sin(f + .5), .0007)], .00035, "WoodOiled", seg=5)         # roots
+    a.done("hull", ao=.02, sharp=60)
+
+
+@asset
+def BreadLoaf():
+    """Baked at home. The cut end toward +x, two slices off it, the second leaning on the first. Shapes and paint: make_food.py."""
+    a = Asset("SM_BreadLoaf"); n, m = 52, 60; hgt = sheet_height("crust"); xs = [-food.LOAF * .9995 + (food.CUT + food.LOAF * .9995) * (i / n) ** 1.25 for i in range(n + 1)]; ring = [j / m for j in range(m)]
+    def skin(x, j, grow=0.0):
+        k = float(food.taper(x)); y, z = food.section(j / m, k); c = (0, .030 * k); d = Vector((float(y) - c[0], float(z) - c[1])); u = (x / food.LOAF + 1) / 2; out = hgt(u, j / m) * 1.5 * min(1, k * 1.3) + grow; l = max(d.length, 1e-4); e = d * (1 + out / l)
+        return x, c[0] + e.x, max(0, c[1] + e.y)
+    def crust(b, R, X, flip=False):
+        F = []
+        for i in range(len(R) - 1):
+            for j in range(m):
+                f = b.faces.new((R[i][j], R[i][(j + 1) % m], R[i + 1][(j + 1) % m], R[i + 1][j])); c = iter([((X[i + p] / food.LOAF + 1) / 2, 1 - (j + q) / m) for p, q in ((0, 0), (0, 1), (1, 1), (1, 0))]); food_uv(b, [f], "crust", lambda l: next(c)); F.append(f)
+        return F
+    def face(b, ring_, x, side):
+        """Cut bread: rings toward the middle, so that the light can find the hollows."""
+        c = Vector((x, 0, .038)); rows = [ring_]; F = []; r = random.Random(int(x * 1e5))
+        for k in (.93, .75, .5, .25): rows.append([b.verts.new(c + (v.co - c) * k + Vector((r.uniform(-.0005, .0005), 0, 0))) for v in ring_])
+        e = b.verts.new(c)
+        for A, B in zip(rows, rows[1:]): F += [b.faces.new((A[j], A[(j + 1) % m], B[(j + 1) % m], B[j])) for j in range(m)]
+        F += [b.faces.new((rows[-1][j], rows[-1][(j + 1) % m], e)) for j in range(m)]; food_uv(b, F, "crumb", lambda l: (.5 + side * l.vert.co.y / food.CRUMB[0], l.vert.co.z / food.CRUMB[1]))
+    b = kit.bmesh.new(); R = [[b.verts.new(skin(x, j)) for j in range(m)] for x in xs]; crust(b, R, xs); f = b.faces.new(R[0]); food_uv(b, [f], "crust", lambda l: (.01, .5)); face(b, R[-1], food.CUT, 1); kit.bmesh.ops.recalc_face_normals(b, faces=b.faces); a.add(b, "Food", uv="kept", offset=False)
+    h = float(food.section(.5, food.taper(food.CUT))[1]) + .0015; t = .0135; x, z, gap = food.CUT + .0004, h, .019
+    for k, yaw in ((0, 1.5), (1, -3.0)):                         # a slice stands on its lower back edge and rests its crown on what is behind it
+        tilt = math.atan2(gap, z) if not k else math.radians(27); foot = x + z * math.tan(tilt); X = [food.CUT, food.CUT + t * .5, food.CUT + t]; b = kit.bmesh.new(); R = [[b.verts.new(Vector(skin(food.CUT + .0005 * k, j)) + Vector((q - food.CUT - .0005 * k, 0, 0))) for j in range(m)] for q in X]
+        crust(b, R, [q + .004 + t * k for q in X]); face(b, R[0], X[0], -1); face(b, R[-1], X[-1], 1); kit.bmesh.ops.recalc_face_normals(b, faces=b.faces); kit.bmesh.ops.translate(b, verts=b.verts, vec=(-food.CUT, 0, 0))
+        M = kit.xf((foot, .002 - .006 * k, 0), (0, -math.degrees(tilt), yaw)); a.add(b, "Food", M, uv="kept", offset=False); p = M @ Vector((t, 0, h)); x, z = p.x + .0004, p.z
+    r = random.Random(3)
+    for k in range(26): s = r.uniform(.0006, .0021) * (1.4 if k < 4 else 1); crumb(a, (food.CUT + .010 + abs(r.gauss(.030, .040)), r.gauss(0, .045), 0), s, k)
+    a.done("hull", ao=.04, sharp=55)
+
+
+# ================================================================ on the wall and on her side of the table
+
+@asset
+def WallClock():
+    """Wall at y = 0, faces +y, centred on the spindle. The dial is printed (make_clock.py). Hands are their own meshes: see ClockHands."""
+    a = Asset("SM_WallClock"); w = .280; o = lambda y, g, r: [(x, y, z) for x, z in rr(w - g, w - g, r, 12)]
+    a.loft([o(0, .016, .060), o(.030, .006, .066), o(.037, .0, .070), o(.0425, .0015, .069), o(.0450, .006, .067), o(.0455, .012, .064), o(.0448, .019, .061), o(.0425, .0225, .059), o(.0260, .027, .057)], "DoorPaint", cap=(True, False), wear=(2, 3, 4, 5, 6))
+    b = kit.bmesh.new(); luv = b.loops.layers.uv.new("UV"); f = b.faces.new([b.verts.new((x, .0262, z)) for x, z in rr(.2535, .2535, .0570, 12)]); b.normal_update(); f.normal_flip() if f.normal.y < 0 else None
+    for l in f.loops: l[luv].uv = (.5 - l.vert.co.x / .250, .5 + l.vert.co.z / .250)                                              # seen from +y, so x runs the other way
+    a.add(b, "Dial", uv="kept", offset=False)
+    a.sheet(rr(.2570, .2570, .0580, 12), [], .0018, "PictureGlass", at=(0, .0418, 0), rot=(90, 0, 0), bev=0)
+    a.lathe([(.0062, 0), (.0060, .0006), (.0024, .0008), (.0022, .0108), (0, .0110)], "Steel", at=(0, .0262, 0), rot=(-90, 0, 0), seg=20)
+    for x in (-.062, .062): a.bolt((x, .022, -.1385), (180, 0, 0), .0042)
+    # It is fed from the pipe under the ceiling, like everything that came after the concrete.
+    a.tube([(0, .0125, .134), (0, .0125, .730)], .0080, "Conduit", seg=14); a.lathe([(.0135, 0), (.0135, .010), (.0105, .013), (.0085, .013)], "Steel", at=(0, .0125, .134), seg=24, rim=(1,))
+    for z in (.30, .58): a.box((.044, .0035, .016), (0, .0022, z), "Steel", bev=.0008); a.box((.0215, .0215, .016), (0, .0115, z), "Steel", bev=.004); [a.bolt((s * .0165, .0038, z), (-90, 0, 0), .0030) for s in (-1, 1)]
+    a.hull((w, .046, w), (0, .023, 0)); a.done("boxes", ao=.03)
+
+
+@asset
+def ClockHands():
+    """Each hand has the spindle at its origin, points up (+z) and faces +y. They lie one over the other already: all three go to the same place,
+    .0288 out from the wall with the clock's x and z, and turn about y (clockwise, seen from the room, is minus y)."""
+    def hand(name, parts, mat, hub, out, wear=.25):
+        a = Asset(name)
+        for p in parts: a.sheet(p, [], .0009, mat, at=(0, out + .0009, 0), rot=(90, 0, 0), bev=.0002, seg=1, wear_all=wear)
+        a.lathe([(0, .0022), (hub * .55, .0021), (hub * .92, .0016), (hub, .0008), (hub, -.0004)], mat, at=(0, out, 0), rot=(-90, 0, 0), seg=28, rim=(1, 2)); a.done("hull", ao=0)
+    bar = lambda w0, w1, z0, z1, r=.0008: [(-w0 / 2, z0), (w0 / 2, z0)] + arc(w1 / 2 - r, z1 - r, r, 0, 90, 4) + arc(-w1 / 2 + r, z1 - r, r, 90, 180, 4)
+    hand("SM_ClockHour", [bar(.0098, .0086, -.018, .058, .002)], "BlackSteel", .0085, 0); hand("SM_ClockMinute", [bar(.0072, .0054, -.022, .092, .0015)], "BlackSteel", .0072, .0027)
+    hand("SM_ClockSecond", [arc(0, -.0365, .0032, 180, 360, 8) + [(.0032, -.0215), (.0011, -.0185), (.0005, .0990), (-.0005, .0990), (-.0011, -.0185), (-.0032, -.0215)]], "RedPlastic", .0046, .0054, .1)
+
+
+@asset
+def TeaSurface():
+    """Tea in a SM_MugBone: it stands .080 above the mug's origin. Origin at its centre."""
+    a = Asset("SM_TeaSurface"); a.lathe([(0, 0), (.020, 0), (.0335, .0001), (.0356, .0005), (.0367, .0013)], "Tea", seg=48, rim=(2, 3)); a.done("hull", ao=0)
+
+
+@asset
+def Sketchbook():
+    """A4, spiral bound, open flat. Head of the page toward +y. The drawing is on the page at +x: make_sketch.py.
+    UV0 of Sketch: the drawn page is 0 to .703 across the sheet, the empty one the rest."""
+    a = Asset("SM_Sketchbook"); bm_ = kit.bmesh; w, h, gut = .210, .297, .0072; coils = 34; step_ = (h - .030) / (coils - 1); hole = lambda k: -h / 2 + .015 + k * step_
+    for s, T, sheets in ((-1, .0013, 3), (1, .0024, 4)):
+        a.box((w + .003, h + .004, .0011), (s * (gut / 2 + w / 2 + .0005), 0, .00055), "BookCover", bev=.0004); a.box((w - .001, h - .001, T - .0005), (s * (gut / 2 + w / 2), 0, .0011 + (T - .0005) / 2), "PageEdge", bev=.0002, grain="y", offset=False)
+        flip = lambda q: q if s > 0 else q[::-1]
+        for k in range(sheets):                                  # the last few leaves are not quite together, and the top one has been turned often
+            top = k == sheets - 1; z0 = .0011 + T - .0005 + .00022 * (k + 1); sk = (.0009 * math.sin(k * 2.3 + s), .0008 * math.cos(k * 1.7)) if not top else (0, 0); b = bm_.new(); luv = b.loops.layers.uv.new("UV"); G = {}; n, m = (22, 26) if top else (7, 9)
+            for i in range(n + 1):
+                for j in range(m + 1):
+                    u, v = (i / n) ** (1 if top else 1.6), j / m; x, y = gut / 2 + u * w, (v - .5) * h; near = math.exp(-u * w / .010); corner = max(0, (u - .72) / .28) ** 2 * max(0, (.30 - v) / .30) ** 2 if s > 0 else max(0, (u - .78) / .22) ** 2 * max(0, (v - .72) / .28) ** 2
+                    z = z0 + (.0011 if top else .0007) * near + (.0105 if top else .0040) * corner + (.00045 * math.sin(u * 5 + v * 3.0 + k) * math.sin(v * 8 + k * 2) + .00045) * min(1, u * 5) * top
+                    for side, d in ((0, .00005), (1, -.00005)): G[side, i, j] = b.verts.new((s * (x - .004 * corner) + sk[0], y + .003 * corner * (1 if v < .5 else -1) + sk[1], z + d))
+            for i in range(n):
+                for j in range(m):
+                    for q in ([(i, j), (i + 1, j), (i + 1, j + 1)], [(i, j), (i + 1, j + 1), (i, j + 1)]):      # both sides of a leaf bend over the same diagonal
+                        for side in (0, 1):
+                            c = flip(q) if side == 0 else flip(q)[::-1]; f = b.faces.new([G[side, p, r] for p, r in c])
+                            for l, (p, r) in zip(f.loops, c): l[luv].uv = (p / n * .7025, r / m) if s > 0 and top and side == 0 else (.715 + .275 * p / n, r / m)
+            rim = [(i, 0) for i in range(n)] + [(n, j) for j in range(m)] + [(i, m) for i in range(n, 0, -1)] + [(0, j) for j in range(m, 0, -1)]
+            for p, q in zip(rim, rim[1:] + rim[:1]):
+                f = b.faces.new(flip([G[1, *p], G[1, *q], G[0, *q], G[0, *p]]))
+                for l in f.loops: l[luv].uv = (.85, .5)
+            a.add(b, "Sketch", uv="kept", offset=False)
+        for k in range(coils): a.lathe([(.0019, 0), (0, .00002)], "Dark", at=(s * (gut / 2 + .0042), hole(k), .0011 + T + .00022 * sheets + .00035), seg=10, uv="box")            # punched holes
+    # One wire, wound through all of them, crossing over at the back.
+    r, c = .0058, .0049; pts = []
+    for k in range(coils):
+        for i in range(15): f = 2 * PI * i / 15 - PI / 2; pts.append((-(r + .0024) * math.cos(f), hole(k) + step_ * (i / 15 - .5) * (1 if i in (0, 14) else .35), max(.0006, c + r * math.sin(f))))
+    a.tube(pts, .00062, "BlackSteel", seg=5); a.hull((2 * w + gut, h, .0050), (0, 0, .0025)); a.done("boxes", ao=.012, sharp=45)
+
+
+@asset
+def PencilCup():
+    """A small food tin without its label, four pencils and a brush."""
+    a = Asset("SM_PencilCup"); R, h = .0365, .078; ribs = [(R - .0011 * (.5 - .5 * math.cos(2 * PI * i / 4)), .018 + i * .0021) for i in range(21)]
+    a.lathe([(0, .0026), (R - .0035, .0026), (R - .0025, .0004), (R, 0), (R + .0012, .0008), (R + .0012, .0026), (R, .0036)] + ribs + [(R, .066), (R, h - .004), (R + .0012, h - .0030), (R + .0015, h - .0014), (R + .0006, h), (R - .0008, h - .0004), (R - .0012, h - .003), (R - .0010, .060), (R - .0010, .012), (R - .0014, .0040), (0, .0040)], "Steel", seg=48, rim=(3, 4, len(ribs) + 8, len(ribs) + 9, len(ribs) + 10))
+    def lean(deg, way, low, l):
+        """Stands something of length l in the tin: foot on the floor of it, body against the rim on the side `way`."""
+        t, f = math.radians(deg), math.radians(way); foot = Vector((-low * math.cos(f), -low * math.sin(f), .0062)); d = Vector((math.sin(t) * math.cos(f), math.sin(t) * math.sin(f), math.cos(t))); y = Vector((-math.sin(f), math.cos(f), 0)); z = d.cross(y); M = Matrix((d, y, z)).transposed().to_4x4(); M.translation = foot + d * l / 2 - z * .0034; return M
+    for l, way, low, paint, flipped in ((.168, 20, .010, "PencilPaint", False), (.131, 115, .020, "RedPlastic", False), (.152, 205, .004, "BlackSteel", False), (.118, 300, .018, "PencilPaint", True)):
+        deg = math.degrees(math.atan2(R - .0062 + low, h - .0065)); m = lean(deg, way, low, l); pencil(a, l, paint, m @ kit.xf((0, 0, 0), (0, 0, 180)) if flipped else m)
+    l = .176; low = .012; m = lean(math.degrees(math.atan2(R - .0070 + low, h - .0065)), 255, low, l); P = lambda x, r: [(x - l / 2, r * math.cos(2 * PI * i / 16), r * math.sin(2 * PI * i / 16) + .0034) for i in range(16)]
+    a.loft([P(x, r) for x, r in ((0, .0012), (.004, .0020), (.040, .0030), (.085, .0040), (.112, .0033), (.126, .0030))], "PencilPaint", m=m, wear=(0, 1), grain="x"); a.loft([P(x, r) for x, r in ((.124, .0032), (.126, .0034), (.146, .0038), (.147, .0035))], "Copper", m=m, wear=(0, 2)); a.loft([P(x, r) for x, r in ((.146, .0034), (.153, .0042), (.160, .0038), (.168, .0022), (.176, .0003))], "RugFringe", m=m, grain="x")
+    a.hull((.072, .072, h), (0, 0, h / 2)); a.hull((.05, .05, .07), (0, 0, h + .035)); a.done("boxes", ao=.03)
 
 
 # ================================================================ outside

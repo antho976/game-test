@@ -141,6 +141,17 @@ def materials():
     m.out(m.code("float w = saturate(VC.r * (W.b + W.a * .8) - .35); return lerp(D * (.62 + .25 * W.b), float3(.45,.40,.32), w * .8) * lerp(1, .55, VC.g);", 3, D=(D, "RGB"), W=(W, "RGBA"), VC=(vc, "")), P.MP_BASE_COLOR)
     m.out(m.code("return saturate(.55 + (W.r - .4) * .25);", 1, W=(W, "RGBA")), P.MP_ROUGHNESS); m.out(m.code("return normalize(float3(N.xy * .5, N.z));", 3, N=(L, "RGB")), P.MP_NORMAL); made["Book"] = m.done()
 
+    # Steam: one soft puff per plane, see AGTSteam. Lit by whatever lamp it drifts through, and it fades where it meets a pot or a wall.
+    m = Mat("M_HomeSteam", blend_mode=BM.BLEND_TRANSLUCENT, translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL, two_sided=True); uv0, t = m.e("TextureCoordinate"), m.e("Time")
+    puff = m.code("""
+// Whole numbers: the usual sin() trick comes out a hair different in neighbouring cells, and that shows as hard edges.
+struct N { float h(int2 c) { uint k = uint(c.x) * 1597334677u ^ uint(c.y) * 3812015801u; k = (k ^ (k >> 15)) * 2246822519u; k ^= k >> 13; return float(k & 0xffffffu) / 16777215.0; } float n(float2 p) { int2 i = int2(floor(p)); float2 f = p - floor(p); f = f * f * (3 - 2 * f); return lerp(lerp(h(i), h(i + int2(1,0)), f.x), lerp(h(i + int2(0,1)), h(i + int2(1,1)), f.x), f.y); } } w;
+float2 p = UV * 2 - 1; float2 q = UV * 2.6 + Seed * 17.3 + float2(0, T * .35);
+float2 bend = float2(w.n(q * 1.3 + 4), w.n(q * 1.3 + 9)) - .5; float v = w.n(q + bend * 1.6) * .55 + w.n(q * 2.1 + bend * 2.4) * .30 + w.n(q * 4.3) * .15;
+return saturate((1 - smoothstep(.15, 1.0, length(p + bend * .35))) * (1 - smoothstep(.55, .95, length(p))) * smoothstep(.28, .80, v));""", 1, UV=uv0, T=t, Seed=m.num("Seed", 0))
+    m.out(m.col("Tint", (.90, .91, .92)), P.MP_BASE_COLOR); m.out(m.code("return C * Lift;", 3, C=m.col("LampTint", (1, .80, .56)), Lift=m.num("Lift", 0)), P.MP_EMISSIVE_COLOR); m.out(m.num("Rough", 1), P.MP_ROUGHNESS); m.out(m.num("Specular", 0), P.MP_SPECULAR)
+    soft = m.e("DepthFade", fade_distance_default=7.0); amount = m.code("return V * Amount * Most;", 1, V=puff, Amount=m.num("Amount", 1), Most=m.num("Most", .60)); mel.connect_material_expressions(amount, "", soft, "Opacity"); m.out(soft, P.MP_OPACITY); made["Steam"] = m.done()
+
     # Things that give light.
     m = Mat("M_HomeGlow"); made["Glow"] = m
     m.out(m.col("Tint", (.02, .02, .02)), P.MP_BASE_COLOR); m.out(m.num("Rough", .4), P.MP_ROUGHNESS); m.out(m.num("Metal", 0), P.MP_METALLIC); t = m.e("Time")
@@ -181,6 +192,30 @@ return float4(n, saturate(max(a, max(b * .8, r))), r);""", 4, A=(A, "RGBA"), B=(
 
     m = Mat("M_HomeWater", **thin); uv0, t = m.e("TextureCoordinate"), m.e("Time"); u = m.code("return float2(UV.x * 9 + T * .02 * Pool, UV.y * lerp(2.2, 9, Pool) + T * lerp(2.6, .05, Pool));", 2, UV=uv0, T=t, Pool=m.num("Pool", 0)); N = m.tex("Bump", tex("Concrete_N"), u, "NORMAL"); f = m.e("Fresnel", exponent=2.5, base_reflect_fraction=.06)
     m.out(m.e("Constant3Vector", constant=unreal.LinearColor(.02, .03, .03, 1)), P.MP_BASE_COLOR); m.out(m.num("Rough", .04), P.MP_ROUGHNESS); m.out(m.code("return normalize(float3(N.xy * 1.6, 1));", 3, N=(N, "RGB")), P.MP_NORMAL); m.out(m.code("return saturate(.10 + F * .6);", 1, F=f), P.MP_OPACITY); m.out(m.num("Specular", .9), P.MP_SPECULAR); made["Water"] = m.done()
+
+    # The stew, boiling slowly: domes swell in the liquid and burst, fat drifts on top. One height field moves the surface and bends its light.
+    # UV is laid from wall to wall (23.4 cm), so height is in cm on both sides and the slopes are real. Boil 0 stops it.
+    m = Mat("M_HomeStew"); uv0, t, boil = m.e("TextureCoordinate"), m.e("Time"), m.num("Boil", 1)
+    POT = """
+struct GTStew {
+ float2 rnd(float2 c) { return frac(sin(float2(dot(c, float2(12.9898, 78.233)), dot(c, float2(39.346, 11.135)))) * 43758.547); }
+ float3 at(float2 p, float T, float B) {
+  float h = (.07 * sin(p.x * .9 + T * .8) * sin(p.y * .7 - T * .6) + .035 * sin(p.x * 1.9 - T * 1.1 + 1.5 * sin(p.y * .8))) * B, skin = 0, fat = 0; float2 g = floor(p / 2.1);
+  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+   float2 c = g + float2(i, j), a = rnd(c); float age = T / (1.2 + 2.2 * a.y) + a.x * 7, n = fmod(floor(age), 89), t = frac(age); float2 o = rnd(c + n * float2(3.1, 2.7)), k = rnd(c + n * float2(1.7, 5.3) + 40);
+   float r = 2.1 * (.16 + .36 * k.x * k.x) * sqrt(saturate(t / .7)) + .01, d = length(p - (c + .2 + .6 * o) * 2.1) / r, on = saturate((.80 - t) / .03) * step(.30, k.y) * B, w = max(t - .77, 0), z = (d * r - w * 7) / .20;
+   h += on * .50 * r * pow(saturate(1 - d * d), .7) + .12 * B * step(.77, t) * step(.30, k.y) * exp(-z * z - w * 11); skin = max(skin, on * saturate(1.15 - d) * 1.4); }
+  float2 q = p + .35 * sin(T * .31 + p.yx * .8) + float2(T * .04, 0); g = floor(q / .85);
+  for (int u = -1; u <= 1; u++) for (int v = -1; v <= 1; v++) { float2 c = g + float2(u, v), a = rnd(c + 7), b = rnd(c + 91); float r = .36 * a.x * a.x * step(.55, b.y), d = length(q - (c + .2 + .6 * b) * .85); fat = max(fat, smoothstep(r, r - .05, d) * step(.07, r)); }
+  return float3(h + fat * .012, skin, fat); } };
+GTStew s; float2 p = (UV - .5) * 23.4; float edge = saturate((1 - length(UV - .5) * 2) * 7);
+"""
+    m.out(m.code(POT.replace("GTStew", "GTStewUp") + "return float3(0, 0, s.at(p, T, Boil).x * edge);", 3, UV=uv0, T=t, Boil=boil), P.MP_WORLD_POSITION_OFFSET)
+    look = m.code(POT + """float3 a = s.at(p, T, Boil); float e = .035; float2 n = float2(s.at(p + float2(e, 0), T, Boil).x - a.x, s.at(p + float2(0, e), T, Boil).x - a.x) / e * edge;
+return float4(-n, a.y, a.z);""", 4, UV=uv0, T=t, Boil=boil); W = m.tex("WearMap", tex("Wear_M"), m.e("TextureCoordinate", u_tiling=.6, v_tiling=.6), "LINEAR_COLOR")
+    m.out(m.code("return normalize(float3(S.xy, 1));", 3, S=look), P.MP_NORMAL)
+    m.out(m.code("float3 c = lerp(Deep, Thin, saturate(S.z * .75 + (W.b - .5) * .9 + .12)); return lerp(c, Fat, S.w * .45);", 3, S=look, W=(W, "RGBA"), Deep=m.col("Deep", (.082, .0135, .0040)), Thin=m.col("Thin", (.200, .050, .0120)), Fat=m.col("Fat", (.36, .135, .022))), P.MP_BASE_COLOR)
+    m.out(m.code("return lerp(.20 + W.a * .16, .05, S.w);", 1, S=look, W=(W, "RGBA")), P.MP_ROUGHNESS); m.out(m.num("Specular", .6), P.MP_SPECULAR); made["Stew"] = m.done()
 
     # Falling rain: sheets of streaks, far cheaper than particles.
     m = Mat("M_HomeRainfall", blend_mode=BM.BLEND_ADDITIVE, shading_model=SM.MSM_UNLIT, two_sided=True); uv0, t = m.e("TextureCoordinate"), m.e("Time")
@@ -291,6 +326,11 @@ return e;""", 3, WP=m.e("WorldPosition"), T=m.e("Time")), P.MP_EMISSIVE_COLOR); 
         "TableWood": S("TableWood", .55, Tint=(1.55, 1.45, 1.35), Recolor=0, Lum=.06, Vary=0, Blotch=.5, RMin=.10, RMax=.75, Wear=.45, WearTint=(.21, .12, .065), WearRough=.6, Smear=.42, Scratch=.28, Dust=.2, BumpAmount=1.1, WearTiles=.9),
         "Rubber": S("Plaster", .1, Tint=(.016, .016, .016), Recolor=1, Lum=.42, RMin=.55, RMax=.9, Wear=0, BumpAmount=.4), "Dark": S(None, 1, Tint=(.004, .004, .004), RMin=.9, RMax=.9, Wear=0), "PageEdge": S("Walnut", .02, Tint=(.50, .45, .34), Recolor=.9, Lum=.40, Contrast=.35, RMin=.8, RMax=.9, Wear=0, BumpAmount=.5, Dirt=.5),
         "CeramicBone": S("Plaster", .4, Tint=(.56, .52, .43), Recolor=1, Lum=.42, Contrast=.3, RMin=.12, RMax=.28, Wear=.30, WearTint=(.22, .14, .08), WearRough=.7, BumpAmount=.25, Smear=.16, Dirt=.7), "CeramicDark": S("Plaster", .25, Tint=(.035, .055, .052), Recolor=1, Lum=.42, Contrast=1.4, RMin=.16, RMax=.40, Wear=.55, WearTint=(.26, .15, .07), WearRough=.45, BumpAmount=.5, Smear=.2),
+        # Dinner. "Food" and "StewBits" are painted whole (make_food.py), shine included; the dial and the drawing are printed the same way.
+        "EnamelGreen": S("Plaster", .7, Tint=(.020, .046, .033), Recolor=1, Lum=.42, Contrast=.25, RMin=.08, RMax=.24, Wear=.50, WearTint=(.130, .070, .040), WearMetal=.15, WearRough=.75, BumpAmount=.10, Smear=.24, Dirt=.8, Vary=0, WearTiles=2.2),
+        "Food": S("Food", 1.0, Recolor=0, Tint=(.82, .82, .82), Vary=0, Blotch=.18, Dirt=.45, DirtTint=(.50, .36, .26), Dust=0, Wear=0, RMin=.02, RMax=1.0, Smear=.12, WearTiles=1.6), "StewBits": S("Food", 1.0, Recolor=0, Tint=(.58, .40, .28), Vary=.25, Blotch=.3, Dirt=.6, DirtTint=(.45, .22, .12), Dust=0, Wear=0, RMin=.0, RMax=.50, Smear=.10, WearTiles=3.0, BumpAmount=.6, Specular=.6),
+        "Stew": dict(parent="Stew"), "Tea": S("Plaster", .3, Tint=(.030, .0085, .0016), Recolor=1, Lum=.42, Contrast=0, RMin=.03, RMax=.05, Vary=0, Blotch=.05, Dirt=0, Dust=0, Wear=.95, WearTint=(.110, .038, .008), WearRough=.05, Smear=.02, BumpAmount=0, Specular=.6),
+        "Dial": S("Dial", 1.0, Recolor=0, Tint=(.80, .80, .80), Vary=0, Blotch=.06, Dirt=.5, Dust=.10, Wear=0, RMin=.35, RMax=.55, Smear=.05, BumpAmount=0, WearTiles=.6), "Sketch": S("Sketch", 1.0, Recolor=0, Tint=(.66, .66, .66), Vary=0, Blotch=.06, Dirt=.3, Dust=0, Wear=0, RMin=.80, RMax=.95, Smear=.05, BumpAmount=0, WearTiles=.7),
         "Fracture": S("Concrete", .12, Tint=(.62, .58, .50), Recolor=1, Lum=.30, Contrast=.3, RMin=.7, RMax=1.0, Wear=0, BumpAmount=.4),
         "BookPage": S("BookPage", 1.0, Tint=(.72, .72, .72), Vary=0, Blotch=.08, Dirt=.25, Dust=0, Wear=0, RMin=.78, RMax=.95, Smear=.05, BumpAmount=0, WearTiles=.7), "PencilPaint": S("Plaster", .05, Tint=(.030, .060, .050), Recolor=1, Lum=.42, Contrast=.15, RMin=.2, RMax=.4, Wear=.6, WearTint=(.36, .25, .15), WearRough=.7, BumpAmount=.1), "PencilLead": S("Plaster", .02, Tint=(.030, .030, .032), Recolor=1, Lum=.42, Contrast=.3, Metal=.3, RMin=.35, RMax=.5, Wear=0, BumpAmount=.2),
         # The city, see city.py: it carries its own light. ...Warm, Pale and so on are put on some of the towers instead of the plain one.
@@ -306,7 +346,7 @@ return e;""", 3, WP=m.e("WorldPosition"), T=m.e("Time")), P.MP_EMISSIVE_COLOR); 
         "PrintPoster": dict(parent="Print", U0=-.2525, V0=-.3525, US=.505, VS=.705, RX=10, RY=1034, RW=700, RH=1000, Dim=.75, Rough=.7), "PrintPage": dict(parent="Print", RX=1385, RY=1350, RW=345, RH=440, Dim=.72, Rough=.85), "Print31": dict(parent="Print", U0=-.05, V0=-.05, US=.1, VS=.1, RX=1380, RY=1040, RW=300, RH=300, Dim=.7, Rough=.5),
         "PrintMalt": dict(parent="Print", US=.1062, VS=.065, Wrap=1, RX=730, RY=1040, RW=620, RH=300, Rough=.55), "PrintSalt": dict(parent="Print", US=.1367, VS=.036, Wrap=1, RX=730, RY=1360, RW=620, RH=300, Rough=.3), "PrintCoffee": dict(parent="Print", US=.1477, VS=.122, Wrap=1, RX=730, RY=1680, RW=620, RH=300, Rough=.4),
         "Glass": dict(parent="Glass", Tint=(.09, .11, .105), Body=.15, Rim=.9, Smear=.12), "ShelfGlass": dict(parent="Glass", Tint=(.10, .16, .15), Body=.12), "PictureGlass": dict(parent="Glass", Body=.03, Rim=.35, Smear=.06), "OvenGlass": dict(parent="Glass", Tint=(.008, .008, .008), Body=.62, Rim=.3), "BottleGlass": S("Plaster", .3, Tint=(.030, .0115, .0028), Recolor=1, Lum=.42, Contrast=.1, RMin=.05, RMax=.10, Wear=.1, WearTint=(.10, .05, .02), BumpAmount=.05, Smear=.10, Specular=.75, Dust=.15), "AmberGlass": S("Plaster", .3, Tint=(.075, .024, .004), Recolor=1, Lum=.42, Contrast=.1, RMin=.06, RMax=.12, Wear=0, BumpAmount=.05, Smear=.12, Specular=.7),
-        "WindowGlass": dict(parent="RainGlass"), "Water": dict(parent="Water", Pool=0), "WaterPool": dict(parent="Water", Pool=1), "Facade": dict(parent="Facade", Power=4), "Screen": dict(parent="Screen"),
+        "WindowGlass": dict(parent="RainGlass"), "Steam": dict(parent="Steam"), "Water": dict(parent="Water", Pool=0), "WaterPool": dict(parent="Water", Pool=1), "Facade": dict(parent="Facade", Power=4), "Screen": dict(parent="Screen"),
         "Bulb": dict(parent="Glow", Tint=(.5, .42, .3), GlowTint=(1, .52, .20), GlowPower=110, Rough=.15), "Strip": dict(parent="Glow", Tint=(.5, .5, .48), GlowTint=(1, .74, .48), GlowPower=38), "FridgeBulb": dict(parent="Glow", Tint=(.5, .5, .5), GlowTint=(.80, .95, 1), GlowPower=26, Glow=0), "Tube": dict(parent="Glow", Tint=(.6, .6, .6), GlowTint=(.82, 1, .92), GlowPower=40),
         "Coil": dict(parent="Glow", Tint=(.025, .023, .022), GlowTint=(1, .13, .018), GlowPower=14, Glow=0, Metal=.6, Rough=.5), "Led": dict(parent="Glow", GlowTint=(.25, 1, .5), GlowPower=2.2), "Beacon": dict(parent="Glow", GlowTint=(1, .05, .02), GlowPower=260, Blink=1), "SignTeal": dict(parent="Glow", GlowTint=(.10, .80, .78), GlowPower=26), "SignRust": dict(parent="Glow", GlowTint=(1, .26, .06), GlowPower=24), "TrainLight": dict(parent="Glow", GlowTint=(1, .66, .34), GlowPower=13),
     }
@@ -353,11 +393,11 @@ def meshes(names):
 
 
 def sounds():
-    """Saved/HomeSounds, made by Art/Home/make_sounds.py. Names without a number at the end are loops."""
+    """Saved/HomeSounds, made by Art/Home/make_sounds.py. Names without a number at the end are loops, except what the chip plays once."""
     src = ROOT + "Saved/HomeSounds/"
     for f in sorted(os.listdir(src)):
         n = f[:-4]; run_task(src + f, DEST + "/Sounds"); w = lib.load_asset(f"{DEST}/Sounds/{n}")
-        w.set_editor_property("looping", not n[-1].isdigit()); lib.save_loaded_asset(w)
+        w.set_editor_property("looping", not n[-1].isdigit() and not n.startswith("S_Chip")); lib.save_loaded_asset(w)
     log.append(f"{len(os.listdir(src))} sounds")
 
 

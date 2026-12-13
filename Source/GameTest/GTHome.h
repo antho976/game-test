@@ -304,3 +304,52 @@ public:
 protected:
 	virtual void BeginPlay() override;
 };
+
+/** Steam off something hot. Follows the hob under it, and rattles the lid if there is one. */
+UCLASS()
+class AGTSteam : public AActor
+{
+	GENERATED_BODY()
+public:
+	AGTSteam();
+	/** The device that keeps it hot. None: it is hot for as long as we are here. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") FName Needs;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") int32 Puffs = 9;
+	/** How wide it leaves, how high it gets, in cm, and how long that takes. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") float Mouth = 16.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") float Height = 62.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") float Life = 3.4f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") float Strength = 1.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") FString Sound;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") float Volume = 0.3f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") TObjectPtr<AActor> Lid;
+	/** The lamp it drifts through, and how much of that light it catches. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") FName Lamp;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") float Catches = 0.f;
+	virtual void Tick(float DeltaTime) override;
+protected:
+	virtual void BeginPlay() override;
+private:
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Clouds;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Looks;
+	UPROPERTY() TObjectPtr<UAudioComponent> Boiling;
+	FTransform LidAt;
+	float Heat = 1.f, Time = 0.f;
+};
+
+/** Shows the time of the story, and goes on ticking after nine. */
+UCLASS()
+class AGTClock : public AActor
+{
+	GENERATED_BODY()
+public:
+	AGTClock();
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "GameTest") TObjectPtr<UStaticMeshComponent> Hour;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "GameTest") TObjectPtr<UStaticMeshComponent> Minute;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "GameTest") TObjectPtr<UStaticMeshComponent> Second;
+	/** 1 or -1: which way round the hands go, as their meshes are made. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") float Sense = 1.f;
+	virtual void Tick(float DeltaTime) override;
+private:
+	int32 Last = -1;
+};

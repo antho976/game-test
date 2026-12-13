@@ -53,6 +53,7 @@ for i, o in enumerate(room):
         a = spawn(unreal.StaticMeshActor, o["at"], o["rot"], name.replace("SM_", ""), "Home"); c = a.static_mesh_component
         c.set_static_mesh(m); c.set_cast_shadow(o.get("shadow", True))
         if o.get("tag"): a.set_editor_property("tags", [o["tag"]])
+        if o.get("parent") or o.get("moves"): c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)      # a fixed mesh cannot be attached to one that moves
         if o["mesh"] in ("SM_SignHalden", "SM_SignQuay", "SM_WindowGlass"): c.set_collision_enabled(unreal.CollisionEnabled.QUERY_AND_PHYSICS if "Glass" in o["mesh"] else unreal.CollisionEnabled.NO_COLLISION); c.set_editor_property("affect_distance_field_lighting", False)
         if o["mesh"] in ("SM_Scarf", "SM_Throw", "SM_Curtain", "SM_Towel", "SM_Rug", "SM_CurtainRail", "SM_Socket", "SM_Switch"): c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION if o["mesh"] != "SM_Rug" else unreal.CollisionEnabled.QUERY_AND_PHYSICS)
     elif kind == "City":                                                              # one piece, many places: [x, y, z, turn, scale]. The engine draws equal ones together
@@ -91,6 +92,11 @@ for i, o in enumerate(room):
         a = spawn(GT("GTSwitch"), o["at"], o["rot"], "Switch " + name, "Power"); a.mesh.set_static_mesh(m); r = turn(o["turn"])
         a.set_editor_properties(dict(device_name=o["device"], label=o["label"], on_turn=r, sound=o.get("sound", "Switch")))
         if "behind" in o: attach.append((a, "behind:" + o["behind"]))
+    elif kind == "Steam":
+        a = spawn(GT("GTSteam"), o["at"], o["rot"], "Steam " + name, "Life"); a.set_editor_properties(dict(needs=o.get("needs", "None"), puffs=o.get("puffs", 9), mouth=o.get("mouth", .16) * 100, height=o.get("height", .62) * 100, life=o.get("life", 3.4), strength=float(o.get("strength", 1)), sound=o.get("sound", ""), volume=o.get("volume", .3), lamp=o.get("lamp", "None"), catches=float(o.get("catches", 0))))
+        if "lid" in o: attach.append((a, "lid:" + o["lid"]))
+    elif kind == "Clock":                                                             # the hands; the case is a Static
+        a = spawn(GT("GTClock"), o["at"], o["rot"], "Clock hands", "Life"); [getattr(a, k).set_static_mesh(mesh("SM_Clock" + k.title())) for k in ("hour", "minute", "second")]
     elif kind == "Train":
         a = spawn(GT("GTTrain"), o["at"], o["rot"], "Train", "Outside"); a.mesh.set_static_mesh(m); a.set_editor_properties(dict(run=at(o["run"]), sweep_power=7000.0)); a.sweep.set_world_location(at(o["sweep"]), False, False)
         light_up(a.sweep, dict(type="Spot", power=0, radius=15, rgb=(1, .74, .46), cone=(14, 30), source=.12))
@@ -111,6 +117,7 @@ K = unreal.AttachmentRule.KEEP_WORLD
 for a, how in attach:
     k, n = how.split(":")
     if k == "behind": a.set_editor_property("behind", made[n])
+    elif k == "lid": made[n].static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE); a.set_editor_property("lid", made[n])
     else: a.attach_to_actor(made[n], "", K, K, K, False)
 
 # ---- air, exposure, colour

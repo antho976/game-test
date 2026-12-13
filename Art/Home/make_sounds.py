@@ -154,3 +154,84 @@ for k in np.arange(.3, 11, .62):
     for d in (0, .14): at(y, thud(.3, 58, .05, 3) + click(.3, 200, 1300, .02) * 1.2, k + d)
 save("Train_0", band(y * swell, 30, 1500, .5), .8)
 print("sounds", len(os.listdir(OUT)), round(sum(os.path.getsize(f"{OUT}/{f}") for f in os.listdir(OUT)) / 1e6, 1), "MB")
+
+# ---------------------------------------------------------------- the opening: the chip in his head. Times are those of GTScreensChip.cpp
+def tone(sec, f, attack=.004, decay=.2, parts=((1, 1),)): x = t(sec); return sum(a * np.sin(2 * np.pi * f * k * x) for k, a in parts) * env(sec, attack, decay)
+def glide(sec, f0, f1): x = t(sec) / sec; return np.sin(2 * np.pi * np.cumsum(f0 * (f1 / f0) ** x) / R)
+def swell(sec, up, down): x = t(sec); return np.clip(x / up, 0, 1) ** 2 * np.clip((sec - x) / down, 0, 1)
+def typed(y, when, letters, rate, gain=.10):
+    for k in range(letters): at(y, click(.012, 1800, 7000, .0012), when + k / rate * rng.uniform(.85, 1.15), gain * rng.uniform(.6, 1.1))
+def ok(y, when, f=880, gain=.16): at(y, tone(.22, f, .003, .05, ((1, 1), (2, .25))), when, gain); at(y, tone(.3, f * 1.5, .003, .07, ((1, 1), (2, .2))), when + .075, gain)
+OPENS, BUILDS, NAMED, CELL, EARS, SILENT, AGAIN, ANSWERS, BULLET, ORDERS, PLAY, GO, BOOT = .55, 1.05, 1.55, 2.55, 3.0, 3.45, 4.15, 4.75, 5.1, 6.1, 7.55, 8.35, 8.8
+def chip_boot():
+    y = np.zeros(int((BOOT + 1.6) * R)); n = len(y); x = t(n / R)[:n]
+    # The glass: a spark, a thump, and a whistle that settles into a hum.
+    at(y, click(.08, 900, 9000, .006), .10, .5); at(y, glide(.5, 300, 3400) * swell(.5, .45, .05), .12, .05); at(y, thud(.9, 46, .16, 1.0) + band(noise(.9), 60, 400) * env(.9, .01, .10) * .5, OPENS - .02, .85)
+    bed = (.5 * np.sin(2 * np.pi * 55 * x) + .28 * np.sin(2 * np.pi * 110.3 * x) + .12 * np.sin(2 * np.pi * 165.2 * x)) * (1 + .2 * np.sin(2 * np.pi * .7 * x)) + .10 * band(noise(n / R), 900, 5000)[:n]
+    y += bed * np.clip((x - OPENS) / 1.2, 0, 1) * np.clip((BOOT + 1.3 - x) / 1.5, 0, 1) * .085
+    at(y, band(noise(1.5), 300, 2600) * swell(1.5, 1.1, .4) * (.6 + .4 * np.sign(np.sin(2 * np.pi * 31 * t(1.5)))), BUILDS, .045)                  # its parts coming together
+    typed(y, NAMED, 9, 20, .20); typed(y, NAMED + .45, 25, 50); typed(y, CELL, 8, 60); ok(y, CELL + .2, 740)
+    typed(y, EARS, 13, 60); ok(y, EARS + .2, 880); typed(y, EARS + .28, 9, 60)
+    for w in (SILENT, AGAIN): typed(y, w, 8, 60); at(y, tone(.22, 196, .006, .12, ((1, 1), (3, .35), (5, .15))), w + .06, .22)      # nobody there
+    ok(y, ANSWERS, 880, .2)
+    at(y, thud(1.4, 38, .30, 1.0) + ring(1.4, [(312, .28, .40), (741, .20, .28), (1530, .10, .16)]), BULLET, .75); at(y, band(noise(1.1), 90, 700) * env(1.1, .002, .22), BULLET, .25)      # the one thing in there that is not electronics
+    typed(y, BULLET, 8, 50); typed(y, BULLET + .42, 7, 30)
+    for k, c in enumerate((32, 30, 19)): typed(y, ORDERS + .42 * k, c, 70, .08)
+    typed(y, PLAY, 11, 18, .24); at(y, tone(.5, 98, .004, .12, ((1, 1), (2, .4))), GO - .12, .3); at(y, glide(.55, 900, 160) * swell(.55, .02, .5), GO, .10)
+    for k in range(int((GO - .9) * 1.04) + 1):                                                                                          # his heart: the beat falls at .30 of each round
+        w = OPENS + .35 + (k + .30) / 1.04
+        if w < GO: at(y, tone(.07, 988, .002, .03), w, .045); at(y, thud(.4, 52, .05, 1), w, .16); at(y, thud(.4, 47, .06, 1), w + .27, .10)
+    return y
+save("ChipBoot", chip_boot(), .8)
+def chip_memory(sec=17.5):
+    n = int(sec * R); x = np.arange(n) / R; y = band(noise(sec), 400, 6500)[:n] * .055 * (1 + .3 * np.sin(2 * np.pi * .55 * x)) + (.5 * np.sin(2 * np.pi * 55 * x) + .2 * np.sin(2 * np.pi * 110 * x)) * .05
+    for _ in range(int(sec * 9)): at(y, click(.01, 1500, 9000, .0008), rng.uniform(0, sec - .1), .10 * rng.uniform(.2, 1) ** 2)
+    # A slow chord under her, opening as the voice turns into the city.
+    for f, when, up, g in ((110.0, .6, 4, .10), (164.81, 2.2, 4, .07), (220.0, 5.0, 4, .05), (277.18, 9.0, 3, .045), (329.63, 11.5, 2.2, .05), (440.0, 12.6, 1.6, .035)):
+        m = int((sec - when) * R); z = np.arange(m) / R; v = sum(np.sin(2 * np.pi * f * d * z + p) for d, p in ((1, 0), (1.0031, 1.7), (.9972, 3.9))) / 3 + .22 * np.sin(2 * np.pi * 2 * f * z)
+        at(y, v * np.clip(z / up, 0, 1) ** 1.5, when, g)
+    return y * np.clip(x / .3, 0, 1) * np.clip((sec - x) / 3.0, 0, 1)
+save("ChipMemory", chip_memory(), .5)
+
+# ---------------------------------------------------------------- dinner, the clock, and the set on the wall
+def simmer(sec):
+    y = band(noise(sec), 90, 700) * .10 + band(noise(sec), 2500, 9000) * .012
+    for _ in range(int(sec * 26)):                  # bubbles: a small round note that rises as it breaks
+        f, d = rng.uniform(240, 900), rng.uniform(.018, .06); x = t(d); at(y, np.sin(2 * np.pi * (f * x + f * .9 * x * x / d / 2)) * np.sin(np.pi * x / d) ** .6, rng.uniform(0, sec - .1), .5 * rng.uniform(.1, 1) ** 2)
+    for _ in range(int(sec * 1.3)):                 # and the lid, now and then
+        w = rng.uniform(0, sec - .6)
+        for k in range(rng.integers(2, 6)): at(y, ring(.2, [(1650, .5, .022), (2930, .5, .018), (4700, .3, .010)]) * .16 * rng.uniform(.3, 1), w + k * rng.uniform(.06, .09))
+    return y
+save("Simmer", looped(simmer(9.6)), .5, True)
+many("Tick", lambda i: click(.05, 1700, 7000, .0016) + ring(.05, [(2600 + 160 * (i % 2), .6, .004), (4100, .3, .003)]), 2, .5, .25)
+
+def tele():
+    """The sound of Halden One, for a small speaker: 45 s cartoon, 13 s weather, 8 s advert, like GTScreensTele.cpp."""
+    sec = 66.0; y = np.zeros(int((sec + 2) * R)); N = lambda m: 440 * 2 ** ((m - 69) / 12)
+    def toy(m, d=.5): return tone(1.6, N(m), .003, d, ((1, 1), (2.0, .35), (3.01, .22), (5.4, .06)))
+    def horn(m, d): x = t(d); return sum(np.sin(2 * np.pi * N(m) * k * x + .3 * np.sin(2 * np.pi * 5.2 * x)) / k ** 1.3 for k in range(1, 7)) * np.clip(x / .03, 0, 1) * np.clip((d - x) / .08, 0, 1)
+    def bass(m, d=.22): return tone(.8, N(m), .004, d, ((1, 1), (2, .5), (3, .2)))
+    beat = .375                                     # a waltz in D minor: four bars are 4.5 s, the length of his climb
+    tune = [(74, 77, 81), (82, 81, 77), (76, 79, 82), (81, 0, 0), (74, 77, 81), (86, 84, 81), (82, 79, 76), (74, 0, 0)]; chord = [(38, 62, 65, 69), (46, 62, 65, 70), (43, 62, 67, 70), (45, 61, 64, 69), (38, 62, 65, 69), (41, 60, 65, 69), (45, 61, 67, 69), (38, 62, 65, 69)]
+    for w, m in ((.4, 69), (.8, 74), (1.2, 77), (1.6, 81), (2.6, 86)): at(y, toy(m, .7), w, .5)
+    bar = 0; w = 4.2
+    while w < 44.0:
+        a, b = tune[bar % 8], chord[bar % 8]; at(y, bass(b[0]), w, .6)
+        for k in (1, 2): [at(y, toy(m, .12), w + k * beat, .16) for m in b[1:]]
+        for k, m in enumerate(a): m and at(y, toy(m, .45 if a[1] else .9), w + k * beat, .5)
+        bar += 1; w += 3 * beat
+    for lap in range(6):                            # his boots on the stair, and the lamp that catches
+        for k in range(9):
+            w = lap * 7.5 + k * .5
+            if 4.2 < w < 44.5: at(y, click(.06, 500, 2600, .008) + thud(.06, 180, .01), w, .35)
+        w = lap * 7.5 + 5.7
+        if w < 44.5: at(y, band(noise(.7), 300, 2400) * env(.7, .05, .14), w, .30); [at(y, toy(m, .8), w + .06 * i, .28) for i, m in enumerate((81, 86, 89, 93))]
+    for i, (w, m, d) in enumerate(((45.1, 67, .25), (45.4, 72, .25), (45.7, 76, .6))): at(y, horn(m, d), w, .22)
+    for k in range(10): at(y, toy((60, 64, 67, 71, 67, 64)[k % 6], .6), 46.8 + k * 1.1, .22)
+    y[int(45.0 * R):int(58.0 * R)] += band(noise(13.0), 900, 5000) * .03
+    for k in range(18):                             # noodles: a small brass band in a hurry
+        w = 58.1 + k * .4; at(y, bass((43, 50)[k % 2], .12), w, .6); at(y, click(.08, 3000, 9000, .012), w + .2, .25)
+        if k < 16 and k % 8 not in (3, 7): at(y, horn((67, 71, 74, 0, 79, 74, 71, 0)[k % 8], .26), w, .24)
+    for m in (67, 71, 74, 79): at(y, horn(m, .7), 64.6, .12)
+    return y[:int(sec * R)]
+save("Tele", room(np.tanh(band(unit(tele()) * 2.2, 260, 4200)), .25)[:int(66.0 * R)], .6, True)
