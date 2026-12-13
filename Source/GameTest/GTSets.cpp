@@ -189,11 +189,11 @@ void AGTExtra::Tick(float DeltaTime)
 		Want = To.Rotation().Yaw;
 		if (To.Size() <= Step + 2.f) { if (++Next >= Way.Num()) Play(Gear.Num() > 1 ? TEXT("Rifle/MF_Rifle_Idle_ADS") : TEXT("Unarmed/MM_Idle")); }
 		else At += To.GetSafeNormal() * Step;
-		// The feet follow the ground.
+		// The feet follow the ground, but never far from the path: step by step he would climb the sandbags.
 		FHitResult Hit;
 		FCollisionQueryParams Params(SCENE_QUERY_STAT(GTExtra), false, this);
 		Params.AddIgnoredActor(UGameplayStatics::GetPlayerPawn(this, 0));
-		if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 60.f), At - FVector(0, 0, 160.f), ECC_Visibility, Params) && FMath::Abs(Hit.ImpactPoint.Z - Ground) < 42.f) Ground = Hit.ImpactPoint.Z;
+		if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 60.f), At - FVector(0, 0, 160.f), ECC_Visibility, Params) && FMath::Abs(Hit.ImpactPoint.Z - Way[FMath::Min(Next, Way.Num() - 1)].Z) < 35.f) Ground = Hit.ImpactPoint.Z;
 		At.Z = FMath::FInterpTo(At.Z, Ground, DeltaTime, 12.f);
 		SetActorLocation(At);
 	}
@@ -402,7 +402,7 @@ void AGTWeather::Tick(float DeltaTime)
 		const float A = FMath::DegreesToRadians(Look.Yaw + FMath::FRandRange(-60.f, 60.f));
 		Flash->SetWorldLocation(GetActorLocation() + FVector(FMath::Cos(A), FMath::Sin(A), 0.f) * FMath::FRandRange(6000.f, 9000.f) + FVector(0, 0, 900.f));
 	}
-	Flash->SetIntensity((Cover == 0 ? 7.0e6f : Cover == 1 ? 1.5e6f : 0.f) * Power * (FMath::Exp(-SinceShell * 11.f) + 0.5f * FMath::Exp(-FMath::Square((SinceShell - 0.16f) * 24.f))));
+	Flash->SetIntensity((Cover == 0 ? 4.0e6f : Cover == 1 ? 1.5e6f : 0.f) * Power * (FMath::Exp(-SinceShell * 11.f) + 0.5f * FMath::Exp(-FMath::Square((SinceShell - 0.16f) * 24.f))));
 	if (Boom > 0.f && SinceShell > Boom)
 	{
 		Boom = -1.f;
