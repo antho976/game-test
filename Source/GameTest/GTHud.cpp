@@ -44,6 +44,18 @@ void AGTHud::ShowSubtitle(const FString& Who, const FString& Line, float Seconds
 	SubtitleLine = Line;
 	SubtitleFrom = GetWorld()->GetTimeSeconds();
 	SubtitleUntil = SubtitleFrom + Seconds;
+	SubtitlePages.Reset();
+	FString Page, Word;
+	for (int32 i = 0; i <= Line.Len(); ++i)
+	{
+		const bool bEnds = i == Line.Len() || (Line[i] == ' ' && i > 0 && (Line[i - 1] == '.' || Line[i - 1] == '?'));
+		if (i < Line.Len()) Word += Line[i];
+		if (!bEnds) continue;
+		if (!Page.IsEmpty() && Page.Len() + Word.Len() > 92) { SubtitlePages.Add(Page.TrimStartAndEnd()); Page.Reset(); }
+		Page += Word;
+		Word.Reset();
+	}
+	SubtitlePages.Add(Page.TrimStartAndEnd());
 }
 
 void AGTHud::SetObjective(const FString& New) { Objective = New; ObjectiveSince = GetWorld()->GetTimeSeconds(); }
@@ -214,6 +226,9 @@ void AGTHud::DrawEnemies(const AGTCharacter* Player)
 
 void AGTHud::DrawPrompt(const AGTCharacter* Player)
 {
+	// The film has nobody to press anything.
+	static const IConsoleVariable* Film = IConsoleManager::Get().FindConsoleVariable(TEXT("gt.Film"));
+	if (Film && Film->GetInt() > 0) return;
 	const float X = Canvas->SizeX / S * 0.5f;
 	FString Prompt;
 	float Hold = 0.f;
@@ -255,10 +270,21 @@ void AGTHud::DrawMessages()
 	{
 		// Types itself out.
 		const int32 Shown = FMath::Clamp(int32((Now - FMath::Max(ObjectiveSince, HudBootSeconds)) * 45.f), 0, Objective.Len());
-		Text(TEXT("> ") + Objective.Left(Shown), 60, 56, 18, Ink);
+		if (!Objective.IsEmpty()) Text(TEXT("> ") + Objective.Left(Shown), 60, 56, 18, Ink);
 	}
 	if (Now < NoticeUntil) Text(Notice, X, 300, 22, Fade(Ink, NoticeUntil - Now), 0.5f);
-	if (Now < SubtitleUntil) GTScreens::DrawSubtitle(Canvas, SubtitleWho, SubtitleLine, Now - SubtitleFrom, SubtitleUntil - SubtitleFrom);
+	if (Now < SubtitleUntil)
+	{
+		// The half second at the end is silence.
+		const float Whole = FMath::Max(1.f, float(SubtitleLine.Len())), Voice = FMath::Max(0.1f, SubtitleUntil - SubtitleFrom - 0.5f);
+		float From = SubtitleFrom;
+		for (int32 i = 0; i < SubtitlePages.Num(); ++i)
+		{
+			const float To = i == SubtitlePages.Num() - 1 ? SubtitleUntil : From + Voice * SubtitlePages[i].Len() / Whole;
+			if (Now < To) { GTScreens::DrawSubtitle(Canvas, SubtitleWho, SubtitlePages[i], Now - From, To - From); break; }
+			From = To;
+		}
+	}
 }
 
 void AGTHud::DrawBoot()

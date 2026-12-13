@@ -121,6 +121,23 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "GT") void Perform(const FString& Clip, bool bLoop, float BlendIn, float BlendOut = 0.3f);
 	/** Stops: darker or lighter than the room is usually seen. */
 	void SetShot(const FVector& At, const FRotator& Turn, float Fov, float Alpha, float Stops = 0.f);
+	/** How dark or light the place he is in is shown. Set with the place. */
+	float PlaceExposure = -2.6f;
+	/** The ground shakes: 1 is a shell beside him. Dies away by itself. */
+	float Jolt = 0.f;
+	/** What the lens is sharp on in a shot, in cm, and how open it is. 0 keeps everything sharp. */
+	float ShotFocus = 0.f, ShotStop = 2.8f;
+	/** In a scene he may still look around with the mouse. */
+	bool bMayLook = false;
+	/** For a scene that moves him: run, take this, put down what he holds. */
+	void Hurry(bool bOn) { bWantsSprint = bOn; }
+	bool TakeNow(AGTInteractable* Item) { return Act.Take(this, Item); }
+	bool PutNow() { AGTProp* Prop = Held.Get(); return Prop && Act.Put(this, Prop); }
+	/** Asked before he sets something down. True: somebody else has taken it from him. */
+	DECLARE_DELEGATE_RetVal_OneParam(bool, FGTStow, AGTProp*);
+	FGTStow OnStow;
+	/** Interact is held down, whatever else is going on. */
+	bool IsPressing() const;
 	/** Lets go of what he carries, standing exactly here. */
 	void SetDownAt(const FVector& Centre);
 	virtual void CalcCamera(float DeltaTime, struct FMinimalViewInfo& Out) override;

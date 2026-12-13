@@ -118,9 +118,7 @@ void AGTPerson::Build()
 void AGTPerson::Act(const FString& Clip, bool bLoop, float BlendIn, float Rate)
 {
 	if (bLoop) Doing = Clip;
-	// The pencil is hers until it rolls off the table.
-	if (Clip == TEXT("UnderTablePoint")) bDropped = true;
-	if (Held) Held->SetVisibility(Who == EGTWho::Mara ? Clip.StartsWith(TEXT("Cook")) : !bDropped && Clip.StartsWith(TEXT("Table")));
+	if (Held) Held->SetVisibility(Who == EGTWho::Mara ? Clip.StartsWith(TEXT("Cook")) : Clip.StartsWith(TEXT("Table")));
 	// The scene can ask before she is there. She starts on it when she is.
 	if (!HasActorBegunPlay()) return;
 	const FString Folder = FString::Printf(TEXT("/Game/Characters/%s/Anims/Acts/"), LookOf(Who).Name);
@@ -147,6 +145,7 @@ UGTFaceInstance* AGTPerson::Mien() const { return Cast<UGTFaceInstance>(Face->Ge
 FVector AGTPerson::EyesOf(const AActor* Who)
 {
 	if (const AGTPerson* P = Cast<AGTPerson>(Who)) return P->Mouth() + FVector(0, 0, 8.f);
+	if (const AGTExtra* E = Cast<AGTExtra>(Who)) return E->Mouth() + FVector(0, 0, 8.f);
 	if (const ACharacter* C = Cast<ACharacter>(Who)) return C->GetMesh()->GetSocketLocation(TEXT("head")) + FVector(0, 0, 10.f);
 	return Who ? Who->GetActorLocation() : FVector::ZeroVector;
 }

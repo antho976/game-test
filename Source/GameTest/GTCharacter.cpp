@@ -293,7 +293,7 @@ void AGTCharacter::OnMove(const FInputActionValue& Value)
 
 void AGTCharacter::OnLook(const FInputActionValue& Value)
 {
-	if (IsDead() || bDirected || IsReading()) return;
+	if (IsDead() || (bDirected && !bMayLook) || IsReading()) return;
 	FVector2D V = Value.Get<FVector2D>() * (bAiming ? 0.55f : 1.f);
 	// With a hand on a door the mouse moves the door, and the view only follows a little.
 	if (Gripped.IsValid()) { GripLook += V; V *= 0.22f; }
@@ -352,7 +352,7 @@ void AGTCharacter::TickFootsteps(float DeltaTime)
 	int32 Section = 0;
 	const UMaterialInterface* Under = Floor.GetComponent() ? Floor.GetComponent()->GetMaterialFromCollisionFaceIndex(Floor.FaceIndex, Section) : nullptr;
 	const FString On = Under ? Under->GetName() : FString();
-	const TCHAR* Step = On.Contains(TEXT("Rug")) ? TEXT("StepRug") : (On.Contains(TEXT("Floor")) && !On.Contains(TEXT("Concrete"))) || On.Contains(TEXT("Wood")) ? TEXT("StepWood") : TEXT("StepStone");
+	const TCHAR* Step = On.Contains(TEXT("WarMud")) || On.Contains(TEXT("WarEarth")) || On.Contains(TEXT("Duck")) || On.Contains(TEXT("WarGround")) ? TEXT("StepMud") : On.Contains(TEXT("Rug")) ? TEXT("StepRug") : (On.Contains(TEXT("Floor")) && !On.Contains(TEXT("Concrete"))) || On.Contains(TEXT("Wood")) ? TEXT("StepWood") : TEXT("StepStone");
 	GTSound::Play(this, Step, Floor.ImpactPoint, IsCrouched() ? 0.16f : bSprinting ? 0.85f : 0.45f, bSprinting ? 1.06f : 1.f);
 }
 
@@ -714,7 +714,7 @@ void AGTCharacter::OnInteractStart()
 	PressTime = 0.f;
 	if (IsReading()) { StopReading(); return; }
 	if (Act.IsActive() || bDirected) return;
-	if (AGTProp* Prop = Held.Get()) { if (!Act.Put(this, Prop)) DropHeld(false); return; }
+	if (AGTProp* Prop = Held.Get()) { if (OnStow.IsBound() && OnStow.Execute(Prop)) return; if (!Act.Put(this, Prop)) DropHeld(false); return; }
 	if (IsHiding()) { LeaveHiding(); return; }
 	if (AGTEnemy* Target = FindTakedown()) { BeginTakedown(Target); return; }
 	AGTInteractable* Item = FindInteractable();
@@ -854,7 +854,9 @@ void AGTCharacter::Perform(const FString& Clip, bool bLoop, float BlendIn, float
 	if (Clip.IsEmpty()) { if (UAnimInstance* Anim = GetMesh()->GetAnimInstance()) Anim->StopAllMontages(0.f); return; }
 	const FString Path = FString::Printf(TEXT("/Game/Characters/Elias/Anims/Acts/%s.%s"), *Clip, *Clip);
 	UAnimSequence* Move = LoadObject<UAnimSequence>(nullptr, *Path, nullptr, LOAD_Quiet | LOAD_NoWarn);
-	if (UAnimInstance* Anim = GetMesh()->GetAnimInstance(); Anim && Move) Anim->PlaySlotAnimationAsDynamicMontage(Move, TEXT("DefaultSlot"), BlendIn, BlendOut, 1.f, bLoop ? 10000 : 1);
+	if (UAnimInstance* Anim = GetMesh()->GetAnimInstance(); Anim && Move)
+		// Without a blend at the end he holds the last pose until he is told something else.
+		if (UAnimMontage* Doing = Anim->PlaySlotAnimationAsDynamicMontage(Move, TEXT("DefaultSlot"), BlendIn, BlendOut, 1.f, bLoop ? 10000 : 1); Doing && !bLoop && BlendOut <= 0.f) if (FAnimMontageInstance* Now = Anim->GetActiveInstanceForMontage(Doing)) Now->bEnableAutoBlendOut = false;
 }
 
 void AGTCharacter::SetShot(const FVector& At, const FRotator& Turn, float Fov, float Alpha, float Stops) { ShotStops = Stops; ShotAt = At; ShotTurn = Turn; ShotFov = Fov; ShotAlpha = Alpha; }
@@ -873,14 +875,36 @@ void AGTCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& Out)
 	};
 	Blend(ReadFrom, ReadTurn, 52.f, ReadAlpha);
 	const float Stops = ShotStops * ShotAlpha;
+	if (ReadAlpha > 0.f || Stops != 0.f || ShotFocus > 0.f) Out.PostProcessBlendWeight = 1.f;
+	if (ShotFocus > 0.f && ShotAlpha > 0.5f)
+	{
+		Out.PostProcessSettings.bOverride_DepthOfFieldFocalDistance = Out.PostProcessSettings.bOverride_DepthOfFieldFstop = Out.PostProcessSettings.bOverride_DepthOfFieldSensorWidth = true;
+		Out.PostProcessSettings.DepthOfFieldFocalDistance = ShotFocus;
+		Out.PostProcessSettings.DepthOfFieldFstop = ShotStop;
+		Out.PostProcessSettings.DepthOfFieldSensorWidth = 24.9f;
+	}
 	if (ReadAlpha > 0.f || Stops != 0.f)
 	{
 		// His eyes get used to the white page under the lamp. The room itself is at -2.6, see build_home_map.py.
 		Out.PostProcessBlendWeight = 1.f;
 		Out.PostProcessSettings.bOverride_AutoExposureBias = true;
-		Out.PostProcessSettings.AutoExposureBias = FMath::Lerp(-2.6f, -4.1f, FMath::SmoothStep(0.f, 1.f, ReadAlpha)) + Stops;
+		Out.PostProcessSettings.AutoExposureBias = PlaceExposure + FMath::Lerp(0.f, -1.5f, FMath::SmoothStep(0.f, 1.f, ReadAlpha)) + Stops;
 	}
 	Blend(ShotAt, ShotTurn, ShotFov, ShotAlpha);
+	if (Jolt > 0.001f)
+	{
+		const float T = GetWorld()->GetTimeSeconds() * 9.f, J = Jolt * Jolt;
+		auto Wave = [T](float Seed) { return FMath::PerlinNoise1D(T + Seed) + 0.5f * FMath::PerlinNoise1D(T * 2.3f + Seed * 3.f); };
+		Out.Location += Out.Rotation.RotateVector(FVector(0.f, Wave(1.f), Wave(31.f))) * 9.f * J;
+		Out.Rotation += FRotator(Wave(57.f) * 2.2f, Wave(83.f) * 1.6f, Wave(11.f) * 3.f) * J;
+		Jolt = FMath::Max(0.f, Jolt - DeltaTime * 0.9f);
+	}
+}
+
+bool AGTCharacter::IsPressing() const
+{
+	const APlayerController* PC = Cast<APlayerController>(GetController());
+	return PC && (PC->IsInputKeyDown(EKeys::E) || PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Top));
 }
 
 void AGTCharacter::TickHands(float DeltaTime)

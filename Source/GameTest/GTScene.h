@@ -3,10 +3,12 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "GTScreensDraw.h"
+#include "GTSets.h"
 #include "GTScene.generated.h"
 
 class AGTCharacter;
 class AGTProp;
+class AGTExtra;
 class UAudioComponent;
 class UCanvas;
 class UGroomComponent;
@@ -41,8 +43,6 @@ public:
 	/** A loop is what she goes back to after the clips that play once. With nothing to go back to, she holds the last pose. */
 	UFUNCTION(BlueprintCallable, Category = "GameTest") void Act(const FString& Clip, bool bLoop = true, float BlendIn = 0.35f, float Rate = 1.f);
 	void StopDoing() { Doing.Reset(); }
-	/** Lily's pencil is on the floor, not in her hand. */
-	bool bDropped = false;
 	/** Looks at a thing with her head only. Null goes back to the clip. */
 	void LookAt(AActor* What) { Look = What; }
 	/** Nothing moves any more: not her chest, not her eyes. */
@@ -79,9 +79,9 @@ private:
 };
 
 UENUM(BlueprintType)
-enum class EGTBeat : uint8 { Off, Intro, Plates, Pencil, Book, Broadcast, Nine, End };
+enum class EGTBeat : uint8 { Off, Boot, Window, Trench, Breath, Dugout, Gate, Kitchen, Table, Dinner, Nine, Wake, Pack, Street, End };
 
-/** Runs the opening: the cinematic, the evening and the moment the update lands. See planning/opening-script.md. */
+/** Runs the opening, from the window to the title. See planning/opening-script-2.md. */
 UCLASS()
 class AGTScene : public AActor
 {
@@ -93,11 +93,15 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "GameTest") EGTBeat Beat = EGTBeat::Off;
 	/** Seconds into the beat. */
 	UPROPERTY(BlueprintReadOnly, Category = "GameTest") float Time = 0.f;
-	/** Jumps to a beat, for tests and for skipping the cinematic. */
+	/** Jumps to a beat, for tests and for skipping. */
 	UFUNCTION(BlueprintCallable, Category = "GameTest") void Go(EGTBeat Next);
 	UFUNCTION(BlueprintCallable, Category = "GameTest") AGTPerson* Person(EGTWho Who) const;
 	/** Jumps ahead inside a beat, for tests. */
 	UFUNCTION(BlueprintCallable, Category = "GameTest") void Seek(float To);
+	/** A spot of the scene was used. */
+	void Used(FName Spot);
+	/** The camera shakes: 1 is a shell beside him. */
+	void Shake(float Power);
 
 	/** Drawn over the game. True hides the rest of the display. */
 	bool DrawOver(UCanvas* Canvas);
@@ -108,44 +112,104 @@ protected:
 
 private:
 	struct FCue { float At; TFunction<void()> Do; };
-	struct FShot { float From, To; FVector EyeA, EyeB, LookA, LookB; float FovA, FovB; float Ease; float Hand; float Stops = 0.f; };
+	/** Positions are in the world, in cm. Stop is how open the lens is: 0 keeps everything sharp. */
+	struct FShot { float From, To; FVector EyeA, EyeB, LookA, LookB; float FovA, FovB; float Ease = 1.f; float Hand = 0.35f; float Stops = 0.f; float Blur = 0.f; TFunction<void(FVector&, FVector&)> Follow; };
 
 	void Cue(float At, TFunction<void()> Do) { Cues.Add({ At, MoveTemp(Do) }); }
 	/** Says a line at a moment in this beat. Returns when it is over. */
 	float Line(float At, const TCHAR* Id);
 	void Say(const TCHAR* Id);
 	void Objective(const TCHAR* Text);
-	void StartIntro();
+	void Sound(float At, const TCHAR* Name, float Volume = 1.f, float Pitch = 1.f);
+	/** Plays one of his clips and then goes back to a loop. Length is how long the clip lasts. */
+	void HisAct(float At, const TCHAR* Clip, float Length, const TCHAR* Then, float BlendIn = 0.25f);
+	/** White or black over everything, gone again after Fade seconds. */
+	void Wash(float At, const FLinearColor& Colour, float Fade);
+	void Place(EGTPlace Where);
+	/** Stands him somewhere, facing Yaw. */
+	void Put(const FVector& Feet, float Yaw, bool bDirected);
+	void Bolt(float At, float Power);
+
+	void StartWindow();
+	void StartTrench();
+	void StartBreath();
+	void StartDugout();
+	void StartGate();
+	void PullLever();
+	void StartKitchen();
+	void StartTable();
+	void StartDinner();
 	void StartNine();
+	void LetGo();
+	void StartWake();
+	void StartPack();
+	void StartStreet();
+	void Radio();
+
 	void TickShots();
 	void TickVoice();
-	void Idle(float DeltaTime);
+	void TickTrench();
+	void TickGate(float DeltaTime);
+	void TickTable();
+	void TickDinner();
+	void TickNine(float DeltaTime);
+	void TickStreet();
+	void TickWalk(float DeltaTime);
+	void TickHands();
 	void SetDown(AGTProp* Prop);
-	void Read(AGTProp* Prop, bool bOpen);
+	bool Stow(AGTProp* Prop);
+	void Count();
+	void SeatEveryone();
+	void ClearTable();
 	bool OnTable(const FVector& At) const;
 	/** Stands the nearest free chair at a place at the table, whatever the player did with it. */
 	void Chair(const FVector& At, float Yaw);
-	void Address(float At, int32 Speech, const TCHAR* Id);
 	AGTCharacter* Player() const;
+	AGTExtra* Extra(const FVector& Feet, float Yaw, bool bSoldier, bool bPack = false);
+	AActor* Named(const TCHAR* Tag, EGTPlace Where) const;
+	class AStaticMeshActor* Thing(const TCHAR* Mesh, const FVector& At, float Yaw = 0.f, const TCHAR* Set = TEXT("Home"));
+	/** The film records its own sound, in step with its pictures. */
+	bool bRecords = false;
+	bool bFilm = false;
 
 	UPROPERTY() TArray<TObjectPtr<AGTPerson>> People;
+	UPROPERTY() TArray<TObjectPtr<AGTExtra>> Extras;
+	/** Things the scene put there itself: gone with the beat. */
+	UPROPERTY() TArray<TObjectPtr<AActor>> Set;
 	UPROPERTY() TObjectPtr<UAudioComponent> Voice;
+	UPROPERTY() TObjectPtr<UAudioComponent> Bed;
+	UPROPERTY() TObjectPtr<class UPointLightComponent> Lightning;
+	UPROPERTY() TObjectPtr<AActor> Gate;
+	UPROPERTY() TObjectPtr<AActor> Lever;
+	UPROPERTY() TObjectPtr<AActor> Knife;
+	UPROPERTY() TObjectPtr<AActor> Page;
+	UPROPERTY() TArray<TObjectPtr<AActor>> Spoons;
+	UPROPERTY() TArray<TObjectPtr<AActor>> Bowls;
+	UPROPERTY() TArray<TObjectPtr<AActor>> Necklace;
+	UPROPERTY() TObjectPtr<class UStaticMeshComponent> Mist;
+	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> MistLook;
+	FGTPlaces Places;
 	TArray<FCue> Cues;
 	TArray<FShot> Shots;
 	float ShotFrom = -1.f;
-	bool bLilySits = false;
-	/** Where he is walking in a scene. */
-	TOptional<FVector> WalkTo;
+	/** Where he walks or runs in a scene, one point after the other. */
+	TArray<FVector> Walk;
+	bool bRun = false, bTurnView = true;
 	const FGTLine* Speaking = nullptr;
-	float SpeakingFor = 0.f;
-	float Quiet = 0.f;
+	AActor* Speaker = nullptr;
+	float SpeakingFor = 0.f, SinceLine = 0.f;
 	float Black = 0.f, BlackWant = 0.f, BlackRate = 1.f;
-	float SkipHeld = 0.f;
-	/** Lily's recording and the voice in his chip, on the clock of what the chip shows. */
-	FGTVoice Memory, Intruder;
-	/** When the chip fights back, when the notice shows, and when the last word fell: seconds into the beat, or never. */
-	float BreachAt = -1.f, NoticeAt = -1.f, IntroEnd = 74.f;
-	int32 Small = 0;
-	TArray<TWeakObjectPtr<AGTProp>> Served, Already;
-	bool bFound = false, bBookOpened = false;
+	FLinearColor WashColour = FLinearColor::White;
+	float WashAlpha = 0.f, WashRate = 1.f;
+	float BoltPower = 0.f, SkipHeld = 0.f, Asked = 0.f;
+	float BreachAt = -1.f;
+	/** The trench: how far he has got. The gate: when the lever came down. Nine: how open the hand is. */
+	int32 Reached = 0;
+	float PulledAt = -1.f, Force = 0.f, DroppedAt = -1.f, RadioAt = -1.f;
+	FTransform GateOpen, LeverUp;
+	int32 Plates = 0, Glasses = 0, Packed = 0;
+	bool bGlassesAsked = false, bAired = false, bHasMap = false, bHeld = false;
+	float AiredUntil = -1.f, BookFrom = -1.f, BookHis = -1.f, LocketShut = -1.f;
+	FVector KnifeDrop = FVector::ZeroVector, KnifeSpeed = FVector::ZeroVector;
+	TSet<TWeakObjectPtr<AGTProp>> Served;
 };

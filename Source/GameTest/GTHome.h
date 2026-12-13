@@ -172,6 +172,8 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") float PointPower = 0.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") float SpotPower = 0.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") float RectPower = 0.f;
+	/** Turned down by a scene. */
+	float Dim = 1.f;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "GameTest") TObjectPtr<UStaticMeshComponent> Extra;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "GameTest") TObjectPtr<UPointLightComponent> Point;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "GameTest") TObjectPtr<USpotLightComponent> Spot;
@@ -213,6 +215,8 @@ class AGTPendant : public AGTDevice
 public:
 	AGTPendant();
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") float Length = 95.f;
+	/** Turns the lamp on its cable, to keep the cord out of a picture. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") float Turned = 0.f;
 	virtual FVector FocusPoint() const override;
 	virtual void Use(AGTCharacter* Player) override;
 	virtual void Shot(const FVector& At, const FVector& Direction, float Speed) override;
@@ -315,6 +319,8 @@ public:
 	/** The device that keeps it hot. None: it is hot for as long as we are here. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") FName Needs;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") int32 Puffs = 9;
+	/** Its material, if it is not steam: smoke, haze. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") FString Look;
 	/** How wide it leaves, how high it gets, in cm, and how long that takes. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") float Mouth = 16.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") float Height = 62.f;

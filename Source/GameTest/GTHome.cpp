@@ -548,6 +548,7 @@ void AGTDevice::Tick(float DeltaTime)
 		else if (bRun) { const float T = GetWorld()->GetTimeSeconds(); if (FMath::PerlinNoise1D(T * 0.37f + 5.f) > 0.42f && FMath::PerlinNoise1D(T * 23.f) > 0.1f) Level *= 0.35f; }
 		break;
 	}
+	Level *= Dim;
 	if (Humming)
 	{
 		const bool bPlay = bRun || Level > 0.02f;
@@ -658,7 +659,7 @@ void AGTPendant::Tick(float DeltaTime)
 	const float Most = 0.95f;
 	if (Lean.Size() > Most) { Lean = Lean.GetSafeNormal() * Most; Swing *= 0.4f; }
 	const float Angle = Lean.Size();
-	SetActorRotation(Angle < 1e-5f ? FQuat::Identity : FQuat(FVector(Lean.Y, -Lean.X, 0) / Angle, Angle));
+	SetActorRotation((Angle < 1e-5f ? FQuat::Identity : FQuat(FVector(Lean.Y, -Lean.X, 0) / Angle, Angle)) * FQuat(FVector::UpVector, FMath::DegreesToRadians(Turned)));
 }
 
 // ---------------------------------------------------------------- switches
@@ -792,7 +793,18 @@ void AGTAmbience::BeginPlay()
 	Super::BeginPlay();
 	USoundBase* Loop = GTSound::Find(Sound);
 	if (!Loop) return;
-	if (bEverywhere) UGameplayStatics::SpawnSound2D(this, Loop, Volume);
+	// Its own part, so that it stops and goes on with the place it belongs to.
+	if (bEverywhere)
+	{
+		UAudioComponent* Bed = NewObject<UAudioComponent>(this);
+		Bed->SetupAttachment(RootComponent);
+		Bed->bAllowSpatialization = false;
+		Bed->bIsUISound = false;
+		Bed->SetSound(Loop);
+		Bed->SetVolumeMultiplier(Volume);
+		Bed->RegisterComponent();
+		Bed->Play();
+	}
 	else UGameplayStatics::SpawnSoundAttached(Loop, RootComponent, NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, false, Volume, 1.f, 0.f, GTSound::Room());
 }
 
@@ -808,8 +820,9 @@ void AGTSteam::BeginPlay()
 {
 	Super::BeginPlay();
 	UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
-	UMaterialInterface* Look = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Home/Materials/MI_Steam.MI_Steam"), nullptr, LOAD_Quiet | LOAD_NoWarn);
-	if (Look) for (int32 i = 0; i < Puffs; ++i)
+	const FString Path = Look.IsEmpty() ? FString(TEXT("/Game/Home/Materials/MI_Steam.MI_Steam")) : FString::Printf(TEXT("/Game/%s/Materials/%s.%s"), Look.StartsWith(TEXT("MI_War")) ? TEXT("War") : TEXT("After"), *Look, *Look);
+	UMaterialInterface* Mat = LoadObject<UMaterialInterface>(nullptr, *Path, nullptr, LOAD_Quiet | LOAD_NoWarn);
+	if (Mat) for (int32 i = 0; i < Puffs; ++i)
 	{
 		UStaticMeshComponent* One = NewObject<UStaticMeshComponent>(this);
 		One->SetMobility(EComponentMobility::Movable);
@@ -819,7 +832,7 @@ void AGTSteam::BeginPlay()
 		One->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		One->SetCastShadow(false);
 		One->bAffectDistanceFieldLighting = false;
-		UMaterialInstanceDynamic* Own = One->CreateDynamicMaterialInstance(0, Look);
+		UMaterialInstanceDynamic* Own = One->CreateDynamicMaterialInstance(0, Mat);
 		Own->SetScalarParameterValue(TEXT("Seed"), i * 0.37f + FMath::FRand());
 		Clouds.Add(One);
 		Looks.Add(Own);
@@ -861,7 +874,7 @@ void AGTSteam::Tick(float DeltaTime)
 		const FQuat Face = FRotationMatrix::MakeFromZY(To, FVector::UpVector).ToQuat();
 		Clouds[i]->SetWorldTransform(FTransform(Face, At, FVector(Wide / 100.f, Wide * 1.25f / 100.f, 1.f)));
 		// Not in his face: it thins out when he leans in.
-		const float Near = FMath::SmoothStep(12.f, 45.f, float(FVector::Dist(From, At)));
+		const float Near = FMath::SmoothStep(FMath::Max(12.f, Wide * 0.25f), FMath::Max(45.f, Wide * 0.9f), float(FVector::Dist(From, At)));
 		Looks[i]->SetScalarParameterValue(TEXT("Lift"), bLit ? Catches : 0.f);
 		Looks[i]->SetScalarParameterValue(TEXT("Amount"), Strength * Heat * Near * FMath::SmoothStep(0.f, 0.18f, K) * FMath::Square(1.f - K));
 	}
