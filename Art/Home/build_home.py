@@ -916,6 +916,44 @@ def WoodSpoon():
 
 
 @asset
+def StewBowl():
+    """What is in a full bowl, for SM_Bowl: origin at the middle of the bowl's foot. Two helpings: full, and nearly finished."""
+    for name, z0, R, many, seed in (("SM_BowlFull", .0475, .0706, 17, 5), ("SM_BowlLow", .0215, .0520, 5, 8)):
+        a = Asset(name); n, rings = 48, 9; b = kit.bmesh.new(); G = []
+        for k in range(rings + 1):
+            r = R * k / rings; G.append([b.verts.new((r * math.cos(f), r * math.sin(f), z0 + .0007 * math.sin(r * 120 + 1.3 * math.sin(f * 2)) + .0014 * max(0, (k / rings - .9) / .1) ** 2)) for f in [2 * PI * i / n for i in range(n)]] if k else [b.verts.new((0, 0, z0))])
+        F = []
+        for A, B in zip(G, G[1:]):
+            for i in range(n): j = (i + 1) % n; F.append(b.faces.new([A[0], B[i], B[j]] if len(A) == 1 else [A[i], B[i], B[j], A[j]]))
+        b.normal_update(); food_uv(b, F, "sauce", lambda l: (.5 + l.vert.co.x / R * .46, .5 + l.vert.co.y / R * .46)); a.add(b, "StewBits", uv="kept", offset=False)
+        q = random.Random(seed); laid = []
+        for k in range(many):
+            s = q.uniform(.0100, .0150)
+            for _ in range(300):
+                f, r = q.uniform(0, 2 * PI), (R - s * 1.05) * q.random() ** .55; x, y = r * math.cos(f), r * math.sin(f)
+                if all(math.hypot(x - X, y - Y) > (s + S_) * .80 for X, Y, S_ in laid): break
+            else: continue
+            laid.append((x, y, s)); what = ("meat", "potato", "carrot", "potato", "meat", "carrot")[k % 6]; low = z0 + q.uniform(-.0045, -.0012); tilt = (q.uniform(-24, 24), q.uniform(-24, 24), q.uniform(0, 360))
+            if what == "carrot": coin(a, s * .82, q.uniform(.0048, .0072), kit.xf((x, y, low), tilt), "roundA" if k % 2 else "roundB", "StewBits", k)
+            else: chunk(a, (x, y, low), (s * q.uniform(.95, 1.15), s * q.uniform(.75, .95), s * q.uniform(.60, .75)), k + 31, what, rot=tilt)
+        a.done("hull", ao=.02, sharp=75)
+
+
+@asset
+def Spoon():
+    """A soup spoon. Lies along x on its back, the bowl toward +x, the end of the handle at the origin: that is where the hand is. 19 cm."""
+    a = Asset("SM_Spoon"); n, m, L_ = 72, 20, .192; ease = lambda t: t * t * (3 - 2 * t) if 0 < t < 1 else float(t >= 1); rows = []
+    for i in range(n + 1):
+        t = i / n; x = L_ * (t if t < .62 else .62 + .38 * math.sin((t - .62) / .38 * PI / 2) ** .92); cx, half = .159, .0335; e = max(0, 1 - ((x - cx) / (half if x > cx else half * 1.18)) ** 2) ** .5
+        neck = ease((x - .104) / .022); hand = (.0070 - .0040 * ease(x / .085)) * (min(1, x / .004 + .25) ** .5); w = hand * (1 - neck) + max(.0205 * e, .0026 * (x < .150)) * neck; w = max(w, .0005)
+        mid = .0105 * math.sin(min(1, x / .110) * PI * .5) * (1 - ease((x - .100) / .035)) + .0020 + .0060 * ease((x - .112) / .045) + .0015; thick = .00085 + .0005 * (1 - neck) + .0006 * math.exp(-((x - .108) / .02) ** 2); dish = .0078 * e * neck; R = []
+        for j in range(m):
+            f = 2 * PI * j / m; c, s = math.cos(f), math.sin(f); y = w * c; down = dish * max(0, 1 - c * c) ** .8 if neck else 0; R.append((x, y, mid - down + thick * s * (1 if abs(c) < .98 else .4)))
+        rows.append(R)
+    a.loft(rows, "Stainless", wear_all=.45, grain="x"); a.done("hull", ao=.01, sharp=80)
+
+
+@asset
 def Knife():
     """A cook's knife lying on its side along x, point toward +x, edge toward -y. Its tip and its handle touch the board."""
     a = Asset("SM_Knife"); up = .0075; m = kit.xf((0, 0, up), (0, 2.0, 0)); L_, h = .205, .046; n = 34; x0 = -.030                                  # the heel of the blade

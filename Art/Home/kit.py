@@ -209,7 +209,7 @@ def export(o, boxes, collide):
         me = bpy.data.meshes.new("c"); b.to_mesh(me); b.free(); c = bpy.data.objects.new(f"UCX_{o.name}_{i:02d}", me)
         bpy.context.collection.objects.link(c); c.select_set(True); extra[i] = c
     bpy.context.view_layer.objects.active = o
-    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, o.name + ".fbx"), use_selection=True, object_types={"MESH"}, use_mesh_modifiers=True, mesh_smooth_type="FACE",
+    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, o.name + ".fbx"), use_selection=True, object_types={"MESH"}, use_mesh_modifiers=True, use_triangles=True, mesh_smooth_type="FACE",
                              colors_type="LINEAR", axis_forward="-Z", axis_up="Y", global_scale=1.0, apply_unit_scale=True, bake_space_transform=False, add_leaf_bones=False, use_tspace=False)
     for c in extra: bpy.data.objects.remove(c)
     o.hide_set(True)
