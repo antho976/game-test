@@ -55,8 +55,8 @@ namespace
 		const FRotationMatrix Way(FRotator(0, Who->GetActorRotation().Yaw, 0));
 		return Feet + Way.GetUnitAxis(EAxis::X) * Ahead - Way.GetUnitAxis(EAxis::Y) * Left + FVector(0, 0, Up);
 	}
-	FVector Bone(const ACharacter* Who, const TCHAR* Name) { return Who->GetMesh()->GetSocketLocation(Name); }
-	FVector Between(const ACharacter* Who, const TCHAR* A, const TCHAR* B) { return (Bone(Who, A) + Bone(Who, B)) * 0.5f; }
+	FVector JointAt(const ACharacter* Who, const TCHAR* Name) { return Who->GetMesh()->GetSocketLocation(Name); }
+	FVector Between(const ACharacter* Who, const TCHAR* A, const TCHAR* B) { return (JointAt(Who, A) + JointAt(Who, B)) * 0.5f; }
 
 	/** The talk at dinner: who it is said to, how long after the line before, and who is in the picture. */
 	struct FTalk { const TCHAR* Id; TCHAR To; float Gap; TCHAR See; };
@@ -458,10 +458,10 @@ bool AGTScene::DrawOver(UCanvas* Canvas)
 	if (Beat == EGTBeat::Nine && Asked > 0.f && DroppedAt < 0.f && Time > Asked)
 	{
 		const float S = Canvas->SizeY / 1080.f, X = Canvas->SizeX * 0.5f, Y = 820.f * S, W = 300.f * S;
-		const FLinearColor Ink(0.80f, 0.92f, 0.84f, 0.9f);
+		const FLinearColor Pale(0.80f, 0.92f, 0.84f, 0.9f);
 		auto Box = [Canvas](float BX, float BY, float BW, float BH, const FLinearColor& C) { FCanvasTileItem T(FVector2D(BX, BY), FVector2D(BW, BH), C); T.BlendMode = SE_BLEND_Translucent; Canvas->DrawItem(T); };
 		Box(X - W * 0.5f, Y, W, 8.f * S, FLinearColor(0, 0, 0, 0.5f));
-		Box(X - W * 0.5f, Y, W * FMath::Clamp(Force, 0.f, 1.f), 8.f * S, Ink);
+		Box(X - W * 0.5f, Y, W * FMath::Clamp(Force, 0.f, 1.f), 8.f * S, Pale);
 		if (AGTHud* Hud = AGTHud::Get(this)) Hud->DrawWords(TEXT("HOLD [E]  OPEN YOUR HAND"), X / S, 780.f, 20.f);
 	}
 	const AGTCharacter* Him = Player();
@@ -1109,7 +1109,7 @@ void AGTScene::TickHands()
 		const bool bAway = (i == 0 && Beat == EGTBeat::Nine && DroppedAt < 0.f && Time > BreachAt + 4.6f) || (i == 0 && Beat == EGTBeat::Nine && DroppedAt >= 0.f) || (i == 1 && Beat == EGTBeat::Nine && DroppedAt >= 0.f) || (i == 0 && Beat == EGTBeat::Dinner && BookFrom > 0.f && Time > BookFrom + 1.6f && Time < BookHis) || (i == 2 && Beat == EGTBeat::Dinner && BookFrom > 0.f && Time > BookFrom + 0.25f && Time < BookFrom + 3.0f);
 		const FVector Bowl = Bowls[i]->GetActorLocation() + FVector(0, 0, 3.4f);
 		if (bAway) { const FVector Rim = Bowl + P->GetActorRightVector() * 6.f + FVector(0, 0, 3.4f); Spoons[i]->SetActorLocationAndRotation(Rim + P->GetActorRightVector() * 9.f, FRotationMatrix::MakeFromXZ(-P->GetActorRightVector() - FVector(0, 0, 0.35f), FVector::UpVector).ToQuat()); continue; }
-		const FVector Hand = Between(P, TEXT("thumb_03_r"), TEXT("index_03_r")), Mouth = Bone(P, TEXT("head")) + P->GetActorForwardVector() * 9.f + FVector(0, 0, 1.f);
+		const FVector Hand = Between(P, TEXT("thumb_03_r"), TEXT("index_03_r")), Mouth = JointAt(P, TEXT("head")) + P->GetActorForwardVector() * 9.f + FVector(0, 0, 1.f);
 		const float High = FMath::SmoothStep(14.f, 30.f, float(Hand.Z - Bowl.Z));
 		const FVector To = FMath::Lerp(Bowl, Mouth, High), Along = (To - Hand).GetSafeNormal();
 		Spoons[i]->SetActorLocationAndRotation(Hand - Along * 7.f, FRotationMatrix::MakeFromXZ(Along, FVector::UpVector).ToQuat());
@@ -1128,15 +1128,15 @@ void AGTScene::TickHands()
 	if (Necklace.Num() == 3 && Him)
 	{
 		// It lies on the fingers of his left hand.
-		const FVector Fingers = (Bone(Him, TEXT("index_02_l")) + Bone(Him, TEXT("middle_02_l")) + Bone(Him, TEXT("index_03_l")) + Bone(Him, TEXT("middle_03_l"))) * 0.25f;
-		const FVector Out = (Bone(Him, TEXT("middle_03_l")) - Bone(Him, TEXT("middle_01_l"))).GetSafeNormal(), Across = (Bone(Him, TEXT("index_01_l")) - Bone(Him, TEXT("pinky_01_l"))).GetSafeNormal();
+		const FVector Fingers = (JointAt(Him, TEXT("index_02_l")) + JointAt(Him, TEXT("middle_02_l")) + JointAt(Him, TEXT("index_03_l")) + JointAt(Him, TEXT("middle_03_l"))) * 0.25f;
+		const FVector Out = (JointAt(Him, TEXT("middle_03_l")) - JointAt(Him, TEXT("middle_01_l"))).GetSafeNormal(), Across = (JointAt(Him, TEXT("index_01_l")) - JointAt(Him, TEXT("pinky_01_l"))).GetSafeNormal();
 		// Out of the palm: the side the thumb closes over.
 		FVector Face = FVector::CrossProduct(Out, Across).GetSafeNormal();
-		if (FVector::DotProduct(Face, Bone(Him, TEXT("thumb_03_l")) - Bone(Him, TEXT("index_01_l"))) < 0.f) Face = -Face;
+		if (FVector::DotProduct(Face, JointAt(Him, TEXT("thumb_03_l")) - JointAt(Him, TEXT("index_01_l"))) < 0.f) Face = -Face;
 		const FVector Top = FVector::VectorPlaneProject(FVector::UpVector, Face).GetSafeNormal();
 		// The locket hangs from its hinge: front along its y, up along its z.
 		const FQuat Turn = FRotationMatrix::MakeFromYZ(Face, Top).ToQuat();
-		const FVector At = (Bone(Him, TEXT("middle_03_l")) * 0.6f + Bone(Him, TEXT("index_03_l")) * 0.4f) + Face * 2.3f + Top * 0.9f;
+		const FVector At = (JointAt(Him, TEXT("middle_03_l")) * 0.6f + JointAt(Him, TEXT("index_03_l")) * 0.4f) + Face * 2.3f + Top * 0.9f;
 		Necklace[0]->SetActorLocationAndRotation(At, Turn);
 		const float Closed = FMath::SmoothStep(LocketShut - 0.35f, LocketShut, Time);
 		Necklace[1]->SetActorLocationAndRotation(At, Turn * FQuat(FVector(1, 0, 0), FMath::DegreesToRadians(FMath::Lerp(158.f, 0.f, Closed))));
