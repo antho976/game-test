@@ -7,7 +7,7 @@ from clips import CLIPS
 from rig import m2q, m2rv, rv2m, slerp, turn, flip_p, flip_q, X, Y, Z
 
 OUT = rig.ROOT + "/Saved/AnimFbx"; FPS = 30; OVER = 12; RIGS = {}
-ORDER = ["Elias/ReadLoop", "Elias/WindowStand", "Elias/SitIdle", "Mara/CookLoop", "Mara/TableTalk", "Lily/TableDraw"]      # others start or end in these
+ORDER = ["Elias/ReadLoop", "Elias/DinnerListen", "Mara/DinnerListen", "Lily/DinnerListen", "Elias/LookBook", "Elias/KnifeFight", "Elias/WindowStand", "Elias/SitIdle", "Mara/CookLoop", "Mara/TableTalk", "Lily/TableDraw"]      # others start or end in these
 
 
 def rig_of(who):
@@ -30,6 +30,7 @@ def target(r, word):
         lr, lp = r.idle[0].copy(), r.idle[1].copy(); i = r.ix["pelvis"]; lr[i] = lr[0].T @ turn(180) @ lr[0] @ lr[i]; lp[i] = lr[0].T @ turn(180) @ lr[0] @ lp[i]; return lr, lp
     if word.endswith("Loop") or word in ("WindowStand", "SitIdle", "TableDraw"): d = np.load(path("final", f"{r.who}/{word}")); return d["lr"][0], d["lp"][0]
     if word == "TableTalk": d = np.load(path("final", f"{r.who}/{word}")); return d["lr"][-1], d["lp"][-1]
+    if os.path.exists(path("final", f"{r.who}/{word}")): d = np.load(path("final", f"{r.who}/{word}")); return d["lr"][0], d["lp"][0]
 
 
 def snap(lr, lp, pose_, end, n=9):

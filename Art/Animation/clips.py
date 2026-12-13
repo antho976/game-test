@@ -286,3 +286,97 @@ clip("Lily", "LaughThenFear", 4.0, [0, .55, 1.2, 1.75, 2.4, 3.2, 4.0], merge(hol
      pole_r=[(0, LS["pole_r"]), (2.3, LS["pole_r"]), (3.5, (-.7, -.3, -1))], pole_l=[(0, LS["pole_l"]), (2.35, LS["pole_l"]), (3.5, (.7, -.3, -1))], shrug_r=[(0, (2, 2)), (1.7, (2, 2)), (2.1, (4, 3)), (3.4, (14, 9)), (4, (15, 9))], shrug_l=[(0, (2, 2)), (1.7, (2, 2)), (2.1, (4, 3)), (3.4, (14, 9)), (4, (15, 9))],
      foot_r=[(0, LS["foot_r"]), (2.5, LS["foot_r"]), (2.9, (-7, 15, 2)), (3.3, (-6, 9, 0)), (4, (-6, 9, 0))], foot_r_r=[(0, LS["foot_r_r"]), (2.5, LS["foot_r_r"]), (3.3, (-4, 34, 0, 0)), (4, (-4, 34, 0, 0))], foot_l=[(0, LS["foot_l"]), (2.7, LS["foot_l"]), (3.1, (7, 18, 2)), (3.5, (5, 12, 0)), (4, (5, 12, 0))], foot_l_r=[(0, LS["foot_l_r"]), (2.7, LS["foot_l_r"]), (3.5, (4, 30, 0, 0)), (4, (4, 30, 0, 0))])),
      pin=dict(l=[(0, 1), (2.35, 1), (2.8, .8), (3.5, 1)], r=[(0, 1), (.1, .9), (1.2, .9), (1.5, 1), (2.3, 1), (2.8, .8), (3.5, 1)]), start="own", end="own", boxes=AT_TABLE, kimodo=.8, extra=giggle, note="Laughs to 1.7 s, stops in the middle of it, does not move or blink until 2.35 s, then draws back with her eyes fixed where they were. The last pose can be held.")
+
+# ================================================================ dinner: the three of them at the table, seat to seat the same table
+FLAT = dict(fing_l=(-.62, .78, -.02), palm_l=(0, 0, -1), pole_l=(.42, -.6, -1), fist_l=(-.05, 0, -.05), fing_r=(.62, .78, -.02), palm_r=(0, 0, -1), pole_r=(-.42, -.6, -1), fist_r=(-.05, 0, -.05))
+SPOONY = dict(fing_r=(.50, .70, -.50), palm_r=(.35, -.35, -.87), pole_r=(-.42, -.6, -1), fist_r=(.55, .6, .42))     # a spoon between finger and thumb
+ET = {k: v for k, v in SIT.items() if v is not None} | FLAT | dict(hips_r=(6, -9, 0), bend=(0, 14, 0), look=(0, 8, 0), hand_l=(15, 3, 75.4), hand_r=(-14, 4, 78.0)) | SPOONY
+MT = MS | FLAT | dict(look=(0, 8, 0), hand_l=(15, 38, 75.4), hand_r=(-13, 39, 78.0)) | SPOONY
+LT = LS | FLAT | dict(look=(0, 8, 0), bend=(0, 14, 0), hand_l=(14, 38, 75.4), hand_r=(-13, 39, 78.0), shrug_r=(1, 2), shrug_l=(1, 2)) | SPOONY
+DIN = {"Elias": (ET, EC, ECH + [(0, 69 + EC, 73.5, 136, 80, 3)], dict(chair=(0, EC))), "Mara": (MT, 0, AT_TABLE, {}), "Lily": (LT, 0, AT_TABLE, {})}
+MOUTH = {"Elias": (0, EC + 22, 117), "Mara": (0, 20, 110), "Lily": (0, 20, 108)}
+
+
+def breathing(T, n, a=.9):
+    return lambda t: {"bend": np.stack([0 * t, -a * np.sin(2 * np.pi * n * t / T), 0 * t], -1), "shrug_l": np.stack([a * .8 * np.sin(2 * np.pi * n * t / T), 0 * t], -1), "shrug_r": np.stack([a * .8 * np.sin(2 * np.pi * n * t / T), 0 * t], -1)}
+
+
+for who, (B, y0, boxes, more) in DIN.items():
+    m = MOUTH[who]; sx = {"Elias": 1, "Mara": .9, "Lily": 1.1}[who]; G = dict(boxes=boxes, **more); both = dict(l=[(0, 1)], r=[(0, 1)])
+    clip(who, "DinnerListen", 6.0, [0, 2, 4, 6], merge(hold(B), ONE, dict(look=[(0, B["look"]), (1.4, (2, 6, 1)), (2.1, (1, 10, 1)), (2.6, (1, 6, 0)), (4.4, (-2, 7, -2)), (6, B["look"])], bend=[(0, B["bend"]), (3.2, (B["bend"][0] + 1.5, B["bend"][1] - 3, 1)), (6, B["bend"])],
+         hand_r=[(0, B["hand_r"]), (2.4, (-15 * sx, y0 + 40, 78.6)), (4.6, (-12 * sx, y0 + 38.5, 78.0)), (6, B["hand_r"])])), loop=True, pin=both, start="self", end="self", kimodo=.6, extra=breathing(6, 2), note="Forearms on the table, spoon in the right hand.", **G)
+    up = (m[0] - 8.5, m[1] + 10, m[2] - 1.5)
+    clip(who, "DinnerEat", 5.2, [0, .8, 1.9, 3.0, 5.2], merge(hold(B), ONE, dict(
+         hand_r=[(0, B["hand_r"]), (.35, (-8, y0 + 38, 87)), (.65, (-5, y0 + 39, 83.5)), (.95, (-4, y0 + 44, 83)), (1.2, (-6, y0 + 40, 89)), (1.8, up), (2.15, up), (2.5, (-9, y0 + 33, 98)), (3.1, B["hand_r"]), (5.2, B["hand_r"])],
+         fing_r=[(0, B["fing_r"]), (.4, (.55, .45, -.7)), (1.2, (.6, .55, -.45)), (1.8, (.90, -.35, .12)), (2.15, (.90, -.35, .12)), (3.1, B["fing_r"])], palm_r=[(0, B["palm_r"]), (1.2, (.35, -.45, -.8)), (1.8, (.0, -.55, -.83)), (2.15, (.0, -.55, -.83)), (3.1, B["palm_r"])], pole_r=[(0, B["pole_r"]), (1.8, (-.7, -.2, -.9)), (2.2, (-.7, -.2, -.9)), (3.1, B["pole_r"])],
+         bend=[(0, B["bend"]), (.8, (0, B["bend"][1] + 5, 0)), (1.8, (-1, B["bend"][1] + 11, 0)), (2.2, (-1, B["bend"][1] + 10, 0)), (3.2, B["bend"]), (5.2, B["bend"])], look=[(0, B["look"]), (.35, (-3, 34, 0)), (1.1, (-3, 30, 0)), (1.8, (0, 15, 0)), (2.15, (0, 13, 0)), (2.9, (1, 9, 0)), (3.8, (0, 12, 1)), (5.2, B["look"])])),
+         pin=dict(l=[(0, 1)], r=[(0, 1), (1.0, 1), (1.4, .8), (3.1, 1)]), start="DinnerListen", end="DinnerListen", kimodo=.7, extra=breathing(5.2, 2, .6), note="One spoon of stew.", **G)
+    g = {"Elias": [(.5, (-17, y0 + 38, 84)), (1.0, (-19, y0 + 41, 88)), (1.7, (-15, y0 + 39, 83)), (2.4, (-18, y0 + 40, 86))], "Mara": [(.45, (-15, y0 + 37, 93)), (.95, (-21, y0 + 40, 97)), (1.5, (-13, y0 + 37, 90)), (2.1, (-20, y0 + 39, 96)), (2.7, (-14, y0 + 38, 88))], "Lily": [(.4, (-14, y0 + 36, 94)), (.8, (-9, y0 + 36, 90)), (1.3, (-19, y0 + 37, 99)), (2.0, (-12, y0 + 37, 91)), (2.6, (-17, y0 + 38, 94))]}[who]
+    clip(who, "DinnerTalk", 3.6, [0, 1.0, 2.0, 3.6], merge(hold(B), ONE, dict(hand_r=[(0, B["hand_r"])] + g + [(3.2, B["hand_r"]), (3.6, B["hand_r"])], fing_r=[(0, B["fing_r"]), (.6, (.35, .85, -.1)), (2.4, (.4, .85, -.05)), (3.2, B["fing_r"])], palm_r=[(0, B["palm_r"]), (.6, (.75, -.45, -.4)), (2.4, (.75, -.4, -.35)), (3.2, B["palm_r"])],
+         hand_l=[(0, B["hand_l"]), (.7, B["hand_l"]), (1.2, (17 * sx, y0 + 39, 82)), (1.9, (15 * sx, y0 + 38, 77)), (2.5, B["hand_l"]), (3.6, B["hand_l"])], bend=[(0, B["bend"]), (.7, (1, B["bend"][1] - 4, 1)), (1.8, (-2, B["bend"][1] + 2, 0)), (3.4, B["bend"])], look=[(0, B["look"]), (.5, (2, 2, 2)), (1.1, (-1, 8, -2)), (1.8, (1, 3, 1)), (2.6, (0, 8, 0)), (3.6, B["look"])])),
+         pin=dict(l=[(0, 1), (.7, 1), (1.1, .7), (2.5, 1)], r=[(0, 1), (.4, .7), (3.2, 1)]), start="DinnerListen", end="DinnerListen", kimodo=.8, extra=breathing(3.6, 1, .6), note="Says something with the spoon still in hand.", **G)
+
+# ---- Lily hands over her sketchbook; he takes it and looks
+OPEN = dict(fing_r=(.35, .9, .1), palm_r=(.1, -.2, .97), fist_r=(.35, .55, .3))                # from below, the thumb on top
+clip("Lily", "PassBook", 3.0, [0, .7, 1.5, 3.0], merge(hold(LT), ONE, dict(hand_r=[(0, LT["hand_r"]), (.2, (-22, 26, 84)), (.48, (-29, 10, 62)), (.7, (-30, 9, 56)), (1.1, (-35, 22, 88)), (1.55, (-46, 36, 94)), (2.1, (-46, 36, 94)), (2.6, (-22, 38, 84)), (3.0, LT["hand_r"])],
+     fing_r=[(0, LT["fing_r"]), (.5, (.2, .95, -.1)), (1.5, (-.65, .75, .1)), (2.1, (-.65, .75, .1)), (3.0, LT["fing_r"])], palm_r=[(0, LT["palm_r"]), (.5, OPEN["palm_r"]), (2.1, OPEN["palm_r"]), (3.0, LT["palm_r"])], fist_r=[(0, LT["fist_r"]), (.45, (0, 0, 0)), (.7, OPEN["fist_r"]), (2.0, OPEN["fist_r"]), (2.2, (0, 0, 0)), (3.0, LT["fist_r"])],
+     bend=[(0, LT["bend"]), (.6, (0, 19, 0)), (1.5, (-14, 17, -4)), (2.1, (-13, 15, -4)), (3.0, LT["bend"])], look=[(0, LT["look"]), (.5, (-28, 34, 0)), (1.2, (-30, 10, 2)), (2.2, (-34, 4, 4)), (3.0, (-20, 6, 2))])),
+     pin=dict(l=[(0, 1)], r=[(0, 1), (3, 1)]), start="DinnerListen", end="own", kimodo=.5, boxes=AT_TABLE, note="It stands beside her chair. The book is in her hand from .7 to 2.0 s; Elias has it from 1.7.")
+LOOKB = ET | dict(hand_l=(13, EC + 36, 86), hand_r=(-13, EC + 36, 85), fing_l=(-.5, .75, .42), fing_r=(.5, .75, .42), palm_l=(-.45, -.65, .6), palm_r=(.45, -.65, .6), pole_l=(1, -.6, -.6), pole_r=(-1, -.6, -.6), fist_l=(.4, .5, .3), fist_r=(.4, .5, .3), look=(0, 40, 0), bend=(0, 18, 0))
+EB = dict(boxes=DIN["Elias"][2], chair=(0, EC))
+clip("Elias", "LookBook", 6.0, [0, 2, 4, 6], merge(hold(LOOKB), ONE, dict(look=[(0, (0, 40, 0)), (1.5, (3, 41, 1)), (3.2, (-3, 43, -2)), (6, (0, 40, 0))])), loop=True, pin=dict(l=[(0, 1)], r=[(0, 1)]), start="self", end="self", kimodo=.4, extra=breathing(6, 2, .7), note="The sketchbook in both hands above the table.", **EB)
+clip("Elias", "TakeBook", 2.2, [0, .8, 2.2], merge(through(ET, LOOKB, 2.2), ONE, dict(hand_l=[(0, ET["hand_l"]), (.5, (30, EC + 42, 88)), (.8, (38, EC + 44, 91)), (1.0, (38, EC + 44, 91)), (1.6, (18, EC + 38, 88)), (2.2, LOOKB["hand_l"])], fing_l=[(0, ET["fing_l"]), (.6, (-.2, .95, .1)), (1.0, (-.2, .95, .1)), (2.2, LOOKB["fing_l"])], palm_l=[(0, ET["palm_l"]), (.6, (-.2, -.2, .95)), (1.0, (-.2, -.2, .95)), (2.2, LOOKB["palm_l"])],
+     hand_r=[(0, ET["hand_r"]), (.9, ET["hand_r"]), (1.7, (-12, EC + 37, 84)), (2.2, LOOKB["hand_r"])], look=[(0, ET["look"]), (.5, (26, 18, 0)), (1.0, (22, 26, 0)), (1.7, (4, 38, 0)), (2.2, (0, 40, 0))], bend=[(0, ET["bend"]), (.8, (10, 16, 3)), (1.6, (2, 18, 0)), (2.2, LOOKB["bend"])])),
+     pin=dict(l=[(0, 1)], r=[(0, 1)]), start="DinnerListen", end="LookBook", kimodo=.5, note="His left hand has it from .85 s.", **EB)
+
+# ---- nine o'clock: his own hand takes the knife
+KN = (-19, EC + 41, 76.5); HIGH = (-13, EC + 37, 99); WRIST = (-7, EC + 36, 93)
+GRAB = dict(fing_r=(.55, .75, -.2), palm_r=(.1, -.1, -.99), fist_r=(.95, .85, .9))
+FIGHT = ET | dict(hand_r=HIGH, fing_r=(.75, .35, .45), palm_r=(.45, -.75, -.1), fist_r=(1, .9, 1), pole_r=(-1, -.3, -.6), hand_l=WRIST, fing_l=(-.85, .1, .5), palm_l=(-.3, .4, -.85), fist_l=(.8, .7, .8), pole_l=(.9, -.4, -.8), look=(-10, 24, -6), bend=(4, 9, 3), shrug_r=(8, 4), shrug_l=(6, 4))
+clip("Elias", "KnifeTake", 1.3, [0, .35, 1.3], merge(through(ET, FIGHT, 1.3), ONE, dict(hand_r=[(0, ET["hand_r"]), (.18, (-17, EC + 40, 81)), (.32, KN), (.5, KN), (.85, (-16, EC + 38, 97)), (1.3, HIGH)], fing_r=[(0, ET["fing_r"]), (.3, GRAB["fing_r"]), (.5, GRAB["fing_r"]), (1.1, FIGHT["fing_r"])], palm_r=[(0, ET["palm_r"]), (.3, GRAB["palm_r"]), (.5, GRAB["palm_r"]), (1.1, FIGHT["palm_r"])], fist_r=[(0, ET["fist_r"]), (.15, (-.1, -.1, -.2)), (.34, (.2, .2, .1)), (.46, (.95, .85, .9)), (1.3, (1, .9, 1))],
+     hand_l=[(0, ET["hand_l"]), (.62, ET["hand_l"]), (1.0, (2, EC + 34, 93)), (1.2, WRIST), (1.3, WRIST)], look=[(0, ET["look"]), (.12, (4, -4, 6)), (.4, (-16, 34, 0)), (.9, (-12, 24, -4)), (1.3, FIGHT["look"])], bend=[(0, ET["bend"]), (.14, (0, 4, 3)), (.45, (-3, 17, 0)), (.9, (4, 8, 3)), (1.3, FIGHT["bend"])])),
+     pin=dict(l=[(0, 1)], r=[(0, 1)]), start="DinnerListen", end="KnifeFight", kimodo=.3, soft=.7, note="The knife is in his hand from .42 s. His left hand is on his own wrist at 1.2 s.", **EB)
+
+
+def tremble(t, T=2.4):
+    """Two muscles that want opposite things: a fast shake on a slow push and pull. Whole rounds, so it loops."""
+    w = 2 * np.pi * t / T; a = .75 + .25 * np.sin(2 * w); s = lambda n, p: np.sin(n * w + p)
+    d = np.stack([.7 * a * s(19, 0) + 1.6 * s(1, .5), .6 * a * s(23, 1) + 1.1 * s(2, 0), .8 * a * s(21, 2) + 1.8 * s(1, 2)], -1)
+    return {"hand_r": d, "hand_l": d, "look": np.stack([1.5 * s(2, 0), 1.2 * s(17, 1) * .4, 1.5 * s(1, 1)], -1), "bend": np.stack([1.0 * s(1, 0), .8 * s(2, 1) + .25 * s(19, 0), .8 * s(1, 2)], -1), "shrug_r": np.stack([.8 * s(21, 0), 0 * t], -1)}
+
+
+clip("Elias", "KnifeFight", 2.4, [0, 1.2, 2.4], merge(hold(FIGHT), ONE), loop=True, pin=dict(l=[(0, 1)], r=[(0, 1)]), start="self", end="self", kimodo=0.0, soft=.3, extra=tremble, note="Holds his own right wrist with his left hand.", **EB)
+clip("Elias", "KnifeDrop", 1.6, [0, .5, 1.6], merge(through(FIGHT, ET, 1.6), ONE, dict(fist_r=[(0, (1, .9, 1)), (.22, (.8, .5, .8)), (.36, (-.1, -.1, -.2)), (1.6, (-.1, 0, -.1))], hand_r=[(0, HIGH), (.3, (-14, EC + 38, 97)), (.6, (-12, EC + 36, 92)), (1.2, (-12, EC + 38, 77)), (1.6, (-12, EC + 38, 75.6))], fing_r=[(0, FIGHT["fing_r"]), (.4, (.7, .6, .1)), (1.2, (.85, .5, -.02))], palm_r=[(0, FIGHT["palm_r"]), (.4, (.4, -.6, -.5)), (1.2, (0, 0, -1))],
+     hand_l=[(0, WRIST), (.5, (-5, EC + 35, 87)), (1.2, (-3, EC + 37, 78)), (1.6, (-3, EC + 37, 78))], look=[(0, FIGHT["look"]), (.5, (-12, 32, 0)), (1.0, (0, 6, 0)), (1.6, (0, 2, 0))], bend=[(0, FIGHT["bend"]), (.5, (0, 20, 0)), (1.6, (0, 13, 0))])),
+     pin=dict(l=[(0, 1)], r=[(0, 1)]), start="KnifeFight", end="own", kimodo=.2, soft=.8, note="Lets go at .34 s, then looks up at her.", **EB)
+
+# ---- the necklace: at the window, at the front, and when he wakes up
+CHEST = (-2.5, 13.5, 130)
+clip("Elias", "WindowNecklace", 4.0, [0, 1.3, 4], merge(hold(WIN), dict(look_w=[(0, 1)], hand_r_w=[(0, 0), (.15, 1), (4, 1)], hand_r=[(0, I), (.6, (-22, 20, 106)), (1.2, (-4, 16, 131)), (1.5, CHEST), (2.6, (-2, 13.8, 129.4)), (4, CHEST)], fing_r=[(0, I), (.7, (.5, .6, .5)), (1.3, (.75, -.05, .55)), (4, (.75, -.05, .55))], palm_r=[(0, I), (.7, (.5, -.5, .2)), (1.3, (.25, -.95, -.1)), (4, (.25, -.95, -.1))],
+     pole_r=[(0, I), (1.3, (-.8, -.1, -.8)), (4, (-.8, -.1, -.8))], fist_r=[(0, I), (1.0, (.15, .1, .1)), (1.6, (.85, .75, .7)), (4, (.85, .75, .7))], look=[(0, (7, 3, 0)), (1.2, (4, 5, 0)), (2.2, (1, 12, 0)), (3.4, (0, 15, 1)), (4, (0, 14, 1))])),
+     start="WindowStand", end="own", boxes=SILL, kimodo=.4, note="His right hand closes round the locket under his shirt at 1.5 s and stays.")
+LOC = (-1.5, EC + 33, 104)
+LK = {k: v for k, v in SIT.items() if v is not None} | dict(bend=(0, 27, 0), hips_r=(8, -6, 0), look=(0, 47, 0), hand_l=(5.5, EC + 33, 101), fing_l=(-.55, .6, .5), palm_l=(-.15, -.45, .88), fist_l=(.45, .4, .35), pole_l=(1, -.5, -.9), hand_r=(-6.5, EC + 33, 103), fing_r=(.62, .55, .3), palm_r=(.55, -.5, -.1), fist_r=(.5, .55, .35), pole_r=(-1, -.5, -.9))
+BED = dict(boxes=[(0, EC - 10, 43, 190, 70, 4)], chair=(0, EC))
+clip("Elias", "LocketSit", 7.0, [0, 2, 4.6, 7], merge(hold(LK), ONE, dict(hand_r=[(0, LK["hand_r"]), (3.6, (-6.2, EC + 33, 102.6)), (4.3, (-4.5, EC + 33, 103.5)), (4.8, (-3.5, EC + 31, 103)), (5.6, (-2, EC + 25, 108)), (7, (-2, EC + 24, 108))], hand_l=[(0, LK["hand_l"]), (4.8, LK["hand_l"]), (5.6, (2, EC + 25.5, 106)), (7, (2, EC + 24.5, 106))], fist_r=[(0, LK["fist_r"]), (4.2, LK["fist_r"]), (4.8, (.85, .8, .8)), (7, (.85, .8, .8))], fist_l=[(0, LK["fist_l"]), (4.8, LK["fist_l"]), (5.6, (.8, .7, .7)), (7, (.8, .7, .7))],
+     look=[(0, LK["look"]), (2, (1, 49, 1)), (4.4, (0, 47, 0)), (5.4, (0, 36, 0)), (7, (2, 30, 0))], bend=[(0, LK["bend"]), (3, (0, 29, 1)), (5.4, (0, 23, 0)), (7, (0, 22, 0))])), pin=dict(l=[(0, 1)], r=[(0, 1)]), start="own", end="own", kimodo=.4, extra=breathing(7, 2, .9), note="The open locket lies on the fingers of his left hand; he closes it at 4.7 s and holds it to his chest.", **BED)
+WK = {k: v for k, v in SIT.items() if v is not None} | dict(bend=(0, 36, 0), hips_r=(6, 2, 0), look=(0, 50, 0), hand_l=(6, EC + 41, 74), fing_l=(-.75, .4, -.5), palm_l=(-.5, -.6, -.4), fist_l=(.5, .4, .4), pole_l=(1, -.2, -.3), hand_r=(-5, EC + 42, 73), fing_r=(.7, .45, -.5), palm_r=(.5, -.6, .4), fist_r=(.8, .7, .7), pole_r=(-1, -.2, -.3), knee_l=(.35, 1, .6), knee_r=(-.35, 1, .6))
+clip("Elias", "WakeSit", 5.0, [0, 1.6, 3.2, 5], merge(hold(WK), ONE, dict(look=[(0, WK["look"]), (1.7, (0, 48, 0)), (2.3, (24, 8, -2)), (3.4, (26, 4, 0)), (4.2, (10, 30, 0)), (5, (4, 44, 0))], bend=[(0, WK["bend"]), (1.7, (0, 37, 0)), (2.5, (4, 27, 0)), (4, (2, 30, 0)), (5, WK["bend"])])),
+     pin=dict(l=[(0, 1)], r=[(0, 1)]), start="own", end="own", kimodo=.5, extra=breathing(5, 2, 1.5), note="Elbows on his knees, the locket in his right hand. Looks up to his left at somebody standing from 2 s to 3.6 s.", **BED)
+
+# ---- the lever of the gate: pivot 62 cm in front of him, 115 up, 55 long; from 60 degrees up to 50 down
+def lever(a): return (-6, 62 - 55 * np.cos(np.radians(a)) + 4, 115 + 50 * np.sin(np.radians(a)))
+clip("Elias", "LeverPull", 2.4, [0, .6, 1.5, 2.4], dict(look_w=[(0, 0), (.3, 1), (2.4, 1)], hand_r_w=[(0, 1)], hand_l_w=[(0, 1)], hand_r=[(0, I), (.35, (-14, 22, 140)), (.6, lever(60)), (.85, lever(60)), (1.05, lever(38)), (1.22, lever(5)), (1.38, lever(-32)), (1.5, lever(-50)), (2.4, lever(-50))],
+     hand_l=[(0, I), (.5, (14, 24, 128)), (.8, (2, 62 - 55 * .5 + 3, 151)), (.9, np.array(lever(60)) + (8, 0, -7)), (1.05, np.array(lever(38)) + (8, 0, -5)), (1.22, np.array(lever(5)) + (8, 0, -3)), (1.38, np.array(lever(-32)) + (8, 0, 2)), (1.5, np.array(lever(-50)) + (8, 0, 4)), (2.4, np.array(lever(-50)) + (8, 0, 4))],
+     fing_r=[(0, I), (.6, (.75, .6, .2)), (1.5, (.8, .4, -.4)), (2.4, (.8, .4, -.4))], palm_r=[(0, I), (.6, (.1, .75, -.65)), (1.5, (.1, .1, -1)), (2.4, (.1, .1, -1))], fing_l=[(0, I), (.8, (-.75, .6, .2)), (1.5, (-.8, .4, -.4)), (2.4, (-.8, .4, -.4))], palm_l=[(0, I), (.8, (-.1, .75, -.65)), (1.5, (-.1, .1, -1)), (2.4, (-.1, .1, -1))],
+     fist_r=[(0, I), (.5, (0, 0, 0)), (.66, (.8, .7, .8)), (2.4, (.8, .7, .8))], fist_l=[(0, I), (.75, (0, 0, 0)), (.9, (.8, .7, .8)), (2.4, (.8, .7, .8))], bend=[(0, I), (.6, (0, -3, 0)), (1.5, (0, 26, 0)), (2.4, (0, 24, 0))], hips=[(0, I), (.6, (0, 3, 0)), (1.5, (0, -7, -13)), (2.4, (0, -7, -12))], hips_r=[(0, I), (1.5, (0, 14, 0)), (2.4, (0, 13, 0))],
+     look=[(0, (0, 4, 0)), (.5, (0, -10, 0)), (1.0, (0, 4, 0)), (1.6, (0, 34, 0)), (2.4, (0, 36, 0))]), pin=dict(r=[(0, 0), (.5, 1), (2.4, 1)], l=[(0, 0), (.8, 1), (2.4, 1)]), start="idle", end="own", kimodo=.5, soft=.9, note="Puts his weight into it. The lever moves from .9 to 1.5 s.")
+
+# ---- she knocks the spoon on the edge of the pot
+clip("Mara", "CookKnock", 1.8, [0, .5, 1.2, 1.8], merge(hold(COOK), ONE, dict(hand_r=[(0, COOK["hand_r"]), (.16, (-9, 33, 127)), (.28, (-9, 32, 122.5)), (.42, (-9, 33, 127)), (.54, (-9, 32, 122.5)), (.70, (-9, 33, 127)), (.82, (-9, 32, 122.5)), (1.2, (-6, 36, 127)), (1.8, COOK["hand_r"])])),
+     pin=dict(l=[(0, 1)], r=[(0, 1)]), start="CookLoop", end="CookLoop", boxes=HOB, kimodo=.2, soft=.5, note="The spoon hits the rim at .28, .54 and .82 s.")
+
+# ---- she gets up from the table without using her hands
+RISE = MS | FLAT | dict(hand_l=(21, 2, 62), hand_r=(-21, 2, 62), fing_l=(.05, .25, -.97), fing_r=(-.05, .25, -.97), palm_l=(-1, 0, -.1), palm_r=(1, 0, -.1), look=(0, 2, 0), bend=(0, 2, 0))
+clip("Mara", "Rise", 2.4, [0, 1.1, 2.4], merge(through(MS | FLAT | dict(hand_l=(15, 38, 75.4), hand_r=(-13, 39, 77), look=(0, 6, 0)), RISE, 1.0), ONE, dict(hips=[(0, MS["hips"]), (.35, (MS["hips"][0], MS["hips"][1] + 2, MS["hips"][2])), (1.1, (0, 9, -22)), (1.9, (0, 5, -2)), (2.4, (0, 4, -1))], bend=[(0, (0, 10, 0)), (.5, (0, 34, 0)), (1.2, (0, 22, 0)), (2.0, (0, 1, 0))], look=[(0, (0, 4, 0)), (.5, (0, -26, 0)), (1.2, (0, -12, 0)), (2.0, (0, 8, 0))])),
+     start="own", end="own", kimodo=.3, note="Her eyes stay on him the whole way up.")
