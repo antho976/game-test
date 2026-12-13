@@ -1,0 +1,13 @@
+# Local secrets written by `elevenlabs onboard`
+/.env
+
+# Unreal
+/Binaries/
+/Intermediate/
+/Saved/
+/DerivedDataCache/
+/Build/
+*.sln
+*.code-workspace
+.vscode/
+__pycache__/
