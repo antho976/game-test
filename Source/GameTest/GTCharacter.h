@@ -115,7 +115,8 @@ public:
 	bool IsDirected() const { return bDirected; }
 	/** Plays one of his clips with the whole body, for a scene. No name stops at once. Without a blend out, the clip holds to its last frame. */
 	UFUNCTION(BlueprintCallable, Category = "GT") void Perform(const FString& Clip, bool bLoop, float BlendIn, float BlendOut = 0.3f);
-	void SetShot(const FVector& At, const FRotator& Turn, float Fov, float Alpha);
+	/** Stops: darker or lighter than the room is usually seen. */
+	void SetShot(const FVector& At, const FRotator& Turn, float Fov, float Alpha, float Stops = 0.f);
 	/** Lets go of what he carries, standing exactly here. */
 	void SetDownAt(const FVector& Centre);
 	virtual void CalcCamera(float DeltaTime, struct FMinimalViewInfo& Out) override;
@@ -206,7 +207,7 @@ private:
 	bool bDirected = false;
 	FVector ShotAt = FVector::ZeroVector;
 	FRotator ShotTurn = FRotator::ZeroRotator;
-	float ShotFov = 60.f, ShotAlpha = 0.f;
+	float ShotFov = 60.f, ShotAlpha = 0.f, ShotStops = 0.f;
 	TWeakObjectPtr<AGTProp> LampPressed;
 	TWeakObjectPtr<AGTHinge> Gripped;
 	FQuat HeldTurn = FQuat::Identity;

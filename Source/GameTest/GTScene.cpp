@@ -35,7 +35,7 @@ namespace
 	const FVector TableAt = In(2.55f, 2.35f, 0.75f);
 	constexpr float TableX = 72.f, TableY = 44.f;
 	// Where they sit: under the middle of each seat. Elias's clips start from where he would stand, in front of it.
-	const FVector MaraSeat = In(3.52f, 2.35f, 0.94f), LilySeat = In(2.47f, 3.04f, 0.94f), HisSeat = In(1.58f, 2.35f, 0.94f);
+	const FVector MaraSeat = In(3.52f, 2.35f, 0.92f), LilySeat = In(2.47f, 3.04f, 0.92f), HisSeat = In(1.58f, 2.35f, 0.94f);
 	constexpr float MemoryFrom = GTScreens::BootSeconds, MemoryGap = 0.32f, MemoryDelay = 1.2f;
 }
 
@@ -213,6 +213,8 @@ void AGTScene::Go(EGTBeat Next)
 		if (!Him->OnSetDown.IsBound()) Him->OnSetDown.BindUObject(this, &AGTScene::SetDown);
 		if (!Him->OnRead.IsBound()) Him->OnRead.BindUObject(this, &AGTScene::Read);
 	}
+	// Her chair is under her from the start. On the first frame nothing in the room has its weight yet.
+	if (Lily && !bLilySits && Next != EGTBeat::Nine) Cue(0.1f, [this] { if (!bLilySits) Chair(LilySeat, 90.f); bLilySits = true; });
 	switch (Next)
 	{
 	case EGTBeat::Intro: StartIntro(); break;
@@ -324,8 +326,8 @@ void AGTScene::StartIntro()
 	Shots = {
 		{ Out - GTScreens::ClearSeconds - 0.2f, Inside, In(74.f, -13.f, 9.f), In(13.5f, 1.55f, 2.3f), In(20.f, 2.f, 1.f), In(7.2f, 2.65f, 1.45f), 34.f, 30.f, 1.6f, 0.2f },
 		{ Inside, Inside + 3.6f, In(3.96f, 0.26f, 1.42f), In(3.86f, 0.31f, 1.35f), In(3.34f, 0.50f, 1.12f), In(3.34f, 0.49f, 1.11f), 38.f, 36.f, 1.f, 0.35f },
-		{ Inside + 3.6f, Inside + 7.f, In(2.28f, 3.12f, 1.26f), In(2.32f, 2.98f, 1.15f), In(2.47f, 2.57f, 0.76f), In(2.60f, 2.33f, 0.80f), 46.f, 46.f, 1.f, 0.35f },
-		{ Inside + 7.f, Him1, In(1.00f, 2.72f, 1.26f), In(1.34f, 2.62f, 1.28f), In(4.6f, 1.16f, 1.16f), In(4.7f, 1.22f, 1.18f), 58.f, 56.f, 1.f, 0.35f },
+		{ Inside + 3.6f, Inside + 7.f, In(2.96f, 2.98f, 1.34f), In(3.08f, 2.80f, 1.20f), In(2.42f, 2.60f, 0.77f), In(2.43f, 2.64f, 0.80f), 42.f, 40.f, 1.f, 0.35f, -0.7f },
+		{ Inside + 7.f, Him1, In(0.42f, 2.66f, 1.27f), In(0.64f, 2.63f, 1.26f), In(4.6f, 1.94f, 1.20f), In(4.7f, 1.92f, 1.20f), 64.f, 63.f, 1.f, 0.35f },
 		{ Him1, Call, In(6.96f, 1.81f, 1.68f), In(7.00f, 1.95f, 1.69f), In(6.62f, 2.87f, 1.74f), In(6.62f, 2.85f, 1.74f), 37.f, 34.f, 1.f, 0.3f },
 		{ Call, IntroEnd, In(4.35f, 3.75f, 1.50f), In(6.30f, 3.90f, 1.66f), In(6.6f, 2.80f, 1.54f), In(4.9f, 2.1f, 1.25f), 42.f, 66.f, 2.f, 0.4f },
 	};
@@ -353,7 +355,7 @@ void AGTScene::TickShots()
 	// The last shot becomes the player's own view, with no cut.
 	const bool bLast = Now == &Shots.Last() && Beat == EGTBeat::Intro;
 	const float Alpha = bLast ? 1.f - FMath::SmoothStep(IntroEnd - 4.f, IntroEnd, Time) : 1.f;
-	Him->SetShot(Eye, (To - Eye).Rotation(), FMath::Lerp(Now->FovA, Now->FovB, A), Alpha);
+	Him->SetShot(Eye, (To - Eye).Rotation(), FMath::Lerp(Now->FovA, Now->FovB, A), Alpha, Now->Stops);
 }
 
 // ---------------------------------------------------------------- nine o'clock
@@ -372,7 +374,7 @@ void AGTScene::StartNine()
 	{
 		Chair(HisSeat, 0.f);
 		Chair(MaraSeat, 180.f);
-		Chair(LilySeat, 90.f);
+		if (!bLilySits) Chair(LilySeat, 90.f);
 		if (Him)
 		{
 			Him->DropHeld(false);
@@ -384,7 +386,12 @@ void AGTScene::StartNine()
 			Him->Perform(TEXT("SitIdle"), true, 0.f);
 		}
 		if (Mara) { Mara->SetActorLocationAndRotation(MaraSeat, FRotator(0, 180.f, 0), false, nullptr, ETeleportType::TeleportPhysics); Mara->StopDoing(); Mara->Act(TEXT("TableTalk"), false, 0.f, 0.72f); Mara->LookAt(Him); }
-		if (Lily) { Lily->SetActorLocationAndRotation(LilySeat, FRotator(0, 90.f, 0), false, nullptr, ETeleportType::TeleportPhysics); Lily->LookAt(Mara); }
+		if (Lily) { Lily->SetActorLocationAndRotation(LilySeat, FRotator(0, 90.f, 0), false, nullptr, ETeleportType::TeleportPhysics); Lily->LookAt(Mara);
+			// She has her pencil back, and draws while she listens.
+			for (TActorIterator<AGTProp> It(GetWorld()); It; ++It) if (It->Label == TEXT("PENCIL")) { It->SetActorHiddenInGame(true); It->SetActorEnableCollision(false); }
+			Lily->bDropped = false;
+			Lily->Act(TEXT("TableDraw"), true, 0.f);
+		}
 		BlackWant = 0.f;
 	});
 	Shots = {
@@ -402,7 +409,9 @@ void AGTScene::StartNine()
 		if (Lily) { Lily->StopDoing(); Lily->Act(TEXT("LaughThenFear"), false); }
 	});
 	float T = Line(Stop + 1.6f, TEXT("L08")) + 1.2f;
-	T = Line(T, TEXT("L09")) + 0.8f;
+	T = Line(T, TEXT("L09"));
+	const float Back = T + 0.3f;
+	T += 0.8f;
 	// His own chip is next. It holds, and then whatever is out there asks who he is.
 	BreachAt = Line(T, TEXT("E03")) + 0.5f;
 	T = Line(BreachAt + Intruder.Delay, TEXT("W01")) + 1.2f;
@@ -411,6 +420,21 @@ void AGTScene::StartNine()
 	Cue(T + 0.15f, [this] { Go(EGTBeat::End); });
 	// The camera closes in for as long as it lasts.
 	Shots[1].To = T;
+	// Lily laughs, and then she does not. Her mother is in the same place when the picture comes back to her.
+	const FShot OnMara = Shots[1];
+	auto At = [](const FShot& S, float Time) { return FMath::Clamp((Time - S.From) / (S.To - S.From), 0.f, 1.f); };
+	const float Away = Stop + 1.1f, A = At(OnMara, Away), B = At(OnMara, Back);
+	Shots[1].To = Away;
+	Shots[1].EyeB = FMath::Lerp(OnMara.EyeA, OnMara.EyeB, A);
+	Shots[1].LookB = FMath::Lerp(OnMara.LookA, OnMara.LookB, A);
+	Shots[1].FovB = FMath::Lerp(OnMara.FovA, OnMara.FovB, A);
+	Shots.Add({ Away, Back, In(3.06f, 1.72f, 1.22f), In(2.98f, 1.86f, 1.22f), In(2.44f, 2.95f, 1.20f), In(2.44f, 3.00f, 1.19f), 32.f, 28.f, 1.f, 0.4f, -1.5f });
+	FShot Again = OnMara;
+	Again.From = Back;
+	Again.EyeA = FMath::Lerp(OnMara.EyeA, OnMara.EyeB, B);
+	Again.LookA = FMath::Lerp(OnMara.LookA, OnMara.LookB, B);
+	Again.FovA = FMath::Lerp(OnMara.FovA, OnMara.FovB, B);
+	Shots.Add(Again);
 }
 
 // ---------------------------------------------------------------- the evening

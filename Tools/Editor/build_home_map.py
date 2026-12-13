@@ -141,7 +141,7 @@ nav = actors.spawn_actor_from_class(unreal.NavMeshBoundsVolume, at((2.6, WY, 1.0
 
 # ---- the opening: who is in the flat, and what they ask him for
 director = spawn(GT("GTScene"), (2.55, 2.35, 1.2), label="Opening", folder="Scene")
-for who, where, yaw in (("MARA", (3.35, .86, .92), 90), ("LILY", (2.47, 3.04, .94), 90)):
+for who, where, yaw in (("MARA", (3.35, .86, .92), 90), ("LILY", (2.47, 3.04, .92), 90)):
     a = spawn(GT("GTPerson"), where, (0, 0, 0), who.title(), "Scene"); a.set_editor_property("who", getattr(unreal.GTWho, who)); a.set_actor_rotation(unreal.Rotator(roll=0, pitch=0, yaw=yaw), False)
 for a in actors.get_all_level_actors():
     if isinstance(a, unreal.GTProp) and a.mesh.static_mesh and a.mesh.static_mesh.get_name() == "SM_BookOpen": a.set_editor_properties(dict(readable=True, page_top=V(*PAGE_TOP)))

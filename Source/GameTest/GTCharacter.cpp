@@ -854,7 +854,7 @@ void AGTCharacter::Perform(const FString& Clip, bool bLoop, float BlendIn, float
 	if (UAnimInstance* Anim = GetMesh()->GetAnimInstance(); Anim && Move) Anim->PlaySlotAnimationAsDynamicMontage(Move, TEXT("DefaultSlot"), BlendIn, BlendOut, 1.f, bLoop ? 10000 : 1);
 }
 
-void AGTCharacter::SetShot(const FVector& At, const FRotator& Turn, float Fov, float Alpha) { ShotAt = At; ShotTurn = Turn; ShotFov = Fov; ShotAlpha = Alpha; }
+void AGTCharacter::SetShot(const FVector& At, const FRotator& Turn, float Fov, float Alpha, float Stops) { ShotStops = Stops; ShotAt = At; ShotTurn = Turn; ShotFov = Fov; ShotAlpha = Alpha; }
 
 void AGTCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& Out)
 {
@@ -869,12 +869,13 @@ void AGTCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& Out)
 		Out.FOV = FMath::Lerp(Out.FOV, Fov, A);
 	};
 	Blend(ReadFrom, ReadTurn, 52.f, ReadAlpha);
-	if (ReadAlpha > 0.f)
+	const float Stops = ShotStops * ShotAlpha;
+	if (ReadAlpha > 0.f || Stops != 0.f)
 	{
 		// His eyes get used to the white page under the lamp. The room itself is at -2.6, see build_home_map.py.
 		Out.PostProcessBlendWeight = 1.f;
 		Out.PostProcessSettings.bOverride_AutoExposureBias = true;
-		Out.PostProcessSettings.AutoExposureBias = FMath::Lerp(-2.6f, -4.1f, FMath::SmoothStep(0.f, 1.f, ReadAlpha));
+		Out.PostProcessSettings.AutoExposureBias = FMath::Lerp(-2.6f, -4.1f, FMath::SmoothStep(0.f, 1.f, ReadAlpha)) + Stops;
 	}
 	Blend(ShotAt, ShotTurn, ShotFov, ShotAlpha);
 }

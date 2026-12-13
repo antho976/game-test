@@ -41,6 +41,8 @@ public:
 	/** A loop is what she goes back to after the clips that play once. With nothing to go back to, she holds the last pose. */
 	UFUNCTION(BlueprintCallable, Category = "GameTest") void Act(const FString& Clip, bool bLoop = true, float BlendIn = 0.35f, float Rate = 1.f);
 	void StopDoing() { Doing.Reset(); }
+	/** Lily's pencil is on the floor, not in her hand. */
+	bool bDropped = false;
 	/** Looks at a thing with her head only. Null goes back to the clip. */
 	void LookAt(AActor* What) { Look = What; }
 	/** Nothing moves any more: not her chest, not her eyes. */
@@ -65,8 +67,8 @@ private:
 	void Build();
 	UPROPERTY() TArray<TObjectPtr<UPrimitiveComponent>> Parts;
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Face;
-	/** In her hand while she cooks. */
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> Spoon;
+	/** In her right hand while she works: Mara's spoon, Lily's pencil. */
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Held;
 	TWeakObjectPtr<AActor> Look;
 	bool bFrozen = false;
 	FString Doing;
@@ -102,7 +104,7 @@ protected:
 
 private:
 	struct FCue { float At; TFunction<void()> Do; };
-	struct FShot { float From, To; FVector EyeA, EyeB, LookA, LookB; float FovA, FovB; float Ease; float Hand; };
+	struct FShot { float From, To; FVector EyeA, EyeB, LookA, LookB; float FovA, FovB; float Ease; float Hand; float Stops = 0.f; };
 
 	void Cue(float At, TFunction<void()> Do) { Cues.Add({ At, MoveTemp(Do) }); }
 	/** Says a line at a moment in this beat. Returns when it is over. */
@@ -127,6 +129,7 @@ private:
 	TArray<FCue> Cues;
 	TArray<FShot> Shots;
 	float ShotFrom = -1.f;
+	bool bLilySits = false;
 	/** Where he is walking in a scene. */
 	TOptional<FVector> WalkTo;
 	const FGTLine* Speaking = nullptr;

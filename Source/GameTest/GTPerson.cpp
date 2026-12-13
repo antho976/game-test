@@ -25,7 +25,10 @@ namespace
 			{ TEXT("Hair"), TEXT("Hair_S_LowPonytail"), TEXT("FACIAL_C_FacialRoot"), { TEXT("MI_WI_Hair_S_LowPonytail_None_2_Hair"), TEXT("MI_WI_Hair_S_LowPonytail_None_2_Hair_Cards"), TEXT("MI_WI_Hair_S_LowPonytail_None_2_Hair_Helmet") } },
 			{ TEXT("Eyebrows"), TEXT("Eyebrows_M_Full"), TEXT("FACIAL_C_FacialRoot"), { TEXT("MI_WI_Eyebrows_M_Full_None_1_Hair"), TEXT("MI_WI_Eyebrows_M_Full_None_1_Facial_Hair") } },
 			{ TEXT("Eyelashes"), TEXT("Eyelashes_S_Fine"), TEXT("FACIAL_C_FacialRoot"), { TEXT("MI_WI_Eyelashes_S_Fine_None_2_Hair") } } } };
-		static const FLook Lily{ TEXT("Lily"), TEXT("Outfit/SKM_Lily_Hands"), TEXT("Outfit/SKM_Lily_Outfit"), TEXT("Built/Lily/Face/SKM_MHC_Lily_FaceMesh"), 0.f, {} };
+		static const FLook Lily{ TEXT("Lily"), TEXT("Outfit/SKM_Lily_Hands"), TEXT("Outfit/SKM_Lily_Outfit"), TEXT("Built/Lily/Face/SKM_MHC_Lily_FaceMesh"), 0.5f, {
+			{ TEXT("Hair"), TEXT("Hair_M_BobMessy"), TEXT("FACIAL_C_FacialRoot"), { TEXT("MI_WI_Hair_M_BobMessy_Hair"), TEXT("MI_WI_Hair_M_BobMessy_Hair_Cards"), TEXT("MI_WI_Hair_M_BobMessy_Hair_Helmet") } },
+			{ TEXT("Eyebrows"), TEXT("Eyebrows_M_Natural"), TEXT("FACIAL_C_FacialRoot"), { TEXT("MI_WI_Eyebrows_M_Natural_Hair"), TEXT("MI_WI_Eyebrows_M_Natural_Facial_Hair") } },
+			{ TEXT("Eyelashes"), TEXT("Eyelashes_S_Fine"), TEXT("FACIAL_C_FacialRoot"), { TEXT("MI_WI_Eyelashes_S_Fine_Hair") } } } };
 		return Who == EGTWho::Mara ? Mara : Lily;
 	}
 	template <class T> T* Asset(const FString& Path) { return LoadObject<T>(nullptr, *FString::Printf(TEXT("%s.%s"), *Path, *FPaths::GetBaseFilename(Path)), nullptr, LOAD_Quiet | LOAD_NoWarn); }
@@ -92,17 +95,15 @@ void AGTPerson::Build()
 		Detail->ComponentsToSync.Add(FComponentSync(It.Part, ESyncOption::Passive));
 		Detail->CustomLODMapping.Add(It.Part).Mapping = { 1, 3, 5, 7 };
 	}
-	if (Who == EGTWho::Mara)
-	{
-		Spoon = NewObject<UStaticMeshComponent>(this, TEXT("Spoon"));
-		Spoon->SetStaticMesh(Asset<UStaticMesh>(TEXT("/Game/Home/Meshes/SM_WoodSpoon")));
-		Spoon->SetupAttachment(Body, TEXT("hand_r"));
-		// Through her closed hand and down to the floor of the pot, for the hand of CookLoop.
-		Spoon->SetRelativeLocationAndRotation(FVector(-11.43f, 4.64f, -8.84f), FQuat(-0.662f, -0.1601f, -0.6668f, 0.3024f));
-		Spoon->SetVisibility(false);
-		Spoon->RegisterComponent();
-		Parts.Add(Spoon);
-	}
+	Held = NewObject<UStaticMeshComponent>(this, TEXT("Held"));
+	Held->SetStaticMesh(Asset<UStaticMesh>(Who == EGTWho::Mara ? TEXT("/Game/Home/Meshes/SM_WoodSpoon") : TEXT("/Game/Home/Meshes/SM_Pencil")));
+	Held->SetupAttachment(Body, TEXT("hand_r"));
+	// The spoon goes through her closed hand and down into the stew in CookLoop; the pencil from finger and thumb to the paper in TableDraw.
+	if (Who == EGTWho::Mara) Held->SetRelativeLocationAndRotation(FVector(-11.43f, 4.64f, -8.84f), FQuat(-0.662f, -0.1601f, -0.6668f, 0.3024f));
+	else Held->SetRelativeLocationAndRotation(FVector(-8.59f, 1.38f, 3.98f), FQuat(0.5342f, 0.4633f, -0.6493f, -0.28f));
+	Held->SetVisibility(false);
+	Held->RegisterComponent();
+	Parts.Add(Held);
 	for (UPrimitiveComponent* Part : Parts)
 	{
 		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -115,7 +116,9 @@ void AGTPerson::Build()
 void AGTPerson::Act(const FString& Clip, bool bLoop, float BlendIn, float Rate)
 {
 	if (bLoop) Doing = Clip;
-	if (Spoon) Spoon->SetVisibility(Clip.StartsWith(TEXT("Cook")));
+	// The pencil is hers until it rolls off the table.
+	if (Clip == TEXT("UnderTablePoint")) bDropped = true;
+	if (Held) Held->SetVisibility(Who == EGTWho::Mara ? Clip.StartsWith(TEXT("Cook")) : !bDropped && Clip.StartsWith(TEXT("Table")));
 	// The scene can ask before she is there. She starts on it when she is.
 	if (!HasActorBegunPlay()) return;
 	const FString Folder = FString::Printf(TEXT("/Game/Characters/%s/Anims/Acts/"), LookOf(Who).Name);
