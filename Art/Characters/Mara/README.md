@@ -20,7 +20,7 @@ Set `ELIAS_WORK` to an empty folder that has `fbx`, `b`, `shots` and `tex` in it
 Bake and paint again after every run of `2_game.py`: the texture layout changes each time.
 
 ## Known flaws
-- Short dark slits show at the sides of the jumper hem when she sits.
+- When she sits, small dark marks show just above the jumper hem. They are shadows the folds cast on themselves, not holes: they go away with `ShowFlag.DynamicShadows 0`.
 
 ## Licence
 MetaHuman content and the fabric textures from the MetaHuman plugin: Epic Games, Unreal Engine EULA. The clips were made with

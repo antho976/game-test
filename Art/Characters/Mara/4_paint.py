@@ -22,8 +22,14 @@ def knit(u, v, w=.0046, h=.0037):
     x = (u / w) % 1; q = np.abs(x - .5) * 2; leg = np.sin(np.pi * ((x * 2) % 1)) ** .7; return leg * (.58 + .42 * np.cos(2 * np.pi * (v / h + .62 * q))), leg
 
 
+def light_under_hem(s, band):
+    """The cloth tucked behind the hem band bakes almost black. Paint it like the rest, in case a sliver of it shows."""
+    z, mid = s.P[..., 2], np.abs(s.P[..., 0]) < .25; top = z[band & mid & (z < CHEST[2] - .2)].max(); m = ~band & mid & (z < top + .006); s.ao[m] = np.maximum(s.ao[m], .82)
+
+
 def jumper():
     s = Cloth("Jumper"); P = s.P; x, y, z = P[..., 0], P[..., 1], P[..., 2]; K1, K2 = s.kind == 1, s.kind == 2; band = s.part > .5
+    light_under_hem(s, band)
     panel = np.zeros(int(s.tris[:, 6].max()) + 2, int); panel[s.tris[:, 6].astype(int) + 1] = s.tris[:, 8]; sleeve = (panel[s.isl] >= 2) & ~band; along, ang = around_arm(P); cy = CHEST[1] - .01
     bend = noise(P, .09, 0) * .0016 + noise(P, .03, 1) * .0005                                                                   # rows are never perfectly level
     u = np.where(sleeve, ang * .062, np.arctan2(x, -(y - cy)) * .165) + noise(P, .07, 2) * .0007; v = np.where(sleeve, along, z - .55 * np.abs(y - cy)) + bend
@@ -60,4 +66,5 @@ def hardware():
 
 
 ALL = dict(Jumper=jumper, Trousers=trousers, Feet=feet, Hardware=hardware)
-for n in sys.argv[1:] or ALL: ALL[n]()
+if __name__ == "__main__":
+    for n in sys.argv[1:] or ALL: ALL[n]()
