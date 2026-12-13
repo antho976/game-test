@@ -92,8 +92,8 @@ class Asset:
             worn = bmesh.ops.bevel(b, geom=es, offset=bev, segments=seg, profile=.5, affect="EDGES", clamp_overlap=True)["faces"]
         return self.add(b, mat, xf(at, rot), wear=worn, **k)
 
-    def lathe(self, prof, mat, at=(0, 0, 0), rot=(0, 0, 0), seg=40, rim=(), uv="box", **k):
-        """Turns an (r, z) outline. rim: indices of profile points whose bands are worn."""
+    def lathe(self, prof, mat, at=(0, 0, 0), rot=(0, 0, 0), seg=40, rim=(), uv="box", inside=False, **k):
+        """Turns an (r, z) outline. rim: indices of profile points whose bands are worn. inside: a lining, seen from within."""
         b = bmesh.new(); luv = b.loops.layers.uv.new("UV"); rings = []
         for r, z in prof:
             rings.append([b.verts.new((0, 0, z))] if r < 1e-6 else [b.verts.new((r * math.cos(6.283185 * i / seg), r * math.sin(6.283185 * i / seg), z)) for i in range(seg)])
@@ -111,6 +111,7 @@ class Asset:
                 if j in rim: worn.append(f)
             run += step
         bmesh.ops.recalc_face_normals(b, faces=b.faces)
+        if inside: bmesh.ops.reverse_faces(b, faces=b.faces)
         return self.add(b, mat, xf(at, rot), wear=worn, uv="kept" if uv == "wrap" else "box", **k)
 
     def tube(self, pts, r, mat, seg=12, bend=0.0, at=(0, 0, 0), rot=(0, 0, 0), cap=True, closed=False, **k):

@@ -1,8 +1,10 @@
 #include "Animation/AnimInstance.h"
+#include "Animation/AnimMontage.h"
 #include "Animation/AnimSequence.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/LODSyncComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GroomAsset.h"
 #include "GroomBindingAsset.h"
@@ -19,7 +21,10 @@ namespace
 	/** What each of them is made of, under /Game/Characters/<Name>/. */
 	const FLook& LookOf(EGTWho Who)
 	{
-		static const FLook Mara{ TEXT("Mara"), TEXT("Outfit/SKM_Mara_Hands"), TEXT("Outfit/SKM_Mara_Outfit"), TEXT("Built/Mara/Face/SKM_MHC_Mara_FaceMesh"), 0.f, {} };
+		static const FLook Mara{ TEXT("Mara"), TEXT("Outfit/SKM_Mara_Hands"), TEXT("Outfit/SKM_Mara_Outfit"), TEXT("Built/Mara/Face/SKM_MHC_Mara_FaceMesh"), 1.f, {
+			{ TEXT("Hair"), TEXT("Hair_S_LowPonytail"), TEXT("FACIAL_C_FacialRoot"), { TEXT("MI_WI_Hair_S_LowPonytail_None_2_Hair"), TEXT("MI_WI_Hair_S_LowPonytail_None_2_Hair_Cards"), TEXT("MI_WI_Hair_S_LowPonytail_None_2_Hair_Helmet") } },
+			{ TEXT("Eyebrows"), TEXT("Eyebrows_M_Full"), TEXT("FACIAL_C_FacialRoot"), { TEXT("MI_WI_Eyebrows_M_Full_None_1_Hair"), TEXT("MI_WI_Eyebrows_M_Full_None_1_Facial_Hair") } },
+			{ TEXT("Eyelashes"), TEXT("Eyelashes_S_Fine"), TEXT("FACIAL_C_FacialRoot"), { TEXT("MI_WI_Eyelashes_S_Fine_None_2_Hair") } } } };
 		static const FLook Lily{ TEXT("Lily"), TEXT("Outfit/SKM_Lily_Hands"), TEXT("Outfit/SKM_Lily_Outfit"), TEXT("Built/Lily/Face/SKM_MHC_Lily_FaceMesh"), 0.f, {} };
 		return Who == EGTWho::Mara ? Mara : Lily;
 	}
@@ -69,6 +74,10 @@ void AGTPerson::Build()
 	Clothes->SetupAttachment(Body);
 	Clothes->RegisterComponent();
 	Parts = { Face, Clothes };
+	// Her face, clothes and hair change detail together. Without it her hair goes missing a few steps away.
+	ULODSyncComponent* Detail = NewObject<ULODSyncComponent>(this, TEXT("LODSync"));
+	Detail->NumLODs = 4;
+	Detail->ComponentsToSync = { FComponentSync(Body->GetFName(), ESyncOption::Drive), FComponentSync(Face->GetFName(), ESyncOption::Drive), FComponentSync(Clothes->GetFName(), ESyncOption::Passive) };
 	for (const FHair& It : L.Hairs)
 	{
 		const FString Folder = FString::Printf(TEXT("%sBuilt/%s/Grooms/"), *Root, L.Name);
@@ -80,21 +89,43 @@ void AGTPerson::Build()
 		for (const TCHAR* Name : It.Materials) Hair->OverrideMaterials.Add(Asset<UMaterialInterface>(Folder + Name));
 		Hair->RegisterComponent();
 		Parts.Add(Hair);
+		Detail->ComponentsToSync.Add(FComponentSync(It.Part, ESyncOption::Passive));
+		Detail->CustomLODMapping.Add(It.Part).Mapping = { 1, 3, 5, 7 };
+	}
+	if (Who == EGTWho::Mara)
+	{
+		Spoon = NewObject<UStaticMeshComponent>(this, TEXT("Spoon"));
+		Spoon->SetStaticMesh(Asset<UStaticMesh>(TEXT("/Game/Home/Meshes/SM_WoodSpoon")));
+		Spoon->SetupAttachment(Body, TEXT("hand_r"));
+		// Through her closed hand and down to the floor of the pot, for the hand of CookLoop.
+		Spoon->SetRelativeLocationAndRotation(FVector(-11.43f, 4.64f, -8.84f), FQuat(-0.662f, -0.1601f, -0.6668f, 0.3024f));
+		Spoon->SetVisibility(false);
+		Spoon->RegisterComponent();
+		Parts.Add(Spoon);
 	}
 	for (UPrimitiveComponent* Part : Parts)
 	{
 		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		if (USkeletalMeshComponent* S = Cast<USkeletalMeshComponent>(Part)) S->bUseAttachParentBound = true;
 	}
+	Detail->RegisterComponent();
 	NewObject<UMetaHumanComponentUE>(this, TEXT("MetaHuman"))->RegisterComponent();
 }
 
 void AGTPerson::Act(const FString& Clip, bool bLoop, float BlendIn, float Rate)
 {
+	if (bLoop) Doing = Clip;
+	if (Spoon) Spoon->SetVisibility(Clip.StartsWith(TEXT("Cook")));
+	// The scene can ask before she is there. She starts on it when she is.
+	if (!HasActorBegunPlay()) return;
 	const FString Folder = FString::Printf(TEXT("/Game/Characters/%s/Anims/Acts/"), LookOf(Who).Name);
 	UAnimSequence* Move = Asset<UAnimSequence>(Folder + Clip);
 	// On the upper slot, which takes the legs along when she stands still, so her head can still turn on top of it.
-	if (UAnimInstance* Anim = GetMesh()->GetAnimInstance(); Anim && Move) Anim->PlaySlotAnimationAsDynamicMontage(Move, TEXT("Upper"), BlendIn, 0.35f, Rate, bLoop ? 10000 : 1);
+	if (UAnimInstance* Anim = GetMesh()->GetAnimInstance(); Anim && Move)
+	{
+		UAnimMontage* Playing = Anim->PlaySlotAnimationAsDynamicMontage(Move, TEXT("Upper"), BlendIn, 0.35f, Rate, bLoop ? 10000 : 1);
+		if (FAnimMontageInstance* Now = Anim->GetActiveInstanceForMontage(Playing); Now && !bLoop && Doing.IsEmpty()) Now->bEnableAutoBlendOut = false;
+	}
 }
 
 void AGTPerson::Freeze(bool bOn)
@@ -131,4 +162,10 @@ void AGTPerson::SetChip(const FLinearColor& Colour, float Power)
 	}
 }
 
-void AGTPerson::Tick(float DeltaTime) { Super::Tick(DeltaTime); }
+void AGTPerson::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	// Back to what she was doing, once she has looked up from it.
+	const UAnimInstance* Anim = GetMesh()->GetAnimInstance();
+	if (Anim && !bFrozen && !Doing.IsEmpty() && !Anim->GetCurrentActiveMontage()) Act(FString(Doing), true, 0.35f);
+}

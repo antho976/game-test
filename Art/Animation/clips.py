@@ -178,9 +178,10 @@ clip("Elias", "SitIdle", 6.0, [0, 2, 4, 6], merge(hold({k: v for k, v in SIT.ite
 
 # ================================================================ Mara: cooking
 HOB = [(0, 56, 45.7, 140, 60, 91.5), (0, 44, 94.5, 24, 24, 4)]
-PAN = np.array((0., 44., 0.)); SPOON = 108.0
+# The stew pot: middle 44 cm in front of her, rim 106 cm up, the stew at 102. Its near handle points to her left hand. The spoon goes down steeply, 25 cm from her grip to its tip.
+PAN = np.array((0., 44., 0.)); SPOON = 121.0
 COOK = dict(hips=(3.0, 2.2, -.5), hips_r=(-3, 2, -2.5), bend=(0, 6, 2), look=(-2, 34, 0), foot_l=(13, 13, 0), foot_r=(-15, 8, 0), foot_l_r=(0, 0, 0, 0), foot_r_r=(-8, 0, 0, 0), knee_l=(.12, 1, 0), knee_r=(-.3, 1, 0),
-            hand_r=(-5, 38, SPOON), fing_r=(.80, .42, -.30), palm_r=(.30, -.10, -.9), pole_r=(-1, -.55, -.5), fist_r=(.62, .55, .45), hand_l=(12.5, 24, 99.5), fing_l=(-.42, .78, -.1), palm_l=(-.1, -.1, -1), pole_l=(1, -.7, -.5), fist_l=(.6, .6, .55), shrug_r=(1, 5))
+            hand_r=(-1.7, 42, SPOON), fing_r=(.45, .85, .22), palm_r=(.84, -.49, .16), pole_r=(-1, -.5, -.6), fist_r=(.85, .7, .8), hand_l=(8.8, 33.6, 102.6), fing_l=(-.60, .76, -.25), palm_l=(-.15, -.1, -1), pole_l=(1, -.7, -.5), fist_l=(.7, .5, .7), shrug_r=(1, 5))
 ONE = dict(look_w=[(0, 1)], hand_l_w=[(0, 1)], hand_r_w=[(0, 1)])
 
 
@@ -194,7 +195,7 @@ clip("Mara", "CookLoop", 8.0, [0, 1.6, 3.2, 4.8, 6.4, 8], merge(hold(COOK), ONE,
      hips=[(0, COOK["hips"]), (2.0, (3.6, 2.4, -.6)), (3.4, (-2.6, 2.6, -.2)), (5.6, (-3.4, 2.2, -.6)), (7.0, (2.4, 2.0, -.2)), (8, COOK["hips"])], hips_r=[(0, COOK["hips_r"]), (2.0, (-3, 2, -3)), (3.4, (3, 2, 2.2)), (5.6, (4, 2, 3)), (7.0, (-2, 2, -2)), (8, COOK["hips_r"])],
      bend=[(0, COOK["bend"]), (2.0, (0, 6, 2.5)), (3.4, (-2, 8, -2)), (5.6, (-3, 7, -2.5)), (7.0, (0, 5, 1.5)), (8, COOK["bend"])], look=[(0, COOK["look"]), (2.4, (-3, 36, 2)), (3.6, (-2, 30, 0)), (4.6, (9, 27, 0)), (5.7, (4, 33, -1)), (7.0, (-3, 35, 0)), (8, COOK["look"])],
      foot_l_r=[(0, (0, 0, 0, 0)), (3.2, (0, 0, 0, 0)), (4.1, (2, 13, 0, 0)), (5.8, (2, 12, 0, 0)), (6.7, (0, 0, 0, 0)), (8, (0, 0, 0, 0))])),
-     loop=True, pin=dict(l=[(0, 1)], r=[(0, 1)]), start="self", end="self", boxes=HOB, kimodo=.6, extra=lambda t: stir(t, 7, 8.0), hob=(0, 44), note="Pan centre 44 cm in front of her; worktop edge at 26 cm. The right hand holds the spoon 16 cm above the hob, the left hand holds the pan handle.")
+     loop=True, pin=dict(l=[(0, 1)], r=[(0, 1)]), start="self", end="self", boxes=HOB, kimodo=.6, extra=lambda t: stir(t, 7, 8.0), hob=(0, 44), note="Pot centre 44 cm in front of her; worktop edge at 26 cm. The right hand stirs with the spoon, the left hand holds the near handle of the pot.")
 
 
 def slowing(t):

@@ -1,6 +1,7 @@
 #include "GTScene.h"
 #include "Animation/AnimSequence.h"
 #include "CanvasItem.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -18,7 +19,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
 
-static TAutoConsoleVariable<int32> CVarScene(TEXT("gt.Scene"), 1, TEXT("How the flat starts. 0: empty, 1: the opening cinematic, 2: the evening."));
+static TAutoConsoleVariable<int32> CVarScene(TEXT("gt.Scene"), 1, TEXT("How the flat starts. 0: empty, 1: the opening cinematic, 2: the evening, 3: nine o'clock."));
 
 namespace
 {
@@ -108,7 +109,7 @@ void AGTScene::BeginPlay()
 	const int32 How = CVarScene.GetValueOnGameThread();
 	if (How == 0) { for (AGTPerson* One : People) One->SetActorHiddenInGame(true); return; }
 	if (How == 1) { Black = BlackWant = 1.f; Go(EGTBeat::Intro); }
-	else Go(EGTBeat::Plates);
+	else Go(How == 3 ? EGTBeat::Nine : EGTBeat::Plates);
 }
 
 void AGTScene::Objective(const TCHAR* Text) { if (AGTHud* Hud = AGTHud::Get(this)) Hud->SetObjective(Text); }
@@ -309,8 +310,9 @@ void AGTScene::StartIntro()
 	const float Him1 = Inside + 11.f;
 	NoticeAt = Him1 + 1.2f;
 	const float Call = Him1 + 7.5f;
-	Cue(Call - 0.6f, [Mara] { if (Mara) Mara->Act(TEXT("CookGlance"), false); });
 	const float T = Line(Call, TEXT("M01"));
+	// She looks round at him as the camera gets to her.
+	Cue(T - 1.3f, [Mara] { if (Mara) Mara->Act(TEXT("CookGlance"), false); });
 	// He turns round where he stands, then walks in. The clip ends facing the other way, so the body takes over there.
 	constexpr float TurnLasts = 2.3f;
 	Cue(T - 2.f, [Him] { if (Him) Him->Perform(TEXT("WindowTurn"), false, 0.25f, 0.f); });
@@ -321,7 +323,7 @@ void AGTScene::StartIntro()
 	// From, to, eye at the start and end, what it looks at, lens, easing, hand-held sway.
 	Shots = {
 		{ Out - GTScreens::ClearSeconds - 0.2f, Inside, In(74.f, -13.f, 9.f), In(13.5f, 1.55f, 2.3f), In(20.f, 2.f, 1.f), In(7.2f, 2.65f, 1.45f), 34.f, 30.f, 1.6f, 0.2f },
-		{ Inside, Inside + 3.6f, In(3.84f, 1.04f, 1.36f), In(3.72f, 0.95f, 1.30f), In(3.34f, 0.40f, 1.09f), In(3.34f, 0.40f, 1.08f), 36.f, 35.f, 1.f, 0.35f },
+		{ Inside, Inside + 3.6f, In(3.96f, 0.26f, 1.42f), In(3.86f, 0.31f, 1.35f), In(3.34f, 0.50f, 1.12f), In(3.34f, 0.49f, 1.11f), 38.f, 36.f, 1.f, 0.35f },
 		{ Inside + 3.6f, Inside + 7.f, In(2.28f, 3.12f, 1.26f), In(2.32f, 2.98f, 1.15f), In(2.47f, 2.57f, 0.76f), In(2.60f, 2.33f, 0.80f), 46.f, 46.f, 1.f, 0.35f },
 		{ Inside + 7.f, Him1, In(1.00f, 2.72f, 1.26f), In(1.34f, 2.62f, 1.28f), In(4.6f, 1.16f, 1.16f), In(4.7f, 1.22f, 1.18f), 58.f, 56.f, 1.f, 0.35f },
 		{ Him1, Call, In(6.96f, 1.81f, 1.68f), In(7.00f, 1.95f, 1.69f), In(6.62f, 2.87f, 1.74f), In(6.62f, 2.85f, 1.74f), 37.f, 34.f, 1.f, 0.3f },
@@ -337,6 +339,12 @@ void AGTScene::TickShots()
 	const FShot* Now = Shots.FindByPredicate([this](const FShot& S) { return Time >= S.From && Time < S.To; });
 	// The film opens on its first shot. At nine the player keeps his own view until it is black.
 	if (!Now) { if (Time < Shots[0].From && Beat == EGTBeat::Intro) Now = &Shots[0]; else return; }
+	// A cut is not a very fast move: without this its first frame is smeared across the screen.
+	if (Now->From != ShotFrom)
+	{
+		ShotFrom = Now->From;
+		if (const APlayerController* C = Cast<APlayerController>(Him->GetController()); C && C->PlayerCameraManager) C->PlayerCameraManager->SetGameCameraCutThisFrame();
+	}
 	const float A = FMath::InterpEaseInOut(0.f, 1.f, FMath::Clamp((Time - Now->From) / (Now->To - Now->From), 0.f, 1.f), Now->Ease);
 	FVector Eye = FMath::Lerp(Now->EyeA, Now->EyeB, A), To = FMath::Lerp(Now->LookA, Now->LookB, A);
 	// Someone is holding the camera.
@@ -375,7 +383,7 @@ void AGTScene::StartNine()
 			Him->SetActorLocationAndRotation(HisSeat + FVector(36.f, 0, 0), FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics);
 			Him->Perform(TEXT("SitIdle"), true, 0.f);
 		}
-		if (Mara) { Mara->SetActorLocationAndRotation(MaraSeat, FRotator(0, 180.f, 0), false, nullptr, ETeleportType::TeleportPhysics); Mara->Act(TEXT("TableTalk"), false, 0.f, 0.72f); Mara->LookAt(Him); }
+		if (Mara) { Mara->SetActorLocationAndRotation(MaraSeat, FRotator(0, 180.f, 0), false, nullptr, ETeleportType::TeleportPhysics); Mara->StopDoing(); Mara->Act(TEXT("TableTalk"), false, 0.f, 0.72f); Mara->LookAt(Him); }
 		if (Lily) { Lily->SetActorLocationAndRotation(LilySeat, FRotator(0, 90.f, 0), false, nullptr, ETeleportType::TeleportPhysics); Lily->LookAt(Mara); }
 		BlackWant = 0.f;
 	});
@@ -391,7 +399,7 @@ void AGTScene::StartNine()
 		if (UGTBroadcast* Air = UGTBroadcast::Get(this)) Air->Incident();
 		AGTDevice::Set(this, TEXT("Screen"), true);
 		if (Mara) { Mara->Freeze(true); Mara->SetChip(FLinearColor(1.f, 0.16f, 0.08f), 12.f); }
-		if (Lily) Lily->Act(TEXT("LaughThenFear"), false);
+		if (Lily) { Lily->StopDoing(); Lily->Act(TEXT("LaughThenFear"), false); }
 	});
 	float T = Line(Stop + 1.6f, TEXT("L08")) + 1.2f;
 	T = Line(T, TEXT("L09")) + 0.8f;

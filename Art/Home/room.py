@@ -84,11 +84,11 @@ prop("SM_Knife", *on_board(-.006, .086), 11, label="KNIFE", mass=.18, surface="M
 put("SM_CarrotCut", on_board(-.044, -.012), 9, parent="Board"); prop("SM_BreadLoaf", 2.665, .37, C, 172, label="BREAD", mass=.5, surface="Cloth")
 prop("SM_Soap", 2.36, .085, C, 70, label="SOAP", mass=.35, surface="Plastic"); bottle(2.60, .12, C)
 prop("SM_Kettle", kx(3.5) + .155, .155, .9225, 205, label="KETTLE", mass=1.3, surface="Metal"); prop("SM_Pan", kx(3.5) - .14, .18, .9225, 78, label="PAN", mass=1.9, surface="Metal")
-# Dinner, on the front ring, which the opening switches on (Hob3): Mara stirs there, and the camera sees it. One thing that nobody can knock apart. The lid is pushed back until it dips in on the
-# near side and lies still there; the spoon stands on the floor of the pot and leans on the rim in the gap. OPEN is the way the gap looks.
-OPEN = 40; pot = lambda along, z: (kx(3.5) + HOB[3][0] + along * math.cos(math.radians(OPEN)), HOB[3][1] + along * math.sin(math.radians(OPEN)), .9225 + z)
-put("SM_Pot", pot(0, 0), OPEN); put("SM_Stew", pot(0, STEW), OPEN); put("SM_PotLid", pot(-.045, .1571), rot=(0, 5.7, OPEN), id="PotLid"); put("SM_WoodSpoon", pot(.0950, .1131), rot=(0, -50, OPEN))
-put(None, pot(.045, .130), kind="Steam", id="PotSteam", needs="Hob3", lamp="KitchenStrip", catches=3, mouth=.15, height=.70, strength=2.0, sound="Simmer", volume=.35, lid="PotLid")
+# Dinner, on the front ring, which the opening switches on (Hob3): Mara stirs there, and the camera sees it. One thing that nobody can knock apart. One handle
+# points to her left hand (OPEN, the same in Art/Animation/clips.py). The spoon is in her right, so it is not here. The lid waits on the cold ring beside it.
+OPEN = 140; pot = lambda along, z: (kx(3.5) + HOB[3][0] + along * math.cos(math.radians(OPEN)), HOB[3][1] + along * math.sin(math.radians(OPEN)), .9225 + z)
+put("SM_Pot", pot(0, 0), OPEN); put("SM_Stew", pot(0, STEW), OPEN); put("SM_PotLid", (kx(3.5) + HOB[2][0], HOB[2][1], .9250), 25, id="PotLid")
+put(None, pot(0, .130), kind="Steam", id="PotSteam", needs="Hob3", lamp="KitchenStrip", catches=3, mouth=.19, height=.70, strength=2.0, sound="Simmer", volume=.35)
 T = .7505                                             # table
 plate(2.28, 2.10, T); prop("SM_BookOpen", 2.90, 2.17, T, -78, label="BOOK", mass=.35, surface="Paper", variant=3); mug(2.66, 2.02, T, -40, id="TeaMug"); put("SM_TeaSurface", (2.66, 2.02, T + .080), parent="TeaMug"); put(None, (2.66, 2.02, T + .088), kind="Steam", id="TeaSteam", parent="TeaMug", lamp="Pendant", catches=2.2, mouth=.05, height=.17, life=2.8, puffs=6, strength=.6); tumbler(2.47, 2.24, T); bottle(2.385, 2.30, T); tumbler(2.48, 2.13, T); bowl(2.09, 2.62, T)
 # Lily's end. Her pencil comes down on the right-hand page (TableDraw). Two places stay free for the plates: (3.10, 2.35) and (2.02, 2.35).

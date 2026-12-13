@@ -38,7 +38,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") EGTWho Who = EGTWho::Mara;
 
 	/** A clip from her Acts folder. Loops until the next one. StartAt is in seconds. */
+	/** A loop is what she goes back to after the clips that play once. With nothing to go back to, she holds the last pose. */
 	UFUNCTION(BlueprintCallable, Category = "GameTest") void Act(const FString& Clip, bool bLoop = true, float BlendIn = 0.35f, float Rate = 1.f);
+	void StopDoing() { Doing.Reset(); }
 	/** Looks at a thing with her head only. Null goes back to the clip. */
 	void LookAt(AActor* What) { Look = What; }
 	/** Nothing moves any more: not her chest, not her eyes. */
@@ -63,8 +65,11 @@ private:
 	void Build();
 	UPROPERTY() TArray<TObjectPtr<UPrimitiveComponent>> Parts;
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Face;
+	/** In her hand while she cooks. */
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Spoon;
 	TWeakObjectPtr<AActor> Look;
 	bool bFrozen = false;
+	FString Doing;
 };
 
 UENUM(BlueprintType)
@@ -121,6 +126,7 @@ private:
 	UPROPERTY() TObjectPtr<UAudioComponent> Voice;
 	TArray<FCue> Cues;
 	TArray<FShot> Shots;
+	float ShotFrom = -1.f;
 	/** Where he is walking in a scene. */
 	TOptional<FVector> WalkTo;
 	const FGTLine* Speaking = nullptr;
