@@ -86,6 +86,7 @@ UCLASS()
 class AGTScene : public AActor
 {
 	GENERATED_BODY()
+	friend class UGTRobot;
 public:
 	AGTScene();
 	static AGTScene* Get(const UObject* Context);
@@ -208,6 +209,7 @@ private:
 	float PulledAt = -1.f, Force = 0.f, DroppedAt = -1.f, RadioAt = -1.f;
 	FTransform GateOpen, LeverUp;
 	int32 Plates = 0, Glasses = 0, Packed = 0;
+	int32 NeedPlates = 3, NeedGlasses = 2;
 	bool bGlassesAsked = false, bAired = false, bHasMap = false, bHeld = false;
 	float AiredUntil = -1.f, BookFrom = -1.f, BookHis = -1.f, LocketShut = -1.f;
 	FVector KnifeDrop = FVector::ZeroVector, KnifeSpeed = FVector::ZeroVector;
