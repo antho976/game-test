@@ -29,6 +29,10 @@ struct FAnimNode_GTUpperBody : public FAnimNode_Base
 	/** Where the hands reach, in the space of the body. 0 is left, 1 is right. */
 	FVector HandAt[2] = { FVector::ZeroVector, FVector::ZeroVector };
 	float HandAlpha[2] = { 0.f, 0.f };
+	/** HandAt is the middle of the closing right hand, as in the clips for taking things, and not its fingertips. */
+	bool bGripPoint = false;
+	/** Where the clips alone put the middle of the closing right hand, before it is led anywhere. In the space of the body. */
+	FVector ClipGrip = FVector::ZeroVector;
 	/** Degrees the head turns from the chest. */
 	float LookYaw = 0.f, LookPitch = 0.f;
 	/** Closes the right hand around a weapon. The fingers come from the aiming pose. */
@@ -84,6 +88,8 @@ public:
 	void PlayMove(UAnimSequence* Move, bool bWholeBody, float Rate = 1.f, float BlendIn = 0.1f, float BlendOut = 0.2f, float StartAt = 0.f);
 
 	virtual void NativeUpdateAnimation(float DeltaSeconds) override;
+	/** Where the clips alone put the middle of the closing right hand, in the world. */
+	FVector ClipGrip();
 
 	UPROPERTY() TObjectPtr<UBlendSpace> StandMoves;
 	UPROPERTY() TObjectPtr<UBlendSpace> CrouchMoves;
@@ -100,6 +106,7 @@ public:
 	float AimPitch = 0.f;
 	FVector HandAt[2] = { FVector::ZeroVector, FVector::ZeroVector };
 	float HandAlpha[2] = { 0.f, 0.f };
+	bool bGripPoint = false;
 	float LookYaw = 0.f, LookPitch = 0.f;
 	float GripAlpha = 0.f;
 

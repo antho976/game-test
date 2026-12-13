@@ -150,6 +150,7 @@ void AGTProp::Tick(float DeltaTime)
 	}
 	if (FreeAt > 0.f && GetWorld()->GetTimeSeconds() > FreeAt)
 	{
+		bCareful = false;
 		// Solid to him again once it is clear of his body.
 		const APawn* Body = Holder.Get();
 		if (!Body || FVector::Dist2D(Body->GetActorLocation(), Mesh->Bounds.Origin) > 40.f + Mesh->Bounds.SphereRadius * 0.7f)
@@ -164,7 +165,7 @@ void AGTProp::Tick(float DeltaTime)
 
 void AGTProp::OnHit(UPrimitiveComponent* Me, AActor* Other, UPrimitiveComponent* OtherComp, FVector Impulse, const FHitResult& Hit)
 {
-	if (bBroken || Cast<APawn>(Other)) return;
+	if (bBroken || bCareful || Cast<APawn>(Other)) return;
 	const AGTProp* Loose = Cast<AGTProp>(Other);
 	const FVector Closing = Before - (Loose ? Loose->SpeedBefore() : FVector::ZeroVector);
 	const float Into = FMath::Abs(FVector::DotProduct(Closing, Hit.ImpactNormal));

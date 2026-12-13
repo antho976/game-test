@@ -49,6 +49,8 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") FName FragileDevice;
 	/** Lies open: he leans in and reads it instead of taking it. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") bool bReadable = false;
+	/** Someone asked him for it: he finds it before other things, and half under the furniture too. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") bool bWanted = false;
 	/** The way the top of the page points, in its own space. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") FVector PageTop = FVector(0, 1, 0);
 	/** Passed to the material, for example which book spine to show. */
@@ -79,6 +81,10 @@ private:
 	bool bBrokenAtCheckpoint = false;
 	bool bBroken = false;
 	bool bHeld = false;
+public:
+	/** Being taken or set down by hand, and until it has settled: touching a table on the way is not a blow. */
+	bool bCareful = false;
+private:
 	float LastSound = -1.f;
 	float FreeAt = -1.f, HeldFrom = -1.f;
 	TWeakObjectPtr<APawn> Holder;

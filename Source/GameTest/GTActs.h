@@ -24,20 +24,30 @@ struct FGTAct
 
 	bool IsActive() const { return bActive; }
 	bool IsPutting() const { return bActive && bPutting; }
-	/** 0 is where the thing lies, 1 is where he carries it. */
+	/** The middle of the closing right hand, in the space of its bone. */
+	static const FVector Grip;
+	/** 0 while the thing goes with the hand of the clip, 1 where he carries it. */
 	float Carried() const;
-	/** How far the hand has got to the thing, 0 to 1. Only meant before he has it. */
+	/** How much the hand is corrected to meet the thing exactly: up to 1 at the touch, and gone soon after. */
 	float HandAlpha() const;
 	bool HasTouched() const { return bTouched; }
-	FVector Place() const { return At; }
+	/** Taking from a high shelf: where the thing is on its way out, level over the edge, before it comes down to where he carries it. */
+	bool FromShelf(FVector& Out) const;
+	/** How far from the middle of a thing the hand holds it. A mug fits in the hand; a plate is held by the edge. */
+	static float EdgeOf(const FVector& Extent) { return FMath::Clamp(float(FMath::Min(Extent.X, Extent.Y)) - 4.f, 0.f, 22.f); }
+	/** Where the hand takes it: in the middle, or by the near edge of a wide thing. */
+	FVector HandPlace() const { return At - Facing() * Edge; }
+	/** From the hand to the middle of the thing. */
+	FVector InHand() const { return Facing() * Edge; }
 
 private:
-	void Begin(AGTCharacter* Who, const FVector& Where, bool bPut);
-	struct FClip { const TCHAR* Name; float Below; float Contact; float Length; float Distance; };
+	void Begin(AGTCharacter* Who, const FVector& Where, const FVector& Extent, bool bPut);
+	FVector Facing() const { return FRotator(0, Yaw, 0).Vector(); }
+	struct FClip { const TCHAR* Name; float Below; float Contact; float Length; float Ahead; float Side; float High; };
 	static const FClip& ClipFor(float Height, bool bPut);
 
 	TWeakObjectPtr<AGTInteractable> Item;
 	FVector At = FVector::ZeroVector, Stand = FVector::ZeroVector, From = FVector::ZeroVector;
-	float Yaw = 0.f, Time = 0.f, Contact = 0.f, Length = 0.f;
-	bool bActive = false, bPutting = false, bTouched = false;
+	float Edge = 0.f, Yaw = 0.f, Time = 0.f, Contact = 0.f, Length = 0.f;
+	bool bHigh = false, bActive = false, bPutting = false, bTouched = false;
 };

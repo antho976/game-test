@@ -127,8 +127,8 @@ AGTCharacter::AGTCharacter()
 	for (UPrimitiveComponent* Part : BodyParts) Part->LightingChannels.bChannel1 = true;
 
 	Grip = CreateDefaultSubobject<UPhysicsHandleComponent>(TEXT("Grip"));
-	Grip->LinearStiffness = 1400.f;
-	Grip->LinearDamping = 120.f;
+	Grip->LinearStiffness = 750.f;
+	Grip->LinearDamping = 200.f;
 	Grip->AngularStiffness = 1100.f;
 	Grip->AngularDamping = 90.f;
 }
@@ -685,8 +685,10 @@ AGTInteractable* AGTCharacter::FindInteractable() const
 		if (FVector::DotProduct(Seen, Look) < 20.f) continue;
 		const float Angle = FMath::Acos(FMath::Clamp(float(FVector::DotProduct(Seen.GetSafeNormal(), Look)), -1.f, 1.f));
 		const float Size = FMath::Min(0.16f, float(It->Mesh->Bounds.SphereRadius / Seen.Size()) * 0.5f);
-		if (Angle - Size > (bLarge ? 0.75f : 0.40f)) continue;
-		Options.Add({ *It, FMath::Max(0.f, Angle - Size) + Angle + float(To.Size2D()) / 1800.f });
+		const AGTProp* Prop = Cast<AGTProp>(*It);
+		const bool bWanted = Prop && Prop->bWanted;
+		if (Angle - Size > (bLarge || bWanted ? 0.75f : 0.40f)) continue;
+		Options.Add({ *It, FMath::Max(0.f, Angle - Size) + Angle + float(To.Size2D()) / 1800.f - (bWanted ? 0.6f : 0.f) });
 	}
 	Options.Sort([](const FOption& A, const FOption& B) { return A.Score < B.Score; });
 	for (int32 i = 0; i < FMath::Min(Options.Num(), 5); ++i)
@@ -696,9 +698,10 @@ AGTInteractable* AGTCharacter::FindInteractable() const
 		Params.AddIgnoredActor(Item);
 		if (AActor* Parent = Item->GetAttachParentActor()) Params.AddIgnoredActor(Parent);
 		FHitResult Hit;
-		// Nothing solid in between: no reaching through a closed cupboard.
+		// Nothing solid in between: no reaching through a closed cupboard. What he was asked for may lie under a table.
 		const FVector At = Item->FocusPoint();
-		if (GetWorld()->LineTraceSingleByChannel(Hit, Head, At, ECC_Visibility, Params) && FVector::Dist(Hit.ImpactPoint, At) > 9.f) continue;
+		const AGTProp* Prop = Cast<AGTProp>(Item);
+		if (!(Prop && Prop->bWanted) && GetWorld()->LineTraceSingleByChannel(Hit, Head, At, ECC_Visibility, Params) && FVector::Dist(Hit.ImpactPoint, At) > 9.f) continue;
 		Found = Item;
 		break;
 	}
@@ -783,6 +786,7 @@ void AGTCharacter::DropHeld(bool bThrow)
 	Prop->SetHeld(false, this);
 	if (bThrow)
 	{
+		Prop->bCareful = false;
 		const FVector Way = (Camera->GetForwardVector() + FVector(0, 0, 0.12f)).GetSafeNormal();
 		Prop->Mesh->SetPhysicsLinearVelocity(Way * 860.f / FMath::Sqrt(FMath::Max(1.f, Prop->Mass)) + GetVelocity() * 0.5f);
 		Prop->Mesh->AddAngularImpulseInDegrees(FMath::VRand() * 160.f, NAME_None, true);
@@ -865,6 +869,13 @@ void AGTCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& Out)
 		Out.FOV = FMath::Lerp(Out.FOV, Fov, A);
 	};
 	Blend(ReadFrom, ReadTurn, 52.f, ReadAlpha);
+	if (ReadAlpha > 0.f)
+	{
+		// His eyes get used to the white page under the lamp. The room itself is at -2.6, see build_home_map.py.
+		Out.PostProcessBlendWeight = 1.f;
+		Out.PostProcessSettings.bOverride_AutoExposureBias = true;
+		Out.PostProcessSettings.AutoExposureBias = FMath::Lerp(-2.6f, -4.1f, FMath::SmoothStep(0.f, 1.f, ReadAlpha));
+	}
 	Blend(ShotAt, ShotTurn, ShotFov, ShotAlpha);
 }
 
@@ -875,6 +886,7 @@ void AGTCharacter::TickHands(float DeltaTime)
 	const FVector Right = FRotationMatrix(FRotator(0, GetControlRotation().Yaw, 0)).GetUnitAxis(EAxis::Y);
 	FVector Want[2] = { HandAt[0], HandAt[1] };
 	bool bUse[2] = { false, false };
+	bGripPoint = false;
 
 	if (AGTProp* Prop = Held.Get())
 	{
@@ -884,13 +896,37 @@ void AGTCharacter::TickHands(float DeltaTime)
 		// Further out when he looks down, so a thing can be put back on the floor or a low table.
 		const float Far = 46.f + Wide * 0.85f + FMath::Max(0.f, -View.Pitch - 12.f) * 0.75f;
 		FVector At = GetActorLocation() + FVector(0, 0, IsCrouched() ? 14.f : 36.f) + View.Vector() * Far + Right * ShoulderNow * (Wide < 16.f ? 16.f : 5.f);
-		// On its way up from where it lay, or down to where it will stand.
+		// Never further than his arm, measured to the side of the thing he holds.
+		const FVector ArmFrom = GetActorLocation() + FVector(0, 0, IsCrouched() ? 14.f : 50.f) + Right * (Wide > 24.f ? 0.f : ShoulderNow * 19.f);
+		At = ArmFrom + (At - ArmFrom).GetClampedToMaxSize(54.f + FMath::Min(Wide, 24.f));
+		const FQuat Turn = FRotator(0, GetControlRotation().Yaw + HeldSpin, 0).Quaternion() * HeldTurn;
+		Prop->bCareful = Act.IsActive();
 		if (Act.IsActive())
 		{
-			const float Up = Act.Carried();
-			At = FMath::Lerp(Act.Place(), At, Up) + FVector(0, 0, 9.f * FMath::Sin(Up * PI));
+			// While he takes it or sets it down it goes with his hand: where the clip has it, but the exact spot at the touch.
+			UGTAnimInstance* Anim = Cast<UGTAnimInstance>(GetMesh()->GetAnimInstance());
+			const float Carry = Act.Carried();
+			FVector Along;
+			if (Act.FromShelf(Along)) At = FMath::Lerp(Along, At, Carry);
+			else
+			{
+				if (Anim) At = FMath::Lerp(Anim->ClipGrip() + Act.InHand(), At, Carry);
+				At = FMath::Lerp(At, Act.HandPlace() + Act.InHand(), Act.HandAlpha());
+			}
+			// Put there, not pulled: a spring would trail behind the hand.
+			const FTransform& Was = Prop->Mesh->GetComponentTransform();
+			Prop->Mesh->SetWorldLocationAndRotation(At - Turn.RotateVector(Was.InverseTransformPositionNoScale(Box.Origin)), Turn, false, nullptr, ETeleportType::TeleportPhysics);
+			Prop->Mesh->SetPhysicsLinearVelocity(FVector::ZeroVector);
+			Prop->Mesh->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);
+			if (Act.IsPutting()) Prop->Mesh->SetCollisionResponseToChannel(ECC_PhysicsBody, ECR_Ignore);
+			Grip->SetTargetLocationAndRotation(At, Turn.Rotator());
+			bGripPoint = true;
+			HandAt[1] = At - Act.InHand();
+			HandAlpha[1] = 1.f;
+			HandAt[0] = At - Right * (FMath::Min(Wide, 24.f) + 2.f);
+			HandAlpha[0] = Wide > 24.f || Prop->Mass > 2.2f ? Carry : 0.f;
+			return;
 		}
-		const FQuat Turn = FRotator(0, GetControlRotation().Yaw + HeldSpin, 0).Quaternion() * HeldTurn;
 		Grip->SetTargetLocationAndRotation(At, Turn.Rotator());
 		// Snagged on something and left behind.
 		HeldLost = FVector::Dist(Box.Origin, At) > 75.f ? HeldLost + DeltaTime : 0.f;
@@ -898,7 +934,7 @@ void AGTCharacter::TickHands(float DeltaTime)
 
 		const FVector Ahead = View.Vector();
 		const FVector Span(FMath::Abs(Right.X) * Box.BoxExtent.X + FMath::Abs(Right.Y) * Box.BoxExtent.Y, 0, 0);
-		const bool bBoth = Wide > 15.f || Prop->Mass > 2.2f;
+		const bool bBoth = Wide > 24.f || Prop->Mass > 2.2f;
 		const int32 Near = ShoulderNow >= 0.f ? 1 : 0;
 		for (int32 i = 0; i < 2; ++i)
 		{
@@ -906,15 +942,18 @@ void AGTCharacter::TickHands(float DeltaTime)
 			const float Side = i == 1 ? 1.f : -1.f;
 			bUse[i] = true;
 			Want[i] = Box.Origin + Right * Side * (FMath::Min(float(Span.X), 24.f) + 2.f) - Ahead * 3.f;
+			if (!bBoth && i == 1) { bGripPoint = true; Want[i] = Box.Origin - GetActorForwardVector() * FGTAct::EdgeOf(Box.BoxExtent); }
 		}
 		// Carrying, he faces where he looks.
-		if (GetVelocity().Size2D() < 20.f && !Act.IsActive()) SetActorRotation(FMath::RInterpTo(GetActorRotation(), FRotator(0, GetControlRotation().Yaw, 0), DeltaTime, 7.f));
+		if (GetVelocity().Size2D() < 20.f) SetActorRotation(FMath::RInterpTo(GetActorRotation(), FRotator(0, GetControlRotation().Yaw, 0), DeltaTime, 7.f));
 	}
-	else if (Act.IsActive() && Act.HandAlpha() > 0.05f)
+	else if (Act.IsActive())
 	{
-		const int32 Hand = 1;
-		bUse[Hand] = true;
-		Want[Hand] = Act.Place();
+		bGripPoint = true;
+		HandAt[1] = Act.HandPlace();
+		HandAlpha[1] = Act.HandAlpha();
+		HandAlpha[0] = FMath::FInterpTo(HandAlpha[0], 0.f, DeltaTime, 8.f);
+		return;
 	}
 	else if (AGTHinge* Hinge = Gripped.Get())
 	{

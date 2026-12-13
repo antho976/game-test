@@ -135,6 +135,7 @@ public:
 	/** Where each hand should be and how strongly: 0 is left, 1 is right. Read by the animation. */
 	FVector HandAt[2] = { FVector::ZeroVector, FVector::ZeroVector };
 	float HandAlpha[2] = { 0.f, 0.f };
+	bool bGripPoint = false;
 
 	FGTPlayerSnapshot TakeSnapshot() const;
 	void RestoreSnapshot(const FGTPlayerSnapshot& Snapshot);

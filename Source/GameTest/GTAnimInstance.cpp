@@ -3,6 +3,7 @@
 #include "Animation/BlendSpace.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GTActs.h"
 #include "GTCharacter.h"
 #include "GTScene.h"
 #include "TwoBoneIK.h"
@@ -138,17 +139,24 @@ void FAnimNode_GTUpperBody::ReachWith(FCompactPose& Pose, int32 Side) const
 	const FCompactPoseBoneIndex Upper = Arm[Side][0], Lower = Arm[Side][1], Hand = Arm[Side][2];
 	if (Alpha < 0.01f || Upper == INDEX_NONE || Lower == INDEX_NONE || Hand == INDEX_NONE) return;
 	const FTransform Shoulder = MeshPlace(Pose, Upper), Elbow = MeshPlace(Pose, Lower), Wrist = MeshPlace(Pose, Hand);
-	// The fingers get there, so the wrist stops a little short.
 	const FVector Reach = HandAt[Side] - Shoulder.GetLocation();
-	const FVector Goal = FMath::Lerp(Wrist.GetLocation(), HandAt[Side] - Reach.GetSafeNormal() * 9.f, Alpha);
 	const FVector Pole = Elbow.GetLocation() + FVector(Side == 1 ? -22.f : 22.f, -18.f, -40.f);
-	FVector NewElbow, NewWrist;
-	AnimationCore::SolveTwoBoneIK(Shoulder.GetLocation(), Elbow.GetLocation(), Wrist.GetLocation(), Pole, Goal, NewElbow, NewWrist, false, 1.0, 1.0);
-
-	const FQuat SwingUpper = FQuat::FindBetweenVectors(Elbow.GetLocation() - Shoulder.GetLocation(), NewElbow - Shoulder.GetLocation());
-	const FQuat UpperNow = SwingUpper * Shoulder.GetRotation();
-	const FVector Fore = SwingUpper.RotateVector(Wrist.GetLocation() - Elbow.GetLocation());
-	const FQuat LowerNow = FQuat::FindBetweenVectors(Fore, NewWrist - NewElbow) * SwingUpper * Elbow.GetRotation();
+	const bool bGrip = bGripPoint && Side == 1;
+	FQuat UpperNow = Shoulder.GetRotation(), LowerNow = Elbow.GetRotation(), HandNow = Wrist.GetRotation();
+	// The hand turns with the arm, which moves the point it closes on, so that is worked out again a few times.
+	for (int32 Pass = 0; Pass < (bGrip ? 5 : 1); ++Pass)
+	{
+		// Otherwise the fingers get there, so the wrist stops a little short.
+		const FVector Short = bGrip ? HandNow.RotateVector(FGTAct::Grip) : Reach.GetSafeNormal() * 9.f;
+		const FVector Goal = FMath::Lerp(Wrist.GetLocation(), HandAt[Side] - Short, Alpha);
+		FVector NewElbow, NewWrist;
+		AnimationCore::SolveTwoBoneIK(Shoulder.GetLocation(), Elbow.GetLocation(), Wrist.GetLocation(), Pole, Goal, NewElbow, NewWrist, false, 1.0, 1.0);
+		const FQuat SwingUpper = FQuat::FindBetweenVectors(Elbow.GetLocation() - Shoulder.GetLocation(), NewElbow - Shoulder.GetLocation());
+		UpperNow = SwingUpper * Shoulder.GetRotation();
+		const FVector Fore = SwingUpper.RotateVector(Wrist.GetLocation() - Elbow.GetLocation());
+		LowerNow = FQuat::FindBetweenVectors(Fore, NewWrist - NewElbow) * SwingUpper * Elbow.GetRotation();
+		HandNow = LowerNow * Elbow.GetRotation().Inverse() * Wrist.GetRotation();
+	}
 	const FQuat AboveShoulder = MeshRotation(Pose, Pose.GetParentBoneIndex(Upper));
 	Pose[Upper].SetRotation((AboveShoulder.Inverse() * UpperNow).GetNormalized());
 	Pose[Lower].SetRotation((UpperNow.Inverse() * LowerNow).GetNormalized());
@@ -180,6 +188,11 @@ void FAnimNode_GTUpperBody::Evaluate_AnyThread(FPoseContext& Output)
 		for (const FCompactPoseBoneIndex Bone : Fingers) Output.Pose[Bone].BlendWith(AimPose.Pose[Bone], GripAlpha);
 	}
 	LookAround(Output.Pose);
+	if (Arm[1][2] != INDEX_NONE)
+	{
+		const FTransform Hand = MeshPlace(Output.Pose, Arm[1][2]);
+		ClipGrip = Hand.GetLocation() + Hand.GetRotation().RotateVector(FGTAct::Grip);
+	}
 	for (int32 Side = 0; Side < 2; ++Side) ReachWith(Output.Pose, Side);
 }
 
@@ -203,6 +216,8 @@ FGTAnimProxy::FGTAnimProxy(UAnimInstance* Instance) : FAnimInstanceProxy(Instanc
 	Full.Source.SetLinkNode(&Upper);
 }
 
+FVector UGTAnimInstance::ClipGrip() { return GetSkelMeshComponent()->GetComponentTransform().TransformPosition(GetProxyOnGameThread<FGTAnimProxy>().Upper.ClipGrip); }
+
 void FGTAnimProxy::PreUpdate(UAnimInstance* Instance, float DeltaSeconds)
 {
 	FAnimInstanceProxy::PreUpdate(Instance, DeltaSeconds);
@@ -219,6 +234,7 @@ void FGTAnimProxy::PreUpdate(UAnimInstance* Instance, float DeltaSeconds)
 	Upper.AimAlpha = Owner->AimAlpha;
 	Upper.AimPitch = Owner->AimPitch;
 	for (int32 i = 0; i < 2; ++i) { Upper.HandAt[i] = Owner->HandAt[i]; Upper.HandAlpha[i] = Owner->HandAlpha[i]; }
+	Upper.bGripPoint = Owner->bGripPoint;
 	Upper.LookYaw = Owner->LookYaw;
 	Upper.GripAlpha = Owner->GripAlpha;
 	Upper.LookPitch = Owner->LookPitch;
@@ -282,6 +298,7 @@ void UGTAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	{
 		const FTransform& Body3D = GetOwningComponent()->GetComponentTransform();
 		for (int32 i = 0; i < 2; ++i) { HandAt[i] = Body3D.InverseTransformPosition(Player->HandAt[i]); HandAlpha[i] = Player->HandAlpha[i]; }
+		bGripPoint = Player->bGripPoint;
 		// The head follows the eyes, as far as a neck goes, and rests when he would have to look behind him.
 		GripAlpha = FMath::FInterpTo(GripAlpha, Player->IsHoldingWeapon() ? 1.f : 0.f, DeltaSeconds, 12.f);
 		const FRotator Off = (Player->GetControlRotation() - Player->GetActorRotation()).GetNormalized();
