@@ -1,33 +1,240 @@
 {
-  "note": "Every spoken line of the opening. Tags in [brackets] direct Eleven v4: one mood, and never one that makes the voice drop. See planning/opening-script.md.",
-  "lines": [
-    ["L01", "lily", "[cheerful] Is this thing on? Private Lily Kane here, reporting from the kitchen table!"],
-    ["L02", "lily", "[cheerful, proud] Message for Sergeant Dad: you come home in one piece, and that's an order! Over and out!"],
-    ["O01", "official", "Citizens of Halden. Tonight, at nine o'clock, every Cradle in this city receives version nine. The safest day in our history begins."],
-    ["O02", "official", "No more accidents. No more violence. No more fear. Version nine will stand watch over every man, woman and child, so that you never have to."],
-    ["O03", "official", "Older devices will not be supported. Report to your district office for replacement. Halden stands together. Good night."],
-    ["M01", "mara", "[calling out, smiling] Elias. Sergeant Kane! Dinner in ten minutes, and I need two good hands."],
-    ["E01", "elias", "[gruff, warm] Reporting for duty."],
-    ["M02", "mara", "[warm] Plates. Top shelf. And if you break another one, soldier, you're eating off the floor."],
-    ["M02b", "mara", "[laughing] Look at that. He can be trained. One more."],
-    ["L03", "lily", "[playful, calling out] Man down! Dad, my pencil went under the table!"],
-    ["E04", "elias", "[gruff, playful] Nobody gets left behind."],
-    ["L04", "lily", "[amused, warm] Thank you, Sergeant!"],
-    ["L05", "lily", "[warm, happy] Look what I found in a box. Our lamplighter! Read me the page, Dad. Mom always made him sound like a dentist."],
-    ["L06", "lily", "[sincere, warm] I counted for you, you know. Every night you were out there. Out loud, so you'd find your way back."],
-    ["M03", "mara", "[teasing] Mine's already taken the update. How's that old army relic of yours?"],
-    ["E02", "elias", "[gruff, proud] Took a bullet and still keeps time. It stays."],
-    ["L10", "lily", "[teasing, proud] See, Mom? Nothing in my head, and nothing to update!"],
-    ["M04", "mara", "[warm, serious] The war's over, Eli. You're allowed to come home."],
-    ["M05", "mara", "[warm, firm] Ten minutes, soldier. Make yourself useful."],
-    ["M06", "mara", "[cheerful] Rain, rain, and more rain. This whole city's going to float away."],
-    ["L07", "lily", "[curious] Dad? Were you ever scared? Out there, in the war?"],
-    ["E05", "elias", "[gruff, warm] Every day. Then I met your mother, and I found out what scared really was."],
-    ["M07", "mara", "[telling a funny story] So the colonel walks in. Soaking wet, no boots. He looks your father dead in the eye and he says, Kane, where in God's name is my"],
-    ["L08", "lily", "[laughing] Your what? Mom?"],
-    ["L09", "lily", "[frightened] Mom, stop it! That's not funny! Mom!"],
-    ["E03", "elias", "[commanding] Mara. Mara, look at me."],
-    ["W01", "warden", "[calm, courteous] An old lock. How rare. And who might you be?"],
-    ["M08", "mara", "[calm, even] There you are, Sergeant."]
+ "note": "Every spoken line of the opening, planning/opening-script-2.md. Tags in [brackets] direct Eleven v4. A voice without a name in cast.json is not recorded yet: its lines show as subtitles and keep their time.",
+ "lines": [
+  [
+   "W01",
+   "soldier",
+   "[shouting, panicked] Sergeant, they broke through! What do we do?"
+  ],
+  [
+   "W02",
+   "elias",
+   "[shouting an order] Fall back! Everyone to the gate!"
+  ],
+  [
+   "W03",
+   "elias",
+   "[tired, tender] I'm coming home soon."
+  ],
+  [
+   "W04",
+   "elias",
+   "[shouting into a radio] Second squad, where are you? We can't hold much longer!"
+  ],
+  [
+   "W05",
+   "second",
+   "[shouting, out of breath] We're close! We've got wounded, just wait for us!"
+  ],
+  [
+   "W06",
+   "briggs",
+   "[shouting, urgent] Sarge, they're almost on us!"
+  ],
+  [
+   "W07",
+   "briggs",
+   "[shouting, horrified] What are you doing? They're right there!"
+  ],
+  [
+   "D01",
+   "maria",
+   "Still thinking about the war?"
+  ],
+  [
+   "D02",
+   "maria",
+   "When are you going to let that go?"
+  ],
+  [
+   "D03",
+   "maria",
+   "[sighs] Ahh. You're so stubborn. Come on, dinner's ready. Help me set the table."
+  ],
+  [
+   "D04",
+   "lily",
+   "[casual, calling over] Dad, can you get the glasses too?"
+  ],
+  [
+   "D05",
+   "official",
+   "Good evening, Halden. Tonight at nine, your Cradle will update to version nine. You don't need to do anything. Some older models are no longer supported. If yours is one of them, please visit your district office. Thank you, and have a safe night."
+  ],
+  [
+   "D06",
+   "maria",
+   "The clinic was crazy today. Everybody wanted a new chip before the update."
+  ],
+  [
+   "D07",
+   "lily",
+   "[casual] Did you at least get a break?"
+  ],
+  [
+   "D08",
+   "maria",
+   "Ten minutes. Eli, you should come by this week. I can change yours."
+  ],
+  [
+   "D09",
+   "elias",
+   "[gentle] You know this one means a lot to me. I'll manage with the old version."
+  ],
+  [
+   "D10",
+   "maria",
+   "I know. I just worry."
+  ],
+  [
+   "D11",
+   "lily",
+   "[teasing] I don't even have one and I'm fine."
+  ],
+  [
+   "D12",
+   "maria",
+   "Don't get me started on you."
+  ],
+  [
+   "D13",
+   "lily",
+   "[trying to sound casual, excited] So, I got the job."
+  ],
+  [
+   "D14",
+   "maria",
+   "[surprised] The book?"
+  ],
+  [
+   "D15",
+   "lily",
+   "[excited, happy] Yeah! They called this morning. I'm doing all the drawings!"
+  ],
+  [
+   "D16",
+   "maria",
+   "[delighted] Lily, that's amazing! Why didn't you call me?"
+  ],
+  [
+   "D17",
+   "lily",
+   "[happy] I wanted to tell you both."
+  ],
+  [
+   "D18",
+   "elias",
+   "[surprised, touched] Is that me?"
+  ],
+  [
+   "D19",
+   "lily",
+   "[shy, smiling] Maybe."
+  ],
+  [
+   "D20",
+   "lily",
+   "[curious] What about you, Dad? What did you do today?"
+  ],
+  [
+   "D21",
+   "elias",
+   "[sheepish] Tried to fix the elevator."
+  ],
+  [
+   "D22",
+   "lily",
+   "[laughing] Tried?"
+  ],
+  [
+   "D23",
+   "elias",
+   "[amused] I'll get it tomorrow."
+  ],
+  [
+   "D24",
+   "maria",
+   "[laughing] That's what you said yesterday!"
+  ],
+  [
+   "D25",
+   "elias",
+   "[warm, content] That was really good, honey."
+  ],
+  [
+   "D26",
+   "maria",
+   "Thank you. There's more if you"
+  ],
+  [
+   "N01",
+   "lily",
+   "[confused] Mom?"
+  ],
+  [
+   "N02",
+   "lily",
+   "[frightened] Dad, what's happening?"
+  ],
+  [
+   "N03",
+   "maria",
+   "[calm, even] Who are you?"
+  ],
+  [
+   "N04",
+   "elias",
+   "[scared, careful] Maria? Hey. Look at me."
+  ],
+  [
+   "N05",
+   "maria",
+   "[calm, even] There you are, Sergeant."
+  ],
+  [
+   "N06",
+   "lily",
+   "[screaming] Dad!"
+  ],
+  [
+   "A01",
+   "briggs",
+   "[calm, tired] Having that nightmare again?"
+  ],
+  [
+   "A02",
+   "elias",
+   "[hoarse, just woke up] Yeah."
+  ],
+  [
+   "A03",
+   "briggs",
+   "[calm, hurried] Come on, get up. They're getting close. We're leaving in ten minutes."
+  ],
+  [
+   "A04",
+   "briggs",
+   "[casual] Got everything?"
+  ],
+  [
+   "A05",
+   "lily",
+   "[desperate, scared] Hello? Is anyone there? Please, I need help. My name is Lily."
+  ],
+  [
+   "A06",
+   "elias",
+   "[intense, shaken] Where is that coming from?"
+  ],
+  [
+   "A07",
+   "briggs",
+   "[careful, gentle] Elias, it could be anyone."
+  ],
+  [
+   "A08",
+   "elias",
+   "[intense] Where?"
   ]
+ ]
 }

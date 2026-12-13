@@ -10,8 +10,9 @@ LINES = json.load(open(ROOT / "Art/Voice/lines.json"))["lines"]
 CAST = json.load(open(ROOT / "Art/Voice/cast.json"))
 API, KEY = "https://api.elevenlabs.io", os.environ.get("ELEVENLABS_API_KEY", "")
 FPS = 30
+RADIO = {"W05", "A05"}        # heard over a field radio
 # The director doesn't want voices that sink in volume: high stability, several takes, and the steadiest one is kept.
-STEADY, TAKES = .8, 3
+STEADY, TAKES = .65, 3
 
 
 def call(path, body=None):
@@ -53,7 +54,7 @@ def ride(wav):
     if not parts: return 0, 0
     db = lambda a, b: 20 * math.log10(max(1, math.sqrt(sum(v * v for v in rms[a:b]) / (b - a))))
     level = [db(a, b) for a, b in parts]; aim = max(level) - 2
-    gain = [min(10, max(0, aim - v)) for v in level]
+    gain = [min(3.5, max(0, aim - v)) for v in level]      # more than this is heard, and sounds squeezed
     # Gain moves in a straight line from the end of one phrase to the start of the next.
     marks = [(0, gain[0])] + [m for (a, b), g in zip(parts, gain) for m in ((a * step, g), (b * step, g))] + [(len(pcm), gain[-1])]
     out, k = array.array("h"), 0
@@ -67,6 +68,7 @@ def ride(wav):
 
 def record(line):
     name, who, text = line
+    if not CAST[who]: return None
     voice, raw, wav, mark = CAST[who][1], OUT / f"{name}.mp3", OUT / f"{name}.wav", OUT / f"{name}.key"
     key = hashlib.sha1(f"{voice}|{text}|{STEADY}".encode()).hexdigest()
     if wav.exists() and mark.exists() and mark.read_text() == key and name not in sys.argv[1:] and "--finish" not in sys.argv: return None
@@ -79,6 +81,12 @@ def record(line):
     trim = "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.03,areverse,silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.12,areverse"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(raw), "-af", f"{trim},volume={g:.2f}dB", "-ac", "1", "-ar", "44100", "-c:a", "pcm_s16le", str(wav)], check=True)
     before, after = ride(wav)
+    if name in RADIO:
+        # Through a small speaker, with the air it travelled through.
+        f = str(wav); t = f + ".tmp.wav"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f, "-f", "lavfi", "-i", "anoisesrc=color=pink:amplitude=.05:r=44100", "-filter_complex",
+            "[0]apad=pad_dur=0.25,highpass=f=420:p=2,lowpass=f=2900:p=2,acompressor=threshold=-24dB:ratio=3:attack=4:release=80,acrusher=bits=9:mix=.35,volume=5dB[v];[1]highpass=f=900,lowpass=f=4200,tremolo=f=7:d=.5,volume=-9dB[n];[v][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=.8:level=false", "-ac", "1", "-c:a", "pcm_s16le", t], check=True)
+        os.replace(t, f)
     mark.write_text(key); return f"{name} {CAST[who][0]}: sinks {takes[0][0]:.0f} dB, other takes " + ", ".join(f"{t[0]:.0f}" for t in takes[1:]) + f"; phrases {before:.0f} dB apart, now {after:.0f}"
 
 
@@ -94,11 +102,14 @@ if __name__ == "__main__":
     with concurrent.futures.ThreadPoolExecutor(3) as x:
         for done in x.map(record, LINES):
             if done: print(done, flush=True)
-    names = dict(elias="ELIAS", mara="MARA", lily="LILY", official="SAFETY OFFICE", warden="UNKNOWN")
+    names = dict(elias="ELIAS", maria="MARIA", lily="LILY", official="SAFETY OFFICE", briggs="BRIGGS", soldier="SOLDIER", second="RADIO")
     rows = []
     for name, who, text in LINES:
-        seconds, c = curve(name)
         clean = re.sub(r"\s+", " ", re.sub(r"\[[^\]]*\]", " ", text)).strip().replace('"', '\\"')
-        rows.append(f'\t{{ TEXT("{name}"), TEXT("{who}"), TEXT("{names[who]}"), TEXT("{clean}"), {seconds:.2f}f, "{c}" }},')
+        # Not recorded yet: the time it would take to say it, with a mouth that opens on every syllable.
+        if CAST[who]: seconds, c = curve(name)
+        else: seconds = .5 + len(clean) * .058; c = "".join(chr(97 + round(13 + 10 * math.sin(i * 1.35))) for i in range(int(seconds * FPS) - 6)) + "aaaaaa"
+        shown = "RADIO" if name == "A05" else names[who]
+        rows.append(f'\t{{ TEXT("{name}"), TEXT("{who}"), TEXT("{shown}"), TEXT("{clean}"), {seconds:.2f}f, "{c}" }},')
     (ROOT / "Source/GameTest/GTLines.inl").write_text("// Made by Tools/Voice/record.py from Art/Voice/lines.json. Don't edit.\n" + "\n".join(rows) + "\n")
     print(len(rows), "lines")

@@ -1,12 +1,8 @@
 {
-  "note": "Who speaks for whom, chosen by the director on 2026-12-12. All have their own Eleven v4 version.",
+  "note": "Who speaks for whom. Elias, Lily, the Safety Office and Warden were chosen by the director on 2026-12-12. Maria waits for the director's choice (2026-12-13): do not record her. Briggs and the soldiers are stand-ins.",
   "elias": [
     "George",
     "GLSWsaquVBsIPLPPRi2s"
-  ],
-  "mara": [
-    "Emma",
-    "Mac2FKpSgaGIsaNRXt8A"
   ],
   "lily": [
     "Bridget",
@@ -16,8 +12,17 @@
     "Henry",
     "E95b3lkMWHDsKeHJaIcY"
   ],
-  "warden": [
-    "Valory",
-    "cicZiwk5NrFYKb3gi8in"
+  "maria": null,
+  "briggs": [
+    "HardscrabbleOxley",
+    "zQzvQBubVkDWYuqJYMFn"
+  ],
+  "soldier": [
+    "Miller",
+    "pCL8Ua4MoAGISUaDmw69"
+  ],
+  "second": [
+    "Jeremy",
+    "snODv2VnG1inLn1Ba0dk"
   ]
 }

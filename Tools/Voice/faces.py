@@ -3,16 +3,20 @@ Runs in the headless editor: python3 Tools/ue.py Tools/Voice/faces.py
 The engine's own voice-to-face model does the work, on this machine. Only lines without a face are done; delete a face to redo it."""
 import json, os, unreal
 import sys; sys.path.insert(0, unreal.Paths.convert_relative_path_to_full(unreal.Paths.engine_plugins_dir()) + "MetaHuman/MetaHumanAnimator/Content/Python")
+import process_audio_performance as pap
 from process_audio_performance import create_performance_asset
 from process_performance import process_shot
 
 ONLY = []            # line names, or everything that is missing
-SKIP = ("O", "W")    # heard over screens and the chip, never seen
+SKIP = ("D05", "W05", "A05")    # heard over the television and the radio, never seen
 SKELETON = "/Game/Characters/MetaHumanCommon/Face/Face_Archetype_Skeleton"
 MOODS = {}           # line -> (mood, strength); the rest is read from the voice
 try: MOODS = json.load(open(unreal.Paths.project_dir() + "Art/Voice/moods.json"))
 except OSError: pass
 
+# The engine's own table of moods names some that its current version does not have.
+M = unreal.AudioDrivenAnimationMood
+pap.convert_mood = lambda m: next((getattr(M, k) for k in {"Auto": ["AUTO_DETECT"], "Sad": ["SADNESS", "SAD"], "Happy": ["HAPPINESS", "HAPPY"], "Anger": ["ANGER", "ANGRY"], "Fear": ["FEAR"], "Surprise": ["SURPRISE"], "Neutral": ["NEUTRAL"], "Disgust": ["DISGUST"]}[m] if hasattr(M, k)))
 E, done = unreal.EditorAssetLibrary, []
 for path in E.list_assets("/Game/Voice", recursive=False):
     name = path.split(".")[-1].removeprefix("V_")
