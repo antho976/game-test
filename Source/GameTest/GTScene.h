@@ -112,6 +112,8 @@ private:
 	void SetDown(AGTProp* Prop);
 	void Read(AGTProp* Prop, bool bOpen);
 	bool OnTable(const FVector& At) const;
+	/** Stands the nearest free chair at a place at the table, whatever the player did with it. */
+	void Chair(const FVector& At, float Yaw);
 	void Address(float At, int32 Speech, const TCHAR* Id);
 	AGTCharacter* Player() const;
 

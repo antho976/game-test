@@ -254,8 +254,10 @@ void UGTBroadcast::Tick(float DeltaTime)
 	if (Next != Airing.Show) Cut(Next);
 
 	Since += DeltaTime;
-	if (Since < 1.f / 24.f || Screens.IsEmpty() || !GTPlatesReady() || !Watched()) return;
-	Since = FMath::Fmod(Since, 1.f / 24.f);
+	// A face that speaks needs the frames. The clock and the emblem don't.
+	const float Every = Airing.Show == EGTCast::Address ? 1.f / 24.f : 1.f / 12.f;
+	if (Since < Every || Screens.IsEmpty() || !GTPlatesReady() || !Watched()) return;
+	Since = FMath::Fmod(Since, Every);
 	Paint();
 }
 

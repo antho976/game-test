@@ -250,7 +250,8 @@ void AGTHud::DrawPrompt(const AGTCharacter* Player)
 void AGTHud::DrawMessages()
 {
 	const float X = Canvas->SizeX / S * 0.5f;
-	if (!Objective.IsEmpty() && Now > BootSeconds)
+	const AGTCharacter* Reader = Cast<AGTCharacter>(GetOwningPawn());
+	if (!Objective.IsEmpty() && Now > BootSeconds && !(Reader && Reader->IsReading()))
 	{
 		// Types itself out.
 		const int32 Shown = FMath::Clamp(int32((Now - FMath::Max(ObjectiveSince, BootSeconds)) * 45.f), 0, Objective.Len());

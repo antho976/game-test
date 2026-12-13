@@ -24,8 +24,8 @@ def textures():
         run_task(TEX + f, DEST + "/Textures"); t = lib.load_asset(f"{DEST}/Textures/{n}")
         kind = n.rsplit("_", 1)[-1]; col = kind in ("D", "E")
         t.set_editor_property("srgb", col)
-        t.set_editor_property("compression_settings", C.TC_NORMALMAP if kind == "N" else C.TC_DEFAULT if col else C.TC_BC7 if n in ("T_RainDrops", "T_RainRuns", "T_Wear_M") else C.TC_MASKS)
-        t.set_editor_property("max_texture_size", 1024 if n not in ("T_Concrete_D", "T_Concrete_N", "T_Floor_D", "T_Floor_N", "T_Print_D") else 2048)
+        t.set_editor_property("compression_settings", C.TC_NORMALMAP if kind == "N" else C.TC_BC7 if n in ("T_BookPage_D", "T_City_E", "T_CityPrint_D") else C.TC_DEFAULT if col else C.TC_BC7 if n in ("T_RainDrops", "T_RainRuns", "T_Wear_M") else C.TC_MASKS)
+        t.set_editor_property("max_texture_size", 4096 if n == "T_CityRooms_E" else 2048 if n in ("T_Concrete_D", "T_Concrete_N", "T_Floor_D", "T_Floor_N", "T_Print_D", "T_BookPage_D", "T_City_E", "T_CityPrint_D") else 1024)
         lib.save_loaded_asset(t)
     log.append("textures")
 
@@ -171,9 +171,11 @@ float lane = R.a; float head = frac(UV.y * .55 - T * (.05 + lane * .09) * 1 + la
 float r = R.b * saturate(tail * .8 + bead) * step(.35, frac(lane * 9.1 + floor(T * .05 + lane)));
 float2 n = (A.rg * 2 - 1) * a + (B.rg * 2 - 1) * b * .7 * (1 - a) + (R.rg * 2 - 1) * r * 1.1;
 return float4(n, saturate(max(a, max(b * .8, r))), r);""", 4, A=(A, "RGBA"), B=(B, "RGBA"), R=(R, "RGBA"), T=t, UV=uv0)
-    nor = m.code("return normalize(float3(W.xy * .95, 1));", 3, W=wet)
+    # Seen from the street (the glass is at x 724) the drops bend hardly anything: what they would show there is the dark room, as specks on his face.
+    side = m.code("return Cam.x > 724 ? .22 : 1;", 1, Cam=m.e("CameraPositionWS"))
+    nor = m.code("return normalize(float3(W.xy * .95 * Side, 1));", 3, W=wet, Side=side)
     m.out(nor, P.MP_NORMAL); m.out(m.e("Constant3Vector", constant=unreal.LinearColor(.004, .006, .007, 1)), P.MP_BASE_COLOR); m.out(m.code("return lerp(.05, .02, W.z);", 1, W=wet), P.MP_ROUGHNESS)
-    m.out(m.code("return lerp(.045, .16, W.z);", 1, W=wet), P.MP_OPACITY); m.out(m.code("return 1 + .42 * W.z;", 1, W=wet), P.MP_REFRACTION); m.out(m.num("Specular", .6), P.MP_SPECULAR)
+    m.out(m.code("return lerp(.045, .045 + .115 * Side, W.z);", 1, W=wet, Side=side), P.MP_OPACITY); m.out(m.code("return 1 + .42 * W.z * Side;", 1, W=wet, Side=side), P.MP_REFRACTION); m.out(m.num("Specular", .6), P.MP_SPECULAR)
     # A drop is a small lens: it holds the bright skyline upside down in its lower half.
     m.out(m.code("float up = saturate(-W.y * 1.5 + .05); return W.z * (Sky * up * up + float3(1,.45,.18) * .25 * saturate(W.x * 1.6 - .6)) * Power;", 3, W=wet, Sky=m.col("Sky", (.34, .62, .74)), Power=m.num("DropPower", 2.2)), P.MP_EMISSIVE_COLOR); made["RainGlass"] = m.done()
 
@@ -188,17 +190,65 @@ for (int i = 0; i < 3; i++) { float s = Dense * (1 + i * .55); float x = (UV.x +
  float y = frac(UV.y * (1.3 + h) * Long + h * 17 - T * (2.3 + h2 * 1.1) * Fall); float w = abs(frac(x) - .5); float l = .10 + .16 * h2; c += smoothstep(.16, .0, w) * smoothstep(0, l, y) * smoothstep(l * 1.12, l, y) * step(.45, h2) * (.5 + .5 * h); }
 float2 e = min(UV, 1 - UV); return Tint * c * Power * saturate(e.x * 8) * saturate(e.y * 5);""", 3, UV=uv0, T=t, Dense=m.num("Dense", 90), Long=m.num("Long", 1.2), Fall=m.num("Fall", 1), Tint=m.col("Tint", (.5, .72, .80)), Power=m.num("Power", .06)), P.MP_EMISSIVE_COLOR); made["Rainfall"] = m.done()
 
-    # Towers: lit rooms behind dark glass.
-    m = Mat("M_HomeFacade"); uv0 = m.e("TextureCoordinate"); E = m.tex("Rooms", tex("City_E"), uv0, "COLOR"); D = m.tex("Colour", tex("Concrete_D"), m.e("TextureCoordinate", u_tiling=6, v_tiling=12), "COLOR"); wp, t = m.e("WorldPosition"), m.e("Time")
-    m.out(m.code("return lerp(D * float3(.16,.17,.17), float3(.006,.008,.010), A);", 3, D=(D, "RGB"), A=(E, "A")), P.MP_BASE_COLOR); m.out(m.code("return lerp(.62, .10, A);", 1, A=(E, "A")), P.MP_ROUGHNESS)
-    m.out(m.code("float2 c = floor(UV * float2(16, 32)); float h = frac(sin(dot(c, float2(12.98, 78.23))) * 43758.5); return E * Power * (.6 + .8 * h) * step(.02, frac(h * 7 + T * .004));", 3, E=(E, "RGB"), UV=uv0, T=t, Power=m.num("Power", 20)), P.MP_EMISSIVE_COLOR); made["Facade"] = m.done()
+    # ---- the city. Nothing out there is lit by the engine: its own light is in the vertex colours (Art/Home/city.py) and is turned into
+    # brightness here. Positions are in metres, as in room.py. Keep AIR and the glow of the streets the same in all of these.
+    AIR = """
+#define GTHASH(a, b) frac(sin((a) * 12.9898 + (b) * 78.233) * 43758.547)
+#define GTGLOW(z) exp(-max((z) + 97, 0) / 45)
+#define GTAIR(nz, z) (float3(1.08,1.42,1.51) * (.60 + .45 * (nz)) * (1 - .45 * GTGLOW(z)) + float3(2.6,1.35,.60) * (.55 - .45 * (nz)) * GTGLOW(z))
+"""
+    unlit = dict(shading_model=SM.MSM_UNLIT)
+    WALL = AIR + """
+float l = dot(D, float3(.3,.59,.11)) / Lum; float3 a = lerp(D * Tint, Tint * lerp(1, l, Contrast), Recolor) * (1 - Streak * saturate(W.b * 1.7 - .55));
+float ao = VC.b * VC.b, z = WP.z / 100; float3 n = normalize(N); n *= dot(n, V) < 0 ? -1 : 1; float3 r = reflect(-V, n); float f = .03 + .45 * pow(1 - saturate(dot(V, n)), 4);
+return a * (GTAIR(n.z, z) * ao + 3.6 * (float3(1,.54,.22) * VC.r * VC.r + float3(.55,.86,.95) * VC.g * VC.g)) + f * ao * .25 * GTAIR(r.z, z);"""
+    for name, cut in (("City", False), ("CityCut", True)):
+        m = Mat("M_Home" + name, **unlit, two_sided=cut, blend_mode=BM.BLEND_MASKED if cut else BM.BLEND_OPAQUE); uv0 = m.e("TextureCoordinate"); k = m.num("Tiles", 1)
+        D = m.tex("Colour", tex("CityPrint_D") if cut else lib.load_asset(DEFAULT["D"]), m.code("return UV * K;", 2, UV=uv0, K=k), "COLOR"); W = m.tex("WearMap", tex("Wear_M"), m.code("return UV * float2(.23, .035);", 2, UV=uv0), "LINEAR_COLOR")
+        m.out(m.code(WALL, 3, D=(D, "RGB"), W=(W, "RGBA"), VC=m.e("VertexColor"), WP=m.e("WorldPosition"), N=m.e("VertexNormalWS"), V=m.e("CameraVectorWS"), Tint=m.col("Tint", (.2, .2, .2)), Lum=m.num("Lum", .3), Contrast=m.num("Contrast", 1), Streak=m.num("Streak", 0), Recolor=m.num("Recolor", 1)), P.MP_EMISSIVE_COLOR)
+        if cut: m.out(D, P.MP_OPACITY_MASK, "A")
+        made[name] = m.done()
 
-    # Night sky behind the towers: the city's own light caught in low cloud, drifting slowly.
-    m = Mat("M_HomeSky", blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, shading_model=SM.MSM_UNLIT, two_sided=True, use_translucency_vertex_fog=False)    # translucent only so the fog leaves it alone
-    m.out(m.num("Opacity", 1), P.MP_OPACITY); uv0, t = m.e("TextureCoordinate"), m.e("Time")
-    c1 = m.e("TextureCoordinate", u_tiling=1.3, v_tiling=.9); c2 = m.e("TextureCoordinate", u_tiling=3.1, v_tiling=2.3); d1 = m.code("return UV + float2(T * .0011, 0);", 2, UV=c1, T=t); d2 = m.code("return UV + float2(T * .0023, T * .0004);", 2, UV=c2, T=t)
-    A, B = m.tex("CloudA", tex("Wear_M"), d1, "LINEAR_COLOR"), m.tex("CloudB", tex("Wear_M"), d2, "LINEAR_COLOR")
-    m.out(m.code("float h = saturate(1 - UV.y); float c = saturate(A.b * .7 + B.b * .45 - .15); float low = exp(-h * 3.4); float3 col = lerp(float3(.012,.020,.028), float3(.10,.125,.130), low) + float3(.16,.085,.040) * exp(-h * 6.5); return col * lerp(.45, 1.5, c) * Power;", 3, UV=uv0, A=(A, "RGBA"), B=(B, "RGBA"), Power=m.num("Power", 6)), P.MP_EMISSIVE_COLOR); made["Sky"] = m.done()
+    # Rooms behind the windows: 32 pictures (Art/Home/city_rooms.py) put back into the box they were taken of, so they have depth as you pass.
+    m = Mat("M_HomeCityRoom", **unlit); uv0, vc, V, N, t, op = m.e("TextureCoordinate"), m.e("VertexColor"), m.e("CameraVectorWS"), m.e("VertexNormalWS"), m.e("Time"), m.e("ObjectPositionWS")
+    at = m.code(AIR + """
+float3 r = -V, n = normalize(N), ri = normalize(cross(n, float3(0, 0, 1))); float dx = dot(r, ri), dy = r.z, dz = max(abs(dot(r, n)), 1e-3); float2 p = float2((UV.x - .5) * 4.6, (.5 - UV.y) * 2.7);
+float sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1; float t = min(min((2.3 * sx - p.x) / (dx + 1e-4 * sx), (1.35 * sy - p.y) / (dy + 1e-4 * sy)), 4.6 / dz); float k = 4.6 / (4.6 + dz * t);
+float hx = (p.x + dx * t) * k / 4.6 + .5, hy = (p.y + dy * t) * k / 2.7 + .5; float s = fmod(abs(floor(dot(OP / 100, float3(3.1, 7.7, 1.3)))), 97);
+float c = floor(8 * frac(VC.b * 7.31 + GTHASH(s, 1))), shelf = VC.g > .5 ? 3 : floor(3 * frac(VC.b * 3.17 + GTHASH(s, 2)));
+return float2((c + clamp(hx, .006, .994)) / 8, (shelf + 1 - clamp(hy, .010, .990)) / 4);""", 2, UV=uv0, VC=vc, V=V, N=N, OP=op)
+    E = m.tex("Rooms", tex("CityRooms_E"), at, "COLOR")
+    m.out(m.code("""
+float3 n = normalize(N); float f = pow(1 - saturate(abs(dot(V, n))), 4); float3 r = reflect(-V, n); float3 sky = lerp(float3(.50,.36,.22), float3(.16,.22,.26), saturate(r.z * 2 + .5));
+float tv = VC.g > .5 && frac(VC.b * 13.7) < .4 ? .72 + .28 * sin(T * 2.3 + VC.b * 90) * sin(T * 5.1 + VC.b * 40) : 1; return E * VC.r * Power * tv + sky * (.05 + .6 * f);""", 3, E=(E, "RGB"), VC=vc, V=V, N=N, T=t, Power=m.num("Power", 7)), P.MP_EMISSIVE_COLOR); made["CityRoom"] = m.done()
+
+    # Walls further off: a photograph of the near ones, light and all (Art/Home/city_facade.py). A is glass.
+    m = Mat("M_HomeFacade", **unlit); uv0 = m.e("TextureCoordinate"); E = m.tex("Rooms", tex("City_E"), uv0, "COLOR")
+    m.out(m.code(AIR + """
+float3 o = OP / 100; float s = fmod(abs(floor(o.x + o.y * 3.7 + o.z * 1.9)), 97); float h = GTHASH(floor(UV.x * 8) + s, floor(UV.y * 16)); float bright = (.25 + 1.3 * h * h) * step(.12, frac(h * 7.3)) * 1.2;
+float g = GTGLOW(WP.z / 100); return E * Power * lerp(1 + float3(2.5,.7,0) * g, bright, saturate(A * 1.03 - .03));""", 3, E=(E, "RGB"), A=(E, "A"), UV=uv0, OP=m.e("ObjectPositionWS"), WP=m.e("WorldPosition"), Power=m.num("Power", 4)), P.MP_EMISSIVE_COLOR); made["Facade"] = m.done()
+
+    m = Mat("M_HomeCityLamp", **unlit); m.out(m.code("return VC.rgb * Power;", 3, VC=m.e("VertexColor"), Power=m.num("Power", 26)), P.MP_EMISSIVE_COLOR); made["CityLamp"] = m.done()
+    m = Mat("M_HomeCitySign", **unlit); E = m.tex("Sheet", tex("CityPrint_D"), m.e("TextureCoordinate"), "COLOR"); m.out(m.code("return E * VC.r * Power;", 3, E=(E, "RGB"), VC=m.e("VertexColor"), Power=m.num("Power", 9)), P.MP_EMISSIVE_COLOR); made["CitySign"] = m.done()
+
+    # The ground: avenues every 95 m, streets every 88 m, lamps, and traffic on the left. All of it is arithmetic on where you look.
+    m = Mat("M_HomeCityStreet", **unlit); m.out(m.code(AIR + """
+#define GTSQ(a) ((a) * (a))
+#define GTFMOD(a, b) ((a) - (b) * floor((a) / (b)))
+float X = WP.x / 100, Y = -WP.y / 100; float ax = GTFMOD(X + 18.5, 95) - 47.5, cy = GTFMOD(Y + 43, 88) - 44, ia = floor((X + 18.5) / 95), ic = floor((Y + 43) / 88); float av = step(abs(ax), 14), road = max(av, step(abs(cy), 8));
+float3 e = float3(.020,.022,.024), L = float3(1,.52,.20); float lx = GTFMOD(Y, 22) - 11, kx = abs(ax) - 13; e += L * (exp(-(lx*lx + kx*kx) / 26) * 1.5 + exp(-(lx*lx + kx*kx) / 1.2) * 7) * step(abs(ax), 24);
+float mx = GTFMOD(X, 22) - 11, ky = abs(cy) - 7.5; e += L * (exp(-(mx*mx + ky*ky) / 20) * 1.2 + exp(-(mx*mx + ky*ky) / 1.0) * 6) * step(abs(cy), 15);
+float ln = floor(ax / 3.4), u = ax - (ln + .5) * 3.4, dir = ln < 0 ? -1 : 1, sp = 9 + 6 * GTHASH(ln, ia), y = Y * dir - T * sp, k = floor(y / 13), f = y - k * 13, on = step(GTHASH(GTFMOD(k, 500), ln * 3.1 + ia), .62) * step(abs(ax), 13);
+e += av * on * exp(-GTSQ((abs(u) - .7) / .28)) * (float3(1,.92,.78) * 9 * exp(-GTSQ((f - 9) / .35)) + float3(1,.86,.66) * 1.1 * smoothstep(9, 10, f) * exp(-(f - 9) / 2.2) + float3(1,.05,.02) * 7 * exp(-GTSQ((f - 4.6) / .30)) + float3(1,.05,.02) * .5 * (1 - smoothstep(3.6, 4.6, f)) * exp(-(4.6 - f) / 1.4));
+ln = floor(cy / 3.4); u = cy - (ln + .5) * 3.4; dir = ln < 0 ? 1 : -1; y = X * dir - T * 8; k = floor(y / 15); f = y - k * 15; on = step(GTHASH(GTFMOD(k, 500), ln * 3.1 + ic + 9), .5) * step(abs(cy), 7) * (1 - av);
+e += on * exp(-GTSQ((abs(u) - .7) / .28)) * (float3(1,.92,.78) * 8 * exp(-GTSQ((f - 9) / .35)) + float3(1,.05,.02) * 6 * exp(-GTSQ((f - 4.6) / .3)));
+float q = GTHASH(GTFMOD(floor(X / 3.5), 400), GTFMOD(floor(Y / 3.5), 400)); float2 o = float2(GTFMOD(X, 3.5), GTFMOD(Y, 3.5)) - 1.75; e += (1 - road) * step(.94, q) * exp(-dot(o, o) / .5) * 4 * (frac(q * 97) > .4 ? float3(1,.6,.28) : float3(.5,.9,1));
+return e;""", 3, WP=m.e("WorldPosition"), T=m.e("Time")), P.MP_EMISSIVE_COLOR); made["CityStreet"] = m.done()
+
+    # Low cloud with the city's light in it. Translucent only so that the fog leaves it alone; at the horizon it has the colour the fog ends in.
+    m = Mat("M_HomeCitySky", blend_mode=BM.BLEND_TRANSLUCENT, shading_model=SM.MSM_UNLIT, use_translucency_vertex_fog=False); V, t = m.e("CameraVectorWS"), m.e("Time"); m.out(m.num("Opacity", 1), P.MP_OPACITY)
+    A, B = (m.tex(n, tex("Wear_M"), m.code(f"return -V.xy / (max(-V.z, 0) + .16) * {k} + float2(T * {d}, T * .0003);", 2, V=V, T=t), "LINEAR_COLOR") for n, k, d in (("CloudA", .16, .0011), ("CloudB", .37, .0023)))
+    m.out(m.code("float h = max(-V.z, 0); float c = saturate(A.b * .7 + B.b * .45 - .15); float3 col = lerp(float3(.045,.066,.084), Air, exp(-h * 6)) + float3(.30,.15,.06) * .35 * exp(-h * 9) * (1 - exp(-h * 60)); return col * lerp(lerp(.55, 1.35, c), 1, exp(-h * 25)) * Power;", 3, V=V, A=(A, "RGBA"), B=(B, "RGBA"), Air=m.col("Air", (.36, .48, .53)), Power=m.num("Power", 1)), P.MP_EMISSIVE_COLOR); made["CitySky"] = m.done()
 
     # Leaves: cut out of the sheet, light comes through them.
     m = Mat("M_HomeLeaf", blend_mode=unreal.BlendMode.BLEND_MASKED, shading_model=SM.MSM_TWO_SIDED_FOLIAGE, two_sided=True); uv0 = m.e("TextureCoordinate"); D, N, M, A = m.tex("Colour", tex("Leaves_D"), uv0, "COLOR"), m.tex("Bump", tex("Leaves_N"), uv0, "NORMAL"), m.tex("Masks", tex("Leaves_M"), uv0, "MASKS"), m.tex("Cut", tex("LeavesCut_M"), uv0, "MASKS")
@@ -208,6 +258,7 @@ float2 e = min(UV, 1 - UV); return Tint * c * Power * saturate(e.x * 8) * satura
     # ---- what each named slot looks like. Numbers are linear colour.
     S = lambda t=None, size=1.0, **k: dict(parent="Surface", tex=t, Tiles=1 / size, **k)
     F = lambda t, size, **k: dict(parent="Cloth", tex=t, Tiles=1 / size, Wear=0, **k)
+    Y = lambda t, size, tint, **k: dict(parent="City", **{**dict(tex=t, Tiles=1 / size, Tint=tint, Recolor=1, Lum=.30, Contrast=.9, Streak=.5), **k})
     steel, bone = (.50, .50, .49), (.46, .43, .36)
     SLOTS = {
         "PlantLeaf": dict(parent="Leaf"), "PlantPot": S("Pot", 1.0, Tint=(.62, .56, .52), Recolor=.1, RMin=.55, RMax=.95, Wear=0, Dirt=.4, BumpAmount=1.0),
@@ -241,7 +292,11 @@ float2 e = min(UV, 1 - UV); return Tint * c * Power * saturate(e.x * 8) * satura
         "Rubber": S("Plaster", .1, Tint=(.016, .016, .016), Recolor=1, Lum=.42, RMin=.55, RMax=.9, Wear=0, BumpAmount=.4), "Dark": S(None, 1, Tint=(.004, .004, .004), RMin=.9, RMax=.9, Wear=0), "PageEdge": S("Walnut", .02, Tint=(.50, .45, .34), Recolor=.9, Lum=.40, Contrast=.35, RMin=.8, RMax=.9, Wear=0, BumpAmount=.5, Dirt=.5),
         "CeramicBone": S("Plaster", .4, Tint=(.56, .52, .43), Recolor=1, Lum=.42, Contrast=.3, RMin=.12, RMax=.28, Wear=.30, WearTint=(.22, .14, .08), WearRough=.7, BumpAmount=.25, Smear=.16, Dirt=.7), "CeramicDark": S("Plaster", .25, Tint=(.035, .055, .052), Recolor=1, Lum=.42, Contrast=1.4, RMin=.16, RMax=.40, Wear=.55, WearTint=(.26, .15, .07), WearRough=.45, BumpAmount=.5, Smear=.2),
         "Fracture": S("Concrete", .12, Tint=(.62, .58, .50), Recolor=1, Lum=.30, Contrast=.3, RMin=.7, RMax=1.0, Wear=0, BumpAmount=.4),
-        "CityDark": S("Concrete", 8, Tint=(.02, .022, .024), Recolor=1, Lum=.3, Wear=0, RMin=.3, RMax=.6), "CityConcrete": S("Concrete", 6, Tint=(.09, .092, .09), Recolor=1, Lum=.3, Wear=0, RMin=.3, RMax=.7), "CityGround": S("Concrete", 20, Tint=(.012, .013, .015), Recolor=1, Lum=.3, Wear=0, RMin=.05, RMax=.3),
+        "BookPage": S("BookPage", 1.0, Tint=(.72, .72, .72), Vary=0, Blotch=.08, Dirt=.25, Dust=0, Wear=0, RMin=.78, RMax=.95, Smear=.05, BumpAmount=0, WearTiles=.7), "PencilPaint": S("Plaster", .05, Tint=(.030, .060, .050), Recolor=1, Lum=.42, Contrast=.15, RMin=.2, RMax=.4, Wear=.6, WearTint=(.36, .25, .15), WearRough=.7, BumpAmount=.1), "PencilLead": S("Plaster", .02, Tint=(.030, .030, .032), Recolor=1, Lum=.42, Contrast=.3, Metal=.3, RMin=.35, RMax=.5, Wear=0, BumpAmount=.2),
+        # The city, see city.py: it carries its own light. ...Warm, Pale and so on are put on some of the towers instead of the plain one.
+        "CityWall": Y("Concrete", 5, (.20, .205, .20)), "CityWallWarm": Y("Concrete", 5, (.27, .215, .16)), "CityWallPale": Y("Concrete", 5, (.31, .32, .30)), "CityRoof": Y("Concrete", 6, (.085, .09, .092), Streak=.2),
+        "CityMetal": Y("Plaster", 2.5, (.105, .110, .112), Lum=.42, Streak=.65), "CityEnamel": Y("Plaster", 2.5, (.34, .345, .32), Lum=.42, Contrast=.5, Streak=.6), "CityPaint": Y("Plaster", 2.5, (.085, .175, .165), Lum=.42, Contrast=.6, Streak=.6), "CityPaintRust": Y("Plaster", 2.5, (.28, .105, .055), Lum=.42, Contrast=.6, Streak=.6), "CityPaintOchre": Y("Plaster", 2.5, (.30, .205, .075), Lum=.42, Contrast=.6, Streak=.6),
+        "CityCloth": dict(parent="CityCut", tex="CityPrint", Tint=(.85, .85, .85), Recolor=0), "CityLeaf": dict(parent="CityCut", tex="CityPrint", Tint=(.05, .12, .045), Recolor=1, Lum=.35), "CityRoom": dict(parent="CityRoom", Power=7), "CityLamp": dict(parent="CityLamp", Power=26), "CitySign": dict(parent="CitySign", Power=9), "CityStreet": dict(parent="CityStreet"), "CitySky": dict(parent="CitySky"),
         "SofaWool": F("Wool", .27, Tint=(.125, .098, .072), Recolor=.85, Lum=.16, Blotch=.30, RMin=.6, RMax=1.0, Fuzz=(.030, .025, .020), BumpAmount=1.3, WearTiles=.7, Dirt=.55), "SofaPiping": F("Wool", .27, Tint=(.055, .042, .032), Recolor=1, Lum=.16, RMin=.7, RMax=1, Fuzz=(.015, .012, .01)),
         "Waffle": F("Waffle", .28, Tint=(.46, .235, .050), Recolor=.8, Lum=.40, RMin=.6, RMax=1.0, Fuzz=(.07, .038, .010), BumpAmount=1.6, Blotch=.2), "Scarf": F("Wool", .27, Tint=(.19, .050, .026), Recolor=1, Lum=.16, RMin=.7, RMax=1, Fuzz=(.05, .014, .008), BumpAmount=1.4),
         "LinenRust": F("Linen", .27, Tint=(.23, .085, .038), Recolor=1, Lum=.38, RMin=.6, RMax=1.0, Fuzz=(.035, .014, .007), BumpAmount=1.4), "Towel": F("Waffle", .20, Tint=(.50, .47, .40), Recolor=1, Lum=.40, RMin=.7, RMax=1, Fuzz=(.05, .05, .04), BumpAmount=1.5),
@@ -251,15 +306,15 @@ float2 e = min(UV, 1 - UV); return Tint * c * Power * saturate(e.x * 8) * satura
         "PrintPoster": dict(parent="Print", U0=-.2525, V0=-.3525, US=.505, VS=.705, RX=10, RY=1034, RW=700, RH=1000, Dim=.75, Rough=.7), "PrintPage": dict(parent="Print", RX=1385, RY=1350, RW=345, RH=440, Dim=.72, Rough=.85), "Print31": dict(parent="Print", U0=-.05, V0=-.05, US=.1, VS=.1, RX=1380, RY=1040, RW=300, RH=300, Dim=.7, Rough=.5),
         "PrintMalt": dict(parent="Print", US=.1062, VS=.065, Wrap=1, RX=730, RY=1040, RW=620, RH=300, Rough=.55), "PrintSalt": dict(parent="Print", US=.1367, VS=.036, Wrap=1, RX=730, RY=1360, RW=620, RH=300, Rough=.3), "PrintCoffee": dict(parent="Print", US=.1477, VS=.122, Wrap=1, RX=730, RY=1680, RW=620, RH=300, Rough=.4),
         "Glass": dict(parent="Glass", Tint=(.09, .11, .105), Body=.15, Rim=.9, Smear=.12), "ShelfGlass": dict(parent="Glass", Tint=(.10, .16, .15), Body=.12), "PictureGlass": dict(parent="Glass", Body=.03, Rim=.35, Smear=.06), "OvenGlass": dict(parent="Glass", Tint=(.008, .008, .008), Body=.62, Rim=.3), "BottleGlass": S("Plaster", .3, Tint=(.030, .0115, .0028), Recolor=1, Lum=.42, Contrast=.1, RMin=.05, RMax=.10, Wear=.1, WearTint=(.10, .05, .02), BumpAmount=.05, Smear=.10, Specular=.75, Dust=.15), "AmberGlass": S("Plaster", .3, Tint=(.075, .024, .004), Recolor=1, Lum=.42, Contrast=.1, RMin=.06, RMax=.12, Wear=0, BumpAmount=.05, Smear=.12, Specular=.7),
-        "WindowGlass": dict(parent="RainGlass"), "Water": dict(parent="Water", Pool=0), "WaterPool": dict(parent="Water", Pool=1), "Facade": dict(parent="Facade"), "Screen": dict(parent="Screen"),
+        "WindowGlass": dict(parent="RainGlass"), "Water": dict(parent="Water", Pool=0), "WaterPool": dict(parent="Water", Pool=1), "Facade": dict(parent="Facade", Power=4), "Screen": dict(parent="Screen"),
         "Bulb": dict(parent="Glow", Tint=(.5, .42, .3), GlowTint=(1, .52, .20), GlowPower=110, Rough=.15), "Strip": dict(parent="Glow", Tint=(.5, .5, .48), GlowTint=(1, .74, .48), GlowPower=38), "FridgeBulb": dict(parent="Glow", Tint=(.5, .5, .5), GlowTint=(.80, .95, 1), GlowPower=26, Glow=0), "Tube": dict(parent="Glow", Tint=(.6, .6, .6), GlowTint=(.82, 1, .92), GlowPower=40),
-        "Coil": dict(parent="Glow", Tint=(.025, .023, .022), GlowTint=(1, .13, .018), GlowPower=14, Glow=0, Metal=.6, Rough=.5), "Led": dict(parent="Glow", GlowTint=(.25, 1, .5), GlowPower=2.2), "Beacon": dict(parent="Glow", GlowTint=(1, .05, .02), GlowPower=260, Blink=1), "SignTeal": dict(parent="Glow", GlowTint=(.10, .80, .78), GlowPower=70), "SignRust": dict(parent="Glow", GlowTint=(1, .26, .06), GlowPower=80), "TrainLight": dict(parent="Glow", GlowTint=(1, .72, .40), GlowPower=30),
+        "Coil": dict(parent="Glow", Tint=(.025, .023, .022), GlowTint=(1, .13, .018), GlowPower=14, Glow=0, Metal=.6, Rough=.5), "Led": dict(parent="Glow", GlowTint=(.25, 1, .5), GlowPower=2.2), "Beacon": dict(parent="Glow", GlowTint=(1, .05, .02), GlowPower=260, Blink=1), "SignTeal": dict(parent="Glow", GlowTint=(.10, .80, .78), GlowPower=26), "SignRust": dict(parent="Glow", GlowTint=(1, .26, .06), GlowPower=24), "TrainLight": dict(parent="Glow", GlowTint=(1, .66, .34), GlowPower=13),
     }
     for slot, k in SLOTS.items():
         k = dict(k); path = f"{DEST}/Materials/MI_{slot}"; parent = made[k.pop("parent")]; t = k.pop("tex", None)
         mi = lib.load_asset(path) if lib.does_asset_exist(path) else assets.create_asset("MI_" + slot, DEST + "/Materials", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
         mel.clear_all_material_instance_parameters(mi); mel.set_material_instance_parent(mi, parent)
-        if t: [mel.set_material_instance_texture_parameter_value(mi, p, tex(f"{t}_{s}")) for p, s in (("Colour", "D"), ("Bump", "N"), ("Masks", "M"))]
+        if t: [mel.set_material_instance_texture_parameter_value(mi, p, tex(f"{t}_{s}")) for p, s in (("Colour", "D"), ("Bump", "N"), ("Masks", "M")) if lib.does_asset_exist(f"{DEST}/Textures/T_{t}_{s}")]
         for p, v in k.items():
             if isinstance(v, tuple): mel.set_material_instance_vector_parameter_value(mi, p, unreal.LinearColor(*v, 1))
             else: mel.set_material_instance_scalar_parameter_value(mi, p, float(v))
@@ -282,10 +337,13 @@ def meshes(names):
         run_task(SRC + n + ".fbx", DEST + "/Meshes", ui); mesh = lib.load_asset(f"{DEST}/Meshes/{n}")
         if not mesh: bad.append(n); continue
         for i, s in enumerate(mesh.static_materials):
-            mi = lib.load_asset(f"{DEST}/Materials/MI_{s.material_slot_name}")
+            live = str(s.material_slot_name).startswith("Broadcast"); mi = lib.load_asset(f"{'/Game/Screens' if live else DEST + '/Materials'}/MI_{s.material_slot_name}")      # slots called Broadcast... carry the channel
             if mi: mesh.set_material(i, mi)
             else: bad.append(f"{n}:{s.material_slot_name}")
         sub = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+        if n.startswith("SM_City"):                     # unlit and out of reach: no distance field needed
+            try: bs = sub.get_lod_build_settings(mesh, 0); bs.set_editor_property("distance_field_resolution_scale", 0.0); sub.set_lod_build_settings(mesh, 0, bs)
+            except Exception as e: log.append(f"{n}: {e}")
         body = mesh.get_editor_property("body_setup")
         if own and sub.get_convex_collision_count(mesh) == 0: bad.append(n + ": lost its collision")
         body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_DEFAULT)

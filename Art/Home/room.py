@@ -4,23 +4,25 @@ import random as _r
 _q = _r.Random(21)
 j = lambda a: _q.uniform(-a, a)
 
-# ---- shell
+# ---- shell. W and WY (middle of the window) come from build_home.py; LY is the middle of the low table
+LY = 3.05
 for m, at, yaw in (("SM_Shell", (0, 0, 0), 0), ("SM_Floor", (0, 0, 0), 0), ("SM_Skirting", (0, 0, 0), 0), ("SM_Services", (0, 0, 0), 0), ("SM_Landing", (0, 0, 0), 0),
-                   ("SM_DoorFrame", (0, 3.70, 0), 90), ("SM_DoorFrame", (1.5, W, 0), 0), ("SM_WindowFrame", (7.20, 2.3, 1.475), 0), ("SM_Sill", (6.99, 2.3, .752), 0), ("SM_Radiator", (6.895, 2.3, 0), 0),
-                   ("SM_CurtainRail", (6.915, 2.3, 2.44), 0), ("SM_Curtain", (6.915, .56, 2.44), 0), ("SM_Curtain", (6.915, 4.06, 2.44), 180),
+                   ("SM_DoorFrame", (0, 3.70, 0), 90), ("SM_DoorFrame", (1.5, W, 0), 0), ("SM_WindowFrame", (7.20, WY, 1.475), 0), ("SM_Sill", (6.99, WY, .752), 0), ("SM_Radiator", (6.895, WY, 0), 0),
+                   ("SM_CurtainRail", (6.915, WY, 2.44), 0), ("SM_Curtain", (6.915, WY - 1.74, 2.44), 0), ("SM_Curtain", (6.915, WY + 1.76, 2.44), 180),
                    ("SM_Kitchen", (1.12, 0, 0), 0), ("SM_Splashback", (1.10, 0, .955), 0), ("SM_KShelf", (2.35, 0, 1.57), 0), ("SM_Tap", (2.02, .072, .915), 0),
-                   ("SM_Table", (2.55, 2.35, 0), 0), ("SM_Sofa", (5.05, 4.12, 0), 0), ("SM_Throw", (5.05, 4.12, 0), 0), ("SM_LowTable", (4.95, 2.70, .012), 0), ("SM_Plant", (6.44, .40, 0), 115), ("SM_Console", (5.05, .0, 0), 0),
+                   ("SM_Table", (2.55, 2.35, 0), 0), ("SM_Sofa", (5.05, W - .48, 0), 0), ("SM_Throw", (5.05, W - .48, 0), 0), ("SM_LowTable", (4.95, LY, .012), 0), ("SM_Plant", (6.44, .40, 0), 115), ("SM_Console", (5.05, .0, 0), 0),
                    ("SM_BookShelf", (5.05, W, 1.36), 180), ("SM_Poster", (2.75, W, 1.52), 0), ("SM_HookRail", (.50, W, 1.66), 0), ("SM_Scarf", (.50, W, 1.66), 0), ("SM_BreakerBox", (0, 2.90, 1.55), 0),
                    ("SM_Socket", (0, 2.55, .28), 0), ("SM_Socket", (3.98, 0, .28), 90), ("SM_Socket", (2.78, .009, 1.16), 90), ("SM_Socket", (3.70, W, .28), -90), ("SM_Switch", (0, 3.11, 1.10), 0), ("SM_Switch", (3.68, 0, 1.16), 90)):
     put(m, at, yaw)
-put("SM_Rug", (5.0, 2.72, .001), 1.5, tag="Soft")
-put("SM_WindowGlass", (7.245, 2.3, 1.475), shadow=False)
+put("SM_Rug", (5.0, LY + .02, .001), 1.5, tag="Soft")
+put("SM_WindowGlass", (7.245, WY, 1.475), shadow=False)
 put("SM_Fridge", (.76, .02, 0))
 
 # ---- doors and drawers. open: degrees or metres, axis in the mesh's own space
 Z, X, Y = (0, 0, 1), (1, 0, 0), (0, 1, 0)
-put("SM_DoorLeaf", (-.030, 3.267, 0), 90, "Hinge", label="FRONT DOOR", axis=Z, open=-98, handle=(.74, -.07, 1.05), weight=2.2, sound="Door", noise=260)
-put("SM_DoorLeaf", (1.067, W + .030, 0), 0, "Hinge", label="BEDROOM DOOR", axis=Z, open=-95, handle=(.74, -.07, 1.05), weight=2.2, sound="Door", locked=True)
+# The leaf's origin is the hinge pin (HINGE in build_home.py), in the space of its frame.
+put("SM_DoorLeaf", (-HINGE[1], 3.70 + HINGE[0], 0), 90, "Hinge", label="FRONT DOOR", axis=Z, open=-98, handle=(.742, -.042, 1.05), weight=2.2, sound="Door", noise=260)
+put("SM_DoorLeaf", (1.5 + HINGE[0], W + HINGE[1], 0), 0, "Hinge", label="BEDROOM DOOR", axis=Z, open=-95, handle=(.742, -.042, 1.05), weight=2.2, sound="Door", locked=True)
 put("SM_FridgeDoor", (.46, .58, 0), 0, "Hinge", label="FRIDGE", axis=Z, open=112, handle=(.50, .10, 1.12), weight=1.7, sound="Fridge", device="FridgeLight")
 kx = lambda i: 1.12 + i * .6
 put("SM_KDrawerL", (kx(.5), .576, .105), 0, "Hinge", label="DRAWER", slides=True, axis=Y, open=.40, handle=(0, .035, .25), weight=1.1, sound="Drawer", id="DrawerL")
@@ -79,9 +81,9 @@ plate(2.28, 2.10, T); prop("SM_BookOpen", 2.90, 2.17, T, -78, label="BOOK", mass
 chair(2.22, 1.66, 84); chair(3.02, 1.60, 112); chair(2.47, 3.12, -98)
 Q = .386                                              # low table
 for k, (m, h, v) in enumerate((("SM_Book1", .031, 9), ("SM_Book0", .022, 4), ("SM_Book2", .016, 15))):
-    prop(m, 4.64 - .012 * k, 2.66 + .01 * k, Q + sum(x[1] for x in (("SM_Book1", .031), ("SM_Book0", .022), ("SM_Book2", .016))[:k]) + h / 2 + .0015 * (k + 1), rot=(0, 90, 12 + 17 * k), label="BOOK", mass=.5, surface="Paper", variant=v, lie=True)
-mug(5.12, 2.60, Q, 20); tumbler(5.22, 2.82, Q)
-prop("SM_Pillow", 4.48, 3.93, .700, rot=(62, 0, -24), label="CUSHION", mass=.7, surface="Cloth"); prop("SM_Pillow", 5.28, 3.98, .712, rot=(66, 0, 9), label="CUSHION", mass=.7, surface="Cloth")
+    prop(m, 4.64 - .012 * k, LY - .04 + .01 * k, Q + sum(x[1] for x in (("SM_Book1", .031), ("SM_Book0", .022), ("SM_Book2", .016))[:k]) + h / 2 + .0015 * (k + 1), rot=(0, 90, 12 + 17 * k), label="BOOK", mass=.5, surface="Paper", variant=v, lie=True)
+mug(5.12, LY - .10, Q, 20); tumbler(5.22, LY + .12, Q)
+prop("SM_Pillow", 4.48, W - .67, .700, rot=(62, 0, -24), label="CUSHION", mass=.7, surface="Cloth"); prop("SM_Pillow", 5.28, W - .62, .712, rot=(66, 0, 9), label="CUSHION", mass=.7, surface="Cloth")
 B = 1.3835                                            # bookshelves: spines out, a few leaning
 def row(x, z, n, seed):
     r = _r.Random(seed)
@@ -101,14 +103,15 @@ for x, y in ((-.12, -.14), (.02, -.17), (.13, -.12)): tumbler(kx(.5) + x, .576 +
 mug(kx(.5) - .10, .42, .636 + .0375, 10); prop("SM_Book2", 5.00, .25, .184 + .0185 + .010, rot=(0, 90, 80), label="BOOK", mass=.4, surface="Paper", variant=6)
 prop("SM_Book1", 5.50, .20, .1815, 180, label="BOOK", mass=.5, surface="Paper", variant=13); prop("SM_Book0", 5.534, .20, .1815, 180, label="BOOK", mass=.45, surface="Paper", variant=8)
 
-# ---- outside
-put("SM_City", (7.35, 2.3, 0), shadow=False)
-put("SM_SignHalden", (7.35 + 79.5, 2.3 - 3.5, -8.2), 3, shadow=False); put("SM_SignQuay", (7.35 + 39.6, 2.3 - 21, -12), -5, shadow=False)
-put("SM_Train", (7.35 + 30, 2.3 - 260, -18.9), 0, "Train", run=(0, 420, 0), sweep=(11.0, 2.3, -.2))
+# ---- outside: see city.py. Roof signs and the train are placed here because the game knows them by name
+import city as _city
+_city.layout(put, WY)
+put("SM_SignHalden", (91.2, -2.9, -10.5), 3, shadow=False); put("SM_SignQuay", (52.0, -22.2, -12.8), -5, shadow=False)
+put("SM_Train", (37.35, WY - 260, -19.9), 0, "Train", run=(0, 420, 0), sweep=(11.0, WY, -.2))
 
 # ---- light that nobody switches: the city through the window
 # The room gets this light at full strength. Standing at the glass it would burn his jacket white, so he gets his own softer copy.
-put(None, (7.60, 2.3, 1.9), kind="Light", light=dict(type="Rect", power=1150, radius=9, rgb=(.46, .63, .70), size=(3.1, 1.4), yaw=180, pitch=-13, only="room"))
-put(None, (8.60, 2.3, 2.1), kind="Light", light=dict(type="Rect", power=420, radius=9, rgb=(.46, .63, .70), size=(3.1, 1.4), yaw=180, pitch=-13, only="him"))
-put(None, (12.5, 5.6, -.6), kind="Light", light=dict(type="Spot", power=900, radius=16, rgb=(1.0, .42, .18), yaw=207, pitch=12, cone=(10, 24), source=.25, only="room"))
-put(None, (7.1, 2.3, 1.4), kind="Empty", role="Rain"); put(None, (2.0, 2.3, 1.5), kind="Empty", role="Room"); put(None, (1.55, 3.55, 0), kind="Empty", role="Start")
+put(None, (7.60, WY, 1.9), kind="Light", light=dict(type="Rect", power=1150, radius=9, rgb=(.46, .63, .70), size=(3.1, 1.4), yaw=180, pitch=-13, only="room"))
+put(None, (8.60, WY, 2.1), kind="Light", light=dict(type="Rect", power=420, radius=9, rgb=(.46, .63, .70), size=(3.1, 1.4), yaw=180, pitch=-13, only="him"))
+put(None, (12.5, WY + 3.3, -.6), kind="Light", light=dict(type="Spot", power=900, radius=16, rgb=(1.0, .42, .18), yaw=207, pitch=12, cone=(10, 24), source=.25, only="room"))
+put(None, (7.1, WY, 1.4), kind="Empty", role="Rain"); put(None, (2.0, WY, 1.5), kind="Empty", role="Room"); put(None, (1.55, 3.55, 0), kind="Empty", role="Start")

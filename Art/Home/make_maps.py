@@ -93,28 +93,6 @@ for L in range(lanes):
     hgt = np.maximum(hgt, t * wd); mask = np.maximum(mask, t); sel = np.abs(gx - x0) <= n / lanes / 2; phase[sel] = (L * 0.618) % 1
 save("T_RainRuns", normal(hgt, .8)[..., :2], mask, phase)
 
-# ---- city: 16 x 32 windows; each a small room. RGB light, A glass
-W, H, cw, ch = 1024, 1024, 64, 32
-img = Image.new("RGB", (W, H), (0, 0, 0)); d = ImageDraw.Draw(img); glass = Image.new("L", (W, H), 0); dg = ImageDraw.Draw(glass)
-warm, cold = [(255, 176, 96), (255, 150, 70), (255, 198, 130), (240, 130, 60)], [(150, 205, 230), (120, 190, 210), (190, 220, 230), (110, 170, 150)]
-for r in range(H // ch):
-    for c in range(W // cw):
-        x, y = c * cw + 7, r * ch + 6; x2, y2 = x + cw - 15, y + ch - 13
-        dg.rounded_rectangle([x, y, x2, y2], 4, fill=255)
-        if rnd.random() > .36: 
-            if rnd.random() < .3: d.rounded_rectangle([x, y, x2, y2], 4, fill=(5, 8, 10))
-            continue
-        col = rnd.choice(warm if rnd.random() < .66 else cold); k = rnd.uniform(.12, 1) ** 1.6
-        f = lambda m: tuple(int(v * k * m) for v in col)
-        d.rounded_rectangle([x, y, x2, y2], 4, fill=f(.55))
-        d.rectangle([x + 3, y + 1, x2 - 3, y + 4], fill=f(1))                                  # lit ceiling
-        lx_ = rnd.randint(x + 6, x2 - 6); d.ellipse([lx_ - 4, y + 4, lx_ + 4, y + 9], fill=f(1.0))
-        for _ in range(rnd.randint(1, 4)): a = rnd.randint(x + 2, x2 - 8); d.rectangle([a, y2 - rnd.randint(3, 10), a + rnd.randint(3, 12), y2 - 1], fill=f(.16))
-        if rnd.random() < .45: w = rnd.randint(8, 30); d.rectangle([x, y, x + w, y2], fill=f(.3))
-        if rnd.random() < .25: d.rectangle([x, y, x2, y + rnd.randint(5, 12)], fill=f(.22))
-rgb = np.asarray(img.filter(ImageFilter.GaussianBlur(.7)), np.float32) / 255
-save("T_City_E", rgb, np.asarray(glass, np.float32) / 255)
-
 # ---- print: book spines (top half), posters and labels. One 1K sheet.
 import os
 FONT = os.environ.get("UE_ROOT", os.path.expanduser("~/Applications/UE_5.9.0")) + "/Engine/Content/Slate/Fonts/"
@@ -129,7 +107,7 @@ for i in range(20):                                     # 20 spines, each 102 x 
     if style == 1: s.rectangle([0, 0, 190, 102], fill=INK[(i + 4) % 10])
     if style == 4: s.ellipse([60, 30, 102, 72], outline=ink, width=4)
     s.text((230, 51), WORDS[i], font=font(46 if len(WORDS[i]) < 12 else 38, i % 2 == 0), fill=ink, anchor="lm")
-    s.text((930, 51), rnd.choice(["K. ORLEN", "T. VASK", "I. MERE", "HALDEN PRESS", "J. ROOK"]), font=font(22), fill=ink, anchor="rm")
+    s.text((930, 51), rnd.choice(["K. VARN", "T. VASK", "I. MERE", "HALDEN PRESS", "J. ROOK"]), font=font(22), fill=ink, anchor="rm")
     sheet.paste(sp_.rotate(-90, expand=True), (x, 0))
 def poster(x, y, w, h):                                 # framed transit map: the city as one machine
     p = Image.new("RGB", (w, h), (206, 198, 176)); s = ImageDraw.Draw(p)
@@ -146,7 +124,7 @@ sheet.paste(poster(0, 0, 700, 1000), (10, 1034))
 def label(x, y, w, h, bg, fg, big, small, stripe):
     d.rectangle([x, y, x + w, y + h], fill=bg); d.rectangle([x, y + h * .62, x + w, y + h * .70], fill=stripe)
     d.text((x + w / 2, y + h * .34), big, font=font(int(h * .26), True), fill=fg, anchor="mm"); d.text((x + w / 2, y + h * .84), small, font=font(int(h * .09)), fill=fg, anchor="mm")
-label(730, 1040, 620, 300, (222, 212, 188), (40, 38, 36), "ORLEN", "DARK MALT  -  BOTTLED IN HALDEN  -  50 CL", (150, 52, 30))
+label(730, 1040, 620, 300, (222, 212, 188), (40, 38, 36), "BLACK TIDE", "DARK MALT  -  BOTTLED IN HALDEN  -  50 CL", (150, 52, 30))
 label(730, 1360, 620, 300, (46, 78, 70), (226, 216, 190), "MERE", "SEA SALT", (198, 156, 80))
 label(730, 1680, 620, 300, (196, 148, 66), (44, 36, 28), "VASK", "COFFEE  -  COARSE  -  500 G", (60, 46, 36))
 label(1380, 1040, 300, 300, (206, 200, 184), (52, 50, 46), "31", "FLOOR", (206, 200, 184))

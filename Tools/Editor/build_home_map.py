@@ -5,6 +5,7 @@ MAP, KIT = "/Game/Maps/Lvl_Home", "/Game/Home"
 PAGE_TOP = (0, -1, 0)                                 # which way the top of the open book's page lies, on its own mesh
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 room, shards = json.load(open(ROOT + "Saved/HomeFbx/room.json")), json.load(open(ROOT + "Saved/HomeFbx/shards.json"))
+WY = next(o["at"][1] for o in room if o["mesh"] == "SM_WindowFrame"); W = 2 * WY      # middle of the window, and the width of the flat: see build_home.py
 levels, actors, lib = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem), unreal.get_editor_subsystem(unreal.EditorActorSubsystem), unreal.EditorAssetLibrary
 assets, mel = unreal.AssetToolsHelpers.get_asset_tools(), unreal.MaterialEditingLibrary
 GT = lambda n: unreal.load_class(None, "/Script/GameTest." + n)
@@ -52,8 +53,17 @@ for i, o in enumerate(room):
         a = spawn(unreal.StaticMeshActor, o["at"], o["rot"], name.replace("SM_", ""), "Home"); c = a.static_mesh_component
         c.set_static_mesh(m); c.set_cast_shadow(o.get("shadow", True))
         if o.get("tag"): a.set_editor_property("tags", [o["tag"]])
-        if o["mesh"] in ("SM_City", "SM_SignHalden", "SM_SignQuay", "SM_WindowGlass"): c.set_collision_enabled(unreal.CollisionEnabled.QUERY_AND_PHYSICS if "Glass" in o["mesh"] else unreal.CollisionEnabled.NO_COLLISION); c.set_editor_property("affect_distance_field_lighting", False)
+        if o["mesh"] in ("SM_SignHalden", "SM_SignQuay", "SM_WindowGlass"): c.set_collision_enabled(unreal.CollisionEnabled.QUERY_AND_PHYSICS if "Glass" in o["mesh"] else unreal.CollisionEnabled.NO_COLLISION); c.set_editor_property("affect_distance_field_lighting", False)
         if o["mesh"] in ("SM_Scarf", "SM_Throw", "SM_Curtain", "SM_Towel", "SM_Rug", "SM_CurtainRail", "SM_Socket", "SM_Switch"): c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION if o["mesh"] != "SM_Rug" else unreal.CollisionEnabled.QUERY_AND_PHYSICS)
+    elif kind == "City":                                                              # one piece, many places: [x, y, z, turn, scale]. The engine draws equal ones together
+        what = mesh(o["what"]); colours = {k: lib.load_asset(f"{KIT}/Materials/MI_{v}") for k, v in o.get("swap", {}).items()}
+        for x, y, z, yaw, size in o["many"]:
+            a = spawn(unreal.StaticMeshActor, (x, y, z), (0, 0, yaw), o["what"].replace("SM_", ""), "Outside"); c = a.static_mesh_component; c.set_static_mesh(what); a.set_actor_scale3d(V(size, size, size)); c.set_cast_shadow(False); c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+            for k, v in dict(affect_distance_field_lighting=False, affect_dynamic_indirect_lighting=False).items(): c.set_editor_property(k, v)
+            if o["what"] == "SM_CitySky": c.set_editor_property("translucency_sort_priority", -100)      # behind the rain and the glass
+            for slot, m in colours.items():
+                if slot in [str(n) for n in c.get_material_slot_names()]: c.set_material_by_name(slot, m)
+        continue
     elif kind == "Prop":
         a = spawn(GT("GTProp"), o["at"], o["rot"], o["label"].title(), "Loose"); a.mesh.set_static_mesh(m)
         a.set_editor_properties(dict(label=o["label"], surface=getattr(unreal.GTSurface, o["surface"].upper()), mass=o["mass"], break_speed=float(o.get("brk", 0)), variant=float(o.get("variant", 0)), fragile_device=o.get("fragile", "None")))
@@ -104,8 +114,8 @@ for a, how in attach:
     else: a.attach_to_actor(made[n], "", K, K, K, False)
 
 # ---- air, exposure, colour
-fog = spawn(unreal.ExponentialHeightFog, (8, 2.3, -20), label="Night air", folder="Outside").component
-for k, v in dict(fog_density=.055, fog_height_falloff=.012, start_distance=700.0, fog_max_opacity=.97, fog_inscattering_luminance=unreal.LinearColor(.85, 1.15, 1.22, 1)).items(): fog.set_editor_property(k, v)
+fog = spawn(unreal.ExponentialHeightFog, (8, WY, -20), label="Night air", folder="Outside").component
+for k, v in dict(fog_density=.055, fog_height_falloff=.012, start_distance=700.0, fog_max_opacity=.97, fog_inscattering_luminance=unreal.LinearColor(.36, .48, .53, 1)).items(): fog.set_editor_property(k, v)
 pp = spawn(unreal.PostProcessVolume, (0, 0, 0), label="Look", folder="Look"); pp.set_editor_property("unbound", True); s = pp.get_editor_property("settings")
 W4 = lambda r, g, b, a=1: unreal.Vector4(r, g, b, a)
 LOOK = dict(auto_exposure_method=unreal.AutoExposureMethod.AEM_MANUAL, auto_exposure_apply_physical_camera_exposure=False, auto_exposure_bias=EXPOSURE if "EXPOSURE" in globals() else -2.6,
@@ -117,22 +127,20 @@ for k, v in LOOK.items():
     except Exception as e: print("look:", k, e)
 pp.set_editor_property("settings", s)
 
-sky = spawn(unreal.StaticMeshActor, (170, 0, 22), (0, 0, 0), "Sky", "Outside"); sky.set_actor_rotation(unreal.Rotator(roll=90, pitch=0, yaw=90), False); sky.set_actor_scale3d(V(420, 150, 1)); c = sky.static_mesh_component
-c.set_static_mesh(lib.load_asset("/Engine/BasicShapes/Plane")); c.set_material(0, lib.load_asset("/Game/Home/Materials/M_HomeSky")); c.set_cast_shadow(False); c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION); c.set_editor_property("affect_distance_field_lighting", False); c.set_editor_property("affect_dynamic_indirect_lighting", False)
-for sound, where, volume, everywhere in (("RainGlass", (7.1, 2.3, 1.5), .55, False), ("RainFar", (7.4, 2.3, 1.5), .16, True), ("City", (7.4, 2.3, 1.5), .22, True), ("Vent", (1.1, 4.5, 2.4), .10, False)):
+for sound, where, volume, everywhere in (("RainGlass", (7.1, WY, 1.5), .55, False), ("RainFar", (7.4, WY, 1.5), .16, True), ("City", (7.4, WY, 1.5), .22, True), ("Vent", (1.1, W - .1, 2.4), .10, False)):
     a = spawn(GT("GTAmbience"), where, (0, 0, 0), "Sound " + sound, "Outside"); a.set_editor_properties(dict(sound=sound, volume=volume, everywhere=everywhere))
-spawn(unreal.CameraActor, (3.5, 2.3, 1.6), label="Photo camera")       # used by the screenshot script only
-nav = actors.spawn_actor_from_class(unreal.NavMeshBoundsVolume, at((2.6, 2.6, 1.0))); nav.set_actor_scale3d(V(5.2, 3.2, 1.6)); nav.set_actor_label("Nav")
+spawn(unreal.CameraActor, (3.5, WY, 1.6), label="Photo camera")       # used by the screenshot script only
+nav = actors.spawn_actor_from_class(unreal.NavMeshBoundsVolume, at((2.6, WY, 1.0))); nav.set_actor_scale3d(V(5.2, W / 2 + .9, 1.6)); nav.set_actor_label("Nav")
 
 # ---- the opening: who is in the flat, and what they ask him for
 director = spawn(GT("GTScene"), (2.55, 2.35, 1.2), label="Opening", folder="Scene")
-for who, where, yaw in (("MARA", (3.22, .98, .94), 90), ("LILY", (2.47, 2.98, .94), 90)):
+for who, where, yaw in (("MARA", (3.22, .98, .94), 90), ("LILY", (2.47, 3.04, .94), 90)):
     a = spawn(GT("GTPerson"), where, (0, 0, 0), who.title(), "Scene"); a.set_editor_property("who", getattr(unreal.GTWho, who)); a.set_actor_rotation(unreal.Rotator(roll=0, pitch=0, yaw=yaw), False)
 for a in actors.get_all_level_actors():
     if isinstance(a, unreal.GTProp) and a.mesh.static_mesh and a.mesh.static_mesh.get_name() == "SM_BookOpen": a.set_editor_properties(dict(readable=True, page_top=V(*PAGE_TOP)))
     if a.get_actor_label() == "Screen": a.mesh.set_material([str(n) for n in a.mesh.get_material_slot_names()].index("Screen"), lib.load_asset("/Game/Screens/MI_BroadcastFlat"))
 if lib.does_asset_exist(KIT + "/Meshes/SM_Pencil"):
-    a = spawn(GT("GTProp"), (2.78, 2.30, .006), (0, 0, 37), "Pencil", "Loose"); a.mesh.set_static_mesh(mesh("SM_Pencil"))
+    a = spawn(GT("GTProp"), (3.08, 2.46, .006), (0, 0, 37), "Pencil", "Loose"); a.mesh.set_static_mesh(mesh("SM_Pencil"))
     a.set_editor_properties(dict(label="PENCIL", surface=unreal.GTSurface.WOOD, mass=.02))
 
 # Channel 0: every lamp. Channel 1: the player alone. Channel 2: the flat alone, see "only" in room.py.

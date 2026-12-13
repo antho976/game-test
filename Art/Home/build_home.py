@@ -2,7 +2,7 @@
 
   blender -b --factory-startup -P Art/Home/build_home.py -- <output folder> [asset names to rebuild]
 
-Room: x runs from the front door (0) to the window (7.0), y from the kitchen wall (0) to the sofa wall (4.6), z up.
+Room: x runs from the front door (0) to the window (7.0), y from the kitchen wall (0) to the sofa wall (5.3), z up.
 Every asset is modelled at real size. `put` lines at the end are the room.
 """
 import bpy, json, math, os, random, sys
@@ -16,7 +16,8 @@ kit.OUT = OUT = args[0]; ONLY = set(args[1:]); os.makedirs(OUT, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 SHARDS_FILE = os.path.join(OUT, "shards.json"); SHARDS = json.load(open(SHARDS_FILE)) if os.path.exists(SHARDS_FILE) else {}
 rnd = random.Random(5)
-L, W, H = 7.0, 4.6, 2.70
+L, W, H = 7.0, 5.3, 2.70
+WY = W / 2                                                     # the window is in the middle of its wall, and the tower outside is built round it
 PI = math.pi
 
 
@@ -37,7 +38,7 @@ def notched(w, h, x1, x2, top, r, pad=0):
 @asset
 def Shell():
     a = Asset("SM_Shell")
-    a.sheet(rect(-.25, 0, W + .25, H), [rr(3.2, 1.45, .28, 12, 2.3, 1.475)], .35, "Concrete", at=(L, 0, 0), rot=(90, 0, 90), bev=.006, offset=False)
+    a.sheet(rect(-.25, 0, W + .25, H), [rr(3.2, 1.45, .28, 12, WY, 1.475)], .35, "Concrete", at=(L, 0, 0), rot=(90, 0, 90), bev=.006, offset=False)
     a.span((-.25, -.25, H), (L + .35, W + .25, H + .25), "Concrete", bev=0, offset=False, grain="y")
     for x in (1.0, 2.6, 4.2, 5.8): a.box((.16, W + .02, .15), (x, W / 2, H - .07), "Concrete", bev=.007, grain="y")
     a.sheet(rect(-.2, 0, L, H), [], .2, "Plaster", at=(0, 0, 0), rot=(90, 0, 0), bev=0, offset=False)
@@ -63,35 +64,69 @@ def Skirting():
     a.done("mesh", ao=0)
 
 
+def ring(x, top, r, foot=0.0, n=8):
+    """The path of a door opening from one foot to the other: half-width x, height top, corner radius r."""
+    return [(-x, foot)] + arc(-x + r, top - r, r, 180, 90, n) + arc(x - r, top - r, r, 90, 0, n) + [(x, foot)]
+def band(inner, outer): return inner + outer[::-1]
+
+
+# Door geometry, in the frame's own space: x across the opening, y into the wall (0 is the room face, .20 the landing face).
+# The leaf closes into a rebate: its back meets a 25 mm deep stop all the way round, with a rubber seal squeezed between them.
+JAMB, JTOP, STOP = .437, 2.087, .025
+LEAF_Y0, LEAF_Y1, STOP_Y = -.004, .040, .0435                # leaf faces and where the stop begins
+HINGE = (-.439, -.012)                                       # the pin, proud of the wall so that the leaf clears the frame
+
+
 @asset
 def DoorFrame():
     a = Asset("SM_DoorFrame")                      # sits in a .90 x 2.10 opening, centred, thickness along y
-    out = [(-.50, 0), (-.45, 0)] + arc(-.45 + .09, 2.1 - .09, .09, 180, 90) + arc(.45 - .09, 2.1 - .09, .09, 90, 0) + [(.45, 0), (.50, 0)] + arc(.50 - .12, 2.15 - .12, .12, 0, 90) + arc(-.50 + .12, 2.15 - .12, .12, 90, 180)
-    for y in (.0, .214): a.sheet(out, [], .014, "SteelPaint", at=(0, y, 0), rot=(90, 0, 0), bev=.002)
-    ins = [(-.45, 0), (-.437, 0)] + arc(-.437 + .08, 2.087 - .08, .08, 180, 90) + arc(.437 - .08, 2.087 - .08, .08, 90, 0) + [(.437, 0), (.45, 0)] + arc(.45 - .09, 2.1 - .09, .09, 0, 90) + arc(-.45 + .09, 2.1 - .09, .09, 90, 180)
-    a.sheet(ins, [], .20, "SteelPaint", at=(0, .20, 0), rot=(90, 0, 0), bev=.0015)
-    a.span((-.45, 0, 0), (.45, .20, .012), "Steel", bev=.004)
+    R = (90, 0, 0)                                 # a sheet laid with R at y grows toward the room
+    jamb, stop = ring(JAMB, JTOP, .08), ring(JAMB - STOP, JTOP - STOP, .055)
+    # Cover plates on both faces run from the clear opening to well past the edge of the wall, so the joint is never in sight.
+    for y in (.0, .214): a.sheet(band(jamb, ring(.505, 2.155, .13)), [], .014, "SteelPaint", at=(0, y, 0), rot=R, bev=.002)
+    # The box of the frame is let 14 mm into the concrete: no seam for light to follow.
+    a.sheet(band(jamb, ring(.464, 2.114, .10, -.01)), [], .204, "SteelPaint", at=(0, .202, 0), rot=R, bev=0)
+    a.sheet(band(stop, ring(JAMB + .006, JTOP + .006, .084)), [], .20 - STOP_Y, "SteelPaint", at=(0, .20, 0), rot=R, bev=.003)
+    # The seal: a hollow bead standing on the stop, a little squashed by the leaf.
+    q = ring(JAMB - STOP + .011, JTOP - STOP + .011, .064, .016)
+    a.tube([(x, STOP_Y + .0005, z) for x, z in q], .0046, "Rubber", seg=8)
+    a.span((-.455, -.012, -.01), (.455, .214, .012), "Steel", bev=.004)
+    # Threshold: a raised bar behind the foot of the leaf, with its own seal.
+    a.sheet([(STOP_Y, .008), (.074, .008), (.074, .026), (.064, .034), (STOP_Y + .004, .034), (STOP_Y, .030)], [], 2 * JAMB, "Steel", at=(-JAMB, 0, 0), rot=(90, 0, 90), bev=.0015)
+    a.tube([(-JAMB + .01, STOP_Y + .0005, .0245), (JAMB - .01, STOP_Y + .0005, .0245)], .0042, "Rubber", seg=8)
+    # Keep plate for the latch, and the screws that hold the frame.
+    a.box((.0025, .030, .16), (JAMB, .019, 1.05), "Steel", bev=.0008); a.box((.003, .014, .030), (JAMB - .0002, .019, 1.05), "Dark", bev=.0005); a.box((.003, .014, .034), (JAMB - .0002, .019, 1.20), "Dark", bev=.0005)
+    for s in (-1, 1):
+        for z in (.18, .78, 1.42, 1.96): a.bolt((s * (JAMB - STOP), .12, z), (0, -90 * s, 0), .0052)
+    for z in (.25, 1.05, 1.85): a.box((.030, .004, .090), (-.452, -.0150, z), "Steel", bev=.001)
     a.done("mesh")
 
 
 @asset
 def DoorLeaf():
-    """Hinge at the origin, leaf along +x, the inside face at -y."""
-    a = Asset("SM_DoorLeaf"); w, h = .862, 2.066
-    o = [(0, 0), (w, 0)] + arc(w - .075, h - .075, .075, 0, 90) + arc(.075, h - .075, .075, 90, 180)
-    a.sheet(o, [], .044, "DoorPaint", at=(.004, .022, .012), rot=(90, 0, 0), bev=.0025, grain="y")
+    """The pin of the hinge at the origin, leaf along +x, the inside face at -y."""
+    a = Asset("SM_DoorLeaf"); ox, oy = HINGE; x0 = -JAMB + .004 - ox; w, h, z0 = 2 * (JAMB - .004), JTOP - .004 - .0165, .0165
+    cx, cy = x0 + w / 2, (LEAF_Y0 + LEAF_Y1) / 2 - oy; lock = x0 + w - .066
+    o = [(0, 0), (w, 0)] + arc(w - .076, h - .076, .076, 0, 90) + arc(.076, h - .076, .076, 90, 180)
+    a.sheet(o, [], LEAF_Y1 - LEAF_Y0, "DoorPaint", at=(x0, LEAF_Y1 - oy, z0), rot=(90, 0, 0), bev=.0025, grain="y")
+    a.box((w - .03, .020, .010), (cx, cy + .006, z0 - .0005), "Rubber", bev=.002)              # sweep
     for s in (-1, 1):
+        f = cy + s * .022                                                                       # this face of the leaf
         for cz, hh in ((1.42, 1.02), (.46, .62)):   # pressed panels: a raised bead, as on ship and train doors
-            ring = rr(.62, hh, .10, 10, .435, cz); n = len(ring)
-            a.tube([(x, s * .0215, z) for x, z in ring], .0062, "DoorPaint", seg=10, closed=True)
-        a.sheet(rr(.052, .20, .026, 8), [], .006, "Steel", at=(.80, s * .022 + (.006 if s > 0 else 0), 1.02), rot=(90, 0, 0), bev=.0015)
-        a.lathe([(0, 0), (.013, 0), (.013, .030), (.010, .034), (0, .034)], "Steel", at=(.80, s * .027, 1.05), rot=(-90 * s, 0, 0), seg=20)
-        a.tube([(.80, s * .027, 1.05), (.80, s * .066, 1.05), (.69, s * .070, 1.048)], .0085, "Steel", seg=14, bend=.022)
-        a.lathe([(0, 0), (.016, 0), (.016, .010), (.013, .013), (0, .013)], "Steel", at=(.80, s * .022, 1.20), rot=(-90 * s, 0, 0), seg=24)
-        a.lathe([(0, 0), (.013, 0), (.013, .004), (.008, .006), (.0065, .003), (0, .003)], "Steel", at=(.435, s * .022, 1.56), rot=(-90 * s, 0, 0), seg=24)
-    a.sheet(rr(.10, .10, .02), [], .003, "Print31", at=(.435, .025, 1.72), rot=(90, 0, 180), bev=.0005, offset=False)
-    for z in (.25, 1.05, 1.85): a.lathe([(0, 0), (.010, 0), (.010, .10), (0, .10)], "Steel", at=(-.002, -.028, z), seg=16)
-    a.hull((.862, .046, 2.06), (.435, 0, 1.04)); a.done("boxes")
+            a.tube([(x, f - s * .0005, z) for x, z in rr(.62, hh, .10, 10, cx, cz)], .0062, "DoorPaint", seg=10, closed=True)
+        a.sheet(rr(.052, .20, .026, 8), [], .006, "Steel", at=(lock, f + (.006 if s > 0 else 0), 1.02), rot=(90, 0, 0), bev=.0015)
+        a.lathe([(0, 0), (.013, 0), (.013, .030), (.010, .034), (0, .034)], "Steel", at=(lock, f + s * .005, 1.05), rot=(-90 * s, 0, 0), seg=20)
+        a.tube([(lock, f + s * .005, 1.05), (lock, f + s * .044, 1.05), (lock - .11, f + s * .048, 1.048)], .0085, "Steel", seg=14, bend=.022)
+        a.lathe([(0, 0), (.016, 0), (.016, .010), (.013, .013), (0, .013)], "Steel", at=(lock, f, 1.20), rot=(-90 * s, 0, 0), seg=24)
+        a.lathe([(0, 0), (.013, 0), (.013, .004), (.008, .006), (.0065, .003), (0, .003)], "Steel", at=(cx, f, 1.56), rot=(-90 * s, 0, 0), seg=24)
+    a.sheet(rr(.10, .10, .02), [], .003, "Print31", at=(cx, cy + .025, 1.72), rot=(90, 0, 180), bev=.0005, offset=False)
+    # The edge of the lock, seen when the door stands open.
+    a.box((.002, .026, .22), (x0 + w + .0002, cy, 1.10), "Steel", bev=.0006); a.box((.004, .012, .026), (x0 + w + .0008, cy, 1.05), "Steel", bev=.001)
+    # Hinges: a knuckle of three on a pin, with a leaf let into the door.
+    for z in (.25, 1.05, 1.85):
+        for k in (-1, 0, 1): a.lathe([(0, -.0165), (.0072, -.0165), (.0080, -.0157), (.0080, .0157), (.0072, .0165), (0, .0165)], "Steel", at=(0, 0, z + k * .0335), seg=18)
+        a.lathe([(0, 0), (.005, 0), (.005, .003), (.003, .005), (0, .005)], "Steel", at=(0, 0, z + .050), seg=14); a.box((.034, .003, .090), (.021, cy - .0225, z), "Steel", bev=.0008)
+    a.hull((w, .046, h - .01), (cx, cy, z0 + h / 2)); a.done("boxes")
 
 
 @asset
@@ -444,12 +479,12 @@ def Curtain():
 
 @asset
 def Rug():
-    a = Asset("SM_Rug"); w, d = 2.35, 1.62; n = 60
+    a = Asset("SM_Rug"); w, d = 2.70, 1.86; n = 60
     o = grid("rug", w, d, .03, lambda u, v: (u - w / 2, v - d / 2, .006 + .0022 * math.sin(u * 5.1 + v * 2) * math.sin(v * 7.3) + (.010 * max(0, 1 - math.hypot(w - u, v) / .22) ** 2)))
     thicken(o, .011); a.mesh(o, "Rug")
     for s in (-1, 1):
-        for i in range(86):
-            y = -d / 2 + d * (i + .5) / 86; q = rnd.gauss(0, .006); l = rnd.uniform(.045, .065)
+        for i in range(99):
+            y = -d / 2 + d * (i + .5) / 99; q = rnd.gauss(0, .006); l = rnd.uniform(.045, .065)
             a.tube([(s * w / 2, y, .006), (s * (w / 2 + l * .5), y + q * .4, .004), (s * (w / 2 + l), y + q, .0025)], lambda t: .0024 + .0012 * t, "RugFringe", seg=5)
     a.done("mesh", ao=0, sharp=80)
 
@@ -518,20 +553,66 @@ def Books():
             for l, (u, v) in zip(f.loops, ((k + 1, 0), (k, 0), (k, 1), (k + 1, 1))): l[luv].uv = (1 - run[u] / run[-1], v)
         a.add(b, "BookSpine", uv="kept", wear=())
         a.box((t - 2 * c, d - .008, h - .007), (0, -.001, h / 2), "PageEdge", bev=.0012, grain="z"); a.done("hull", ao=.02)
-    a = Asset("SM_BookOpen"); w, h = .145, .205
-    for s in (-1, 1):
-        sec = lambda g: [(s * (w * u), .0035 + (.0125 - g) * (1 - (2 * u - 1) ** 4) ** .5 * (1 - .35 * u) + .0005 + (.004 if u == 0 else 0) * 0) for u in [i / 14 for i in range(15)]]
-        top = sec(0); b = kit.bmesh.new(); luv = b.loops.layers.uv.new("UV"); R = [[b.verts.new((x, y, z)) for x, z in top] for y in (-h / 2, h / 2)]; B = [[b.verts.new((x, y, .003)) for x, z in top] for y in (-h / 2, h / 2)]
-        for k in range(14):
-            f = b.faces.new((R[0][k], R[0][k + 1], R[1][k + 1], R[1][k]) if s > 0 else (R[0][k + 1], R[0][k], R[1][k], R[1][k + 1]))
-            for l in f.loops: l[luv].uv = (abs(l.vert.co.x) / w if s > 0 else 1 - abs(l.vert.co.x) / w, .5 + l.vert.co.y / h)
-        a.add(b, "PrintPage", uv="kept"); b = kit.bmesh.new()
-        for y in (-h / 2, h / 2):
-            q = [b.verts.new((x, y, z)) for x, z in top]; e = [b.verts.new((x, y, .003)) for x, z in top]
-            for k in range(14): b.faces.new((q[k], q[k + 1], e[k + 1], e[k]))
-        q = [b.verts.new((top[-1][0], y, z)) for y, z in ((-h / 2, .003), (h / 2, .003), (h / 2, top[-1][1]), (-h / 2, top[-1][1]))]; b.faces.new(q); kit.bmesh.ops.recalc_face_normals(b, faces=b.faces); a.add(b, "PageEdge")
-        a.box((w + .004, h + .006, .0026), (s * (w / 2 + .002), 0, .0013), "BookCover", bev=.0007)
-    a.done("hull", ao=.02)
+
+@asset
+def BookOpen():
+    """The Lamplighter of Quay Nine, open at chapter four: few pages read, many to come. Head of the page toward +y.
+    UV0 of BookPage is the whole printed spread (make_book.py): left page 0 to .5, right page .5 to 1."""
+    a = Asset("SM_BookOpen"); w, h, bd = .145, .205, .0026; n, m = 26, 14; bm_ = kit.bmesh; r = random.Random(4)
+    ease = lambda t: t * t * (3 - 2 * t)
+    def section(T):
+        """A page from the gutter to its outer edge: out of the sewing, over a soft shoulder, then down along the block."""
+        P = [(0.0, 0.0)]; k = 400; x = z = 0.0
+        ang = lambda s: math.radians((52 + 1400 * T) * math.exp(-s / .0095) - T * (700 * math.exp(-((s - .046) / .030) ** 2) + 190 * ease(min(1, s / .05))))
+        for i in range(k): s = w * (i + .5) / k; x += math.cos(ang(s)) * w / k; z += math.sin(ang(s)) * w / k; P.append((x, z))
+        top = max(q[1] for q in P); return [(x, bd + T + z - top) for x, z in P]
+    cut = [(i / n) ** 1.45 for i in range(n + 1)]                                        # closer together where the page bends
+    def at(P, t): q = t * (len(P) - 1); i = min(len(P) - 2, int(q)); f = q - i; return P[i][0] * (1 - f) + P[i + 1][0] * f, P[i][1] * (1 - f) + P[i + 1][1] * f
+    for s, T in ((-1, .0078), (1, .0150)):
+        P = section(T); low = lambda x: bd + .0002
+        flip = lambda q: q if s > 0 else q[::-1]
+        # The block: what lies under the top leaf, its edges a little fanned and uneven.
+        b = bm_.new(); V = {}
+        for i, t in enumerate(cut):
+            x, z = at(P, t); z = max(z - .0005, bd + .0006)
+            for e, y in ((0, -h / 2), (1, h / 2)): V[i, 1, e] = b.verts.new((s * x, y * .9975, z)); V[i, 0, e] = b.verts.new((s * (x + (.0030 * (1 - (z - bd) / T) if i == n else 0)), y, bd))
+        for i in range(n):
+            b.faces.new(flip([V[i, 1, 0], V[i + 1, 1, 0], V[i + 1, 1, 1], V[i, 1, 1]])); b.faces.new(flip([V[i, 0, 0], V[i + 1, 0, 0], V[i + 1, 1, 0], V[i, 1, 0]])); b.faces.new(flip([V[i, 1, 1], V[i + 1, 1, 1], V[i + 1, 0, 1], V[i, 0, 1]]))
+        b.faces.new(flip([V[n, 0, 0], V[n, 0, 1], V[n, 1, 1], V[n, 1, 0]])); bm_.ops.recalc_face_normals(b, faces=b.faces)
+        if sum(f.normal.z * f.calc_area() for f in b.faces) < 0: bm_.ops.reverse_faces(b, faces=b.faces)
+        a.add(b, "PageEdge", grain="y", offset=False)
+        # Leaves that have come a little loose, then the printed one on top. Each has two sides and a thickness.
+        leaves = [(.00015, .0016, .4, False), (.0004, .0007, -.3, False), (.0006, .0030 if s > 0 else .0012, .0, True)] if s > 0 else [(.0002, .0011, .5, False), (.0005, .0016, .0, True)]
+        for up, curl, skew, top in leaves:
+            b = bm_.new(); luv = b.loops.layers.uv.new("UV"); G = {}
+            for i, t in enumerate(cut):
+                x, z = at(P, t)
+                for j in range(m + 1):
+                    v = j / m; y = (v - .5) * h; c = ease(max(0, (t - .55) / .45)) * ease(max(0, 1 - v / .75)) if s > 0 else ease(max(0, (t - .6) / .4)) * (.35 + .65 * v)
+                    lift = up * ease(min(1, t / .12)) + curl * c + .00025 * math.sin(v * 7 + t * 5) * t; q = (s * (x - .35 * curl * c + skew * .0006 * t), y + skew * .0011 * t, z + lift)
+                    for side, d in ((0, .00005), (1, -.00005)): G[side, i, j] = b.verts.new((q[0], q[1], q[2] + d))
+            for i in range(n):
+                for j in range(m):
+                    q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+                    for side in (0, 1):
+                        k = flip(q) if side == 0 else flip(q)[::-1]; f = b.faces.new([G[side, a_, c_] for a_, c_ in k])
+                        for l, (a_, c_) in zip(f.loops, k): l[luv].uv = (.5 + s * .5 * cut[a_], c_ / m) if top and side == 0 else (.5 + s * (.44 + .04 * cut[a_]), .1 + .04 * c_ / m)       # the plain parts use a clean corner of the margin
+            rim = [(i, 0) for i in range(n)] + [(n, j) for j in range(m)] + [(i, m) for i in range(n, 0, -1)]
+            for p_, q_ in zip(rim, rim[1:] + [(0, m)]): 
+                f = b.faces.new(flip([G[1, *p_], G[1, *q_], G[0, *q_], G[0, *p_]]))
+                for l in f.loops: l[luv].uv = (.5 + s * .46, .1)
+            a.add(b, "BookPage", uv="kept", offset=False)
+        a.box((w + .0035, h + .006, bd), (s * (w / 2 + .0055), 0, bd / 2), "BookCover", bev=.0007)
+    a.box((.012, h + .006, .0016), (0, 0, .0008), "BookCover", bev=.0005)
+    # A ribbon lying in the gutter and out over the foot of the page.
+    b = bm_.new(); luv = b.loops.layers.uv.new("UV"); R = []; path = [(.0018, .100, .0118), (.0022, .02, .0122), (.0030, -.07, .0122), (.0038, -.1010, .0108), (.0052, -.1065, .0050), (.0075, -.112, .0006), (.0115, -.132, .0005), (.0120, -.150, .0006)]
+    for k, (x, y, z) in enumerate(path): R.append([b.verts.new((x - .0030, y, z)), b.verts.new((x + .0030, y - (.002 if k == len(path) - 1 else 0), z + .0002))])
+    for k in range(len(R) - 1):
+        for q in ([R[k][0], R[k + 1][0], R[k + 1][1], R[k][1]],):
+            f = b.faces.new(q)
+            for l in f.loops: l[luv].uv = (l.vert.co.x * 3, l.vert.co.y)
+    a.add(b, "LinenRust", uv="kept")
+    a.hull((2 * w + .012, h + .006, .016), (0, 0, .008)); a.done("boxes", ao=.02)
 
 
 @asset
@@ -554,6 +635,23 @@ def Scarf():
     o = grid("scarf", .30, 1.65, .0125, lambda u, v: (.09 + (u - .15) * (.16 + .84 * min(1, abs(v - .74) / .34)) + .010 * math.sin(u * 60), -.040 + (u - .15) * .10 + (.012 if v > .74 else -.012) * min(1, abs(v - .74) / .03) * -1 + .012 * math.sin(u * 55) * min(1, abs(v - .74) * 3), .030 - abs(v - .74)))
     simulate(o, 70, stiff=12, bend=.3, mass=.3, quality=8, gap=.003, air=2, selfhit=False); thicken(o, .004)
     a = Asset("SM_Scarf"); a.mesh(o, "Scarf"); [bpy.data.objects.remove(x) for x in (peg, tip, wall, o)]; a.done("hull", ao=.05, sharp=80)
+
+
+@asset
+def Pencil():
+    """A child's drawing pencil, used and sharpened often. Lies along x, point toward +x, origin at its centre on the table."""
+    a = Asset("SM_Pencil"); L_, r = .150, .0039; up = r * math.cos(PI / 6); hx = lambda q: [(q * math.cos(PI / 3 * i), q * math.sin(PI / 3 * i)) for i in range(6)]
+    put_ = lambda x, pts: [(x, y, z + up) for y, z in pts]; x0, x1 = -L_ / 2, L_ / 2 - .0225
+    # Paint over cedar: a scalloped edge where the sharpener cut each flat a little further than the corners.
+    n = 36; rim = [(a_, r * math.cos(PI / 6) / math.cos((a_ + PI / 6) % (PI / 3) - PI / 6)) for a_ in [2 * PI * i / n for i in range(n)]]
+    body = [(q * math.cos(t), q * math.sin(t)) for t, q in rim]; cutx = [x1 - .0032 * (1 - (q / r - .866) / .134) + .0002 * math.sin(3 * t) for t, q in rim]
+    a.loft([[(x, y, z + up) for y, z in body] for x in (x0 + .0006, x0 + .05)] + [[(x, y, z + up) for x, (y, z) in zip(cutx, body)]], "PencilPaint", cap=(False, False), wear=(0,), grain="x")
+    cone = lambda x, q: [(x, q * math.cos(t), q * math.sin(t) + up) for t, _ in rim]
+    a.loft([[(x, y, z + up) for x, (y, z) in zip(cutx, body)], cone(x1 + .0165, .00112)], "WoodOiled", cap=(False, False), grain="x")
+    a.loft([cone(x1 + .0165, .00112), cone(x1 + .0212, .00042), cone(x1 + .0220, .00020)], "PencilLead", cap=(False, True))
+    # The blunt end: cut square, chewed once, the lead showing.
+    a.loft([put_(x0, [(y * .93, z * .93) for y, z in body]), put_(x0 + .0006, body)], "WoodOiled", cap=(False, False)); a.loft([cone(x0, .00112), put_(x0, [(y * .93, z * .93) for y, z in body])], "WoodOiled", cap=(False, False)); a.loft([cone(x0 - .0001, .0000001 + .00112), cone(x0 - .0002, .0008)], "PencilLead", cap=(False, True))
+    a.hull((L_, .0078, .0070), (0, 0, .0035)); a.done("boxes", ao=.01, sharp=35)
 
 
 # ================================================================ light and power
@@ -667,46 +765,8 @@ def Landing():
 
 @asset
 def City():
-    """Halden from floor 31. Origin at the window, x away from it, metres. z = 0 is the flat's floor; the street is 96 m down."""
-    a = Asset("SM_City")
-    def tower(x, y, w, d, top, base=-96, r=1.6, yaw=0, mat="Facade"):
-        b = [kit.Vector((px, py, 0)) for px, py in rr(w, d, r, 4)]; m = kit.xf((x, y, 0), (0, 0, yaw)); bm = kit.bmesh.new(); luv = bm.loops.layers.uv.new("UV"); run = [0]
-        for i in range(len(b)): run.append(run[-1] + (b[(i + 1) % len(b)] - b[i]).length)
-        lo, hi = [bm.verts.new((p.x, p.y, base)) for p in b], [bm.verts.new((p.x, p.y, top)) for p in b]; ou = rnd.randint(0, 15) / 16
-        for i in range(len(b)):
-            j = (i + 1) % len(b); f = bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
-            for l, (u, v) in zip(f.loops, ((run[i], base), (run[i + 1], base), (run[i + 1], top), (run[i], top))): l[luv].uv = (u / 48 + ou, v / 102.4)
-        a.add(bm, mat, m, uv="kept"); a.box((w, d, .6), (0, 0, 0), "CityDark", bev=0, rot=(0, 0, 0)) if False else None
-        a.box((w * .99, d * .99, .5), (x, y, top + .2), "CityDark", bev=0, rot=(0, 0, yaw)); a.box((w * .4, d * .4, 4), (x + w * .1, y, top + 2), "CityDark", bev=0, rot=(0, 0, yaw))
-        return m
-    tower(46, 21, 22, 26, 24, yaw=7); tower(54, -24, 24, 22, -13, yaw=-5); tower(92, -6, 26, 30, -9, yaw=3); tower(112, 40, 30, 26, -20); tower(128, -62, 34, 30, 38, yaw=12)
-    for i in range(26): tower(rnd.uniform(140, 420), rnd.uniform(-260, 260), rnd.uniform(22, 46), rnd.uniform(22, 46), rnd.choice((-52, -46, -38, -34, -28, -22, -15, 12, 30)) + rnd.uniform(-6, 6), yaw=rnd.uniform(-12, 12))
-    # The near tower is close enough to need balconies, risers and cooling units.
-    m = kit.xf((46, 21, 0), (0, 0, 7))
-    def on(at): return tuple(m @ Vector(at))
-    for k in range(-9, 7):
-        z = k * 3.2
-        for j in range(4):
-            y = -9.6 + j * 6.4; a.box((1.3, 3.6, .22), on((-11.6, y, z - .15)), "CityConcrete", bev=0, rot=(0, 0, 7)); a.box((.06, 3.6, .95), on((-12.2, y, z + .45)), "CityDark", bev=0, rot=(0, 0, 7))
-            if rnd.random() < .55: a.box((.5, .9, .7), on((-11.4, y + rnd.uniform(-1.2, 1.2), z + .32)), "CityConcrete", bev=0, rot=(0, 0, 7))
-    for y in (-12.2, -6.4, 0.1, 6.5): a.tube([on((-11.2, y, -60)), on((-11.2, y, 22))], .16, "CityDark", seg=8)
-    # Viaduct for the night line.
-    a.box((3.4, 420, 1.0), (30, 0, -19.5), "CityConcrete", bev=0); a.box((.2, 420, 1.1), (28.4, 0, -18.6), "CityConcrete", bev=0)
-    for y in range(-200, 201, 25): a.box((2, 2, 78), (30, y, -58), "CityConcrete", bev=0)
-    for y in range(-180, 181, 18): a.box((.12, .12, 3.2), (28.6, y, -17), "CityDark", bev=0)
-    a.sheet(rect(-300, -400, 600, 400), [], .1, "CityGround", at=(0, 0, -96), bev=0)
-    for x, y, z in ((46, 21, 28.6), (92, -6, -4.2), (128, -62, 42.8)): a.box((.5, .5, .5), (x, y, z), "Beacon", bev=0)
-    a.done("mesh", ao=0)
-    # Signs: the only strong colours out there.
-    for name, text, size, mat in (("SM_SignQuay", "NORTH QUAY", 2.6, "SignRust"), ("SM_SignHalden", "HALDEN", 5.2, "SignTeal")):
-        c = bpy.data.curves.new(name, "FONT"); c.body, c.size, c.extrude, c.align_x = text, size, .12, "CENTER"; c.resolution_u = 3
-        try: c.font = bpy.data.fonts.load(os.path.join(os.environ.get("UE_ROOT", os.path.expanduser("~/Applications/UE_5.9.0")), "Engine/Content/Slate/Fonts/Roboto-Bold.ttf"))
-        except RuntimeError: pass
-        o = bpy.data.objects.new(name, c); bpy.context.collection.objects.link(o); bpy.context.view_layer.update(); s = Asset(name)
-        me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); b = kit.bmesh.new(); b.from_mesh(me); s.add(b, mat, kit.xf((0, 0, 0), (90, 0, -90))); bpy.data.objects.remove(o); s.done("hull", ao=0)
-    t = Asset("SM_Train")
-    for k in range(5): t.box((2.8, 18.6, 3.1), (0, k * 19, 1.6), "CityDark", bev=.3); [t.box((.05, 2.0, 1.1), (-1.41, k * 19 - 7.4 + j * 2.95, 2.0), "TrainLight", bev=0) for j in range(6)]
-    t.done("hull", ao=0)
+    """Halden from floor 31: city.py."""
+    import city; city.build()
 
 
 @asset

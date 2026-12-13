@@ -31,7 +31,9 @@ namespace
 
 	// The tabletop, with a little margin.
 	const FVector TableAt = In(2.55f, 2.35f, 0.75f);
-	constexpr float TableX = 78.f, TableY = 48.f;
+	constexpr float TableX = 72.f, TableY = 44.f;
+	// Where they sit: under the middle of each seat. Elias's clips start from where he would stand, in front of it.
+	const FVector MaraSeat = In(3.52f, 2.35f, 0.94f), LilySeat = In(2.47f, 3.04f, 0.94f), HisSeat = In(1.58f, 2.35f, 0.94f);
 	constexpr float MemoryFrom = GTScreens::BootSeconds, MemoryGap = 0.32f, MemoryDelay = 1.2f;
 }
 
@@ -182,10 +184,17 @@ void AGTScene::Go(EGTBeat Next)
 	AGTPerson* Lily = Person(EGTWho::Lily);
 	AGTCharacter* Him = Player();
 
+	if (Him && Was == EGTBeat::Nine && Next != EGTBeat::End)
+	{
+		Him->SetActorEnableCollision(true);
+		Him->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+		Him->Direct(false);
+		Him->SetShot(FVector::ZeroVector, FRotator::ZeroRotator, 60.f, 0.f);
+	}
 	if (Was == EGTBeat::Intro && Him)
 	{
 		// Skipped before he had turned and walked in.
-		if (Him->GetActorLocation().X > 620.f) Him->SetActorLocationAndRotation(In(5.62f, 2.28f, 0.94f), FRotator(0, 160.f, 0), false, nullptr, ETeleportType::TeleportPhysics);
+		if (Him->GetActorLocation().X > 620.f) Him->SetActorLocationAndRotation(In(5.62f, 2.50f, 0.94f), FRotator(0, 160.f, 0), false, nullptr, ETeleportType::TeleportPhysics);
 		WalkTo.Reset();
 		Speaking = nullptr;
 		Voice->Stop();
@@ -216,12 +225,14 @@ void AGTScene::Go(EGTBeat Next)
 	case EGTBeat::Pencil:
 	{
 		const float T = Line(1.6f, TEXT("L03"));
-		Cue(1.6f, [this, Lily] { if (Lily) Lily->Act(TEXT("UnderTablePoint"), false); for (TActorIterator<AGTProp> It(GetWorld()); It; ++It) if (It->Label == TEXT("PENCIL")) It->SetActorHiddenInGame(false); });
+		Cue(1.6f, [this, Lily] { if (Lily) Lily->Act(TEXT("UnderTablePoint"), false); for (TActorIterator<AGTProp> It(GetWorld()); It; ++It) if (It->Label == TEXT("PENCIL")) { It->SetActorHiddenInGame(false); It->bWanted = true; } });
 		Cue(T, [this, Lily] { Objective(TEXT("GET LILY'S PENCIL")); if (Lily) Lily->Act(TEXT("TableLookUp")); });
 		break;
 	}
 	case EGTBeat::Book:
 	{
+		// Now the book is what he finds first.
+		for (TActorIterator<AGTProp> It(GetWorld()); It; ++It) It->bWanted = It->bReadable;
 		Cue(0.8f, [Lily] { if (Lily) Lily->Act(TEXT("TableLookUp")); });
 		const float T = Line(1.f, TEXT("L05"));
 		Cue(T, [this] { Objective(TEXT("READ LILY HER PAGE")); });
@@ -229,6 +240,7 @@ void AGTScene::Go(EGTBeat Next)
 	}
 	case EGTBeat::Broadcast:
 	{
+		for (TActorIterator<AGTProp> It(GetWorld()); It; ++It) It->bWanted = false;
 		Objective(TEXT(""));
 		float T = 1.2f;
 		Cue(T, [this] { AGTDevice::Set(this, TEXT("Screen"), true); });
@@ -269,7 +281,7 @@ void AGTScene::StartIntro()
 	if (Him)
 	{
 		// At the window, looking out.
-		Him->SetActorLocationAndRotation(In(6.54f, 2.55f, 0.94f), FRotator(0, 0, 0), false, nullptr, ETeleportType::TeleportPhysics);
+		Him->SetActorLocationAndRotation(In(6.54f, 2.90f, 0.94f), FRotator(0, 0, 0), false, nullptr, ETeleportType::TeleportPhysics);
 		if (AController* C = Him->GetController()) C->SetControlRotation(FRotator(-7.f, 160.f, 0));
 		Him->Direct(true);
 		Him->Perform(TEXT("WindowStand"), true, 0.f);
@@ -295,18 +307,18 @@ void AGTScene::StartIntro()
 	// He turns round where he stands, then walks in. The clip ends facing the other way, so the body takes over there.
 	constexpr float TurnLasts = 2.3f;
 	Cue(T - 2.f, [Him] { if (Him) Him->Perform(TEXT("WindowTurn"), false, 0.25f, 0.f); });
-	Cue(T - 2.f + TurnLasts - 0.03f, [this, Him] { if (Him) { Him->Perform(TEXT(""), false, 0.f); Him->SetActorRotation(FRotator(0, 180.f, 0)); WalkTo = In(5.62f, 2.28f, 0.94f); } });
+	Cue(T - 2.f + TurnLasts - 0.03f, [this, Him] { if (Him) { Him->Perform(TEXT(""), false, 0.f); Him->SetActorRotation(FRotator(0, 180.f, 0)); WalkTo = In(5.62f, 2.50f, 0.94f); } });
 	Line(T + 0.2f, TEXT("E01"));
 	IntroEnd = T + 3.2f;
 
 	// From, to, eye at the start and end, what it looks at, lens, easing, hand-held sway.
 	Shots = {
-		{ Out - 1.f, Inside, In(74.f, -13.f, 9.f), In(13.5f, 1.2f, 2.3f), In(20.f, 2.f, 1.f), In(7.2f, 2.3f, 1.45f), 34.f, 30.f, 1.6f, 0.2f },
+		{ Out - 1.f, Inside, In(74.f, -13.f, 9.f), In(13.5f, 1.55f, 2.3f), In(20.f, 2.f, 1.f), In(7.2f, 2.65f, 1.45f), 34.f, 30.f, 1.6f, 0.2f },
 		{ Inside, Inside + 3.5f, In(3.62f, 1.02f, 1.22f), In(3.50f, 0.96f, 1.18f), In(3.22f, 0.36f, 0.96f), In(3.22f, 0.36f, 0.97f), 32.f, 32.f, 1.f, 0.35f },
 		{ Inside + 3.5f, Inside + 7.f, In(2.30f, 2.78f, 1.16f), In(2.38f, 2.70f, 1.12f), In(2.82f, 2.12f, 0.76f), In(2.84f, 2.12f, 0.76f), 36.f, 34.f, 1.f, 0.35f },
 		{ Inside + 7.f, Him1, In(1.10f, 3.25f, 1.32f), In(1.32f, 3.16f, 1.32f), In(3.0f, 1.7f, 0.98f), In(3.1f, 1.7f, 0.98f), 44.f, 42.f, 1.f, 0.35f },
-		{ Him1, Call, In(6.96f, 1.46f, 1.64f), In(7.00f, 1.60f, 1.65f), In(6.62f, 2.52f, 1.69f), In(6.62f, 2.50f, 1.69f), 37.f, 34.f, 1.f, 0.3f },
-		{ Call, IntroEnd, In(4.35f, 3.35f, 1.50f), In(6.30f, 3.55f, 1.66f), In(6.6f, 2.45f, 1.54f), In(4.9f, 1.9f, 1.25f), 42.f, 66.f, 2.f, 0.4f },
+		{ Him1, Call, In(6.96f, 1.81f, 1.64f), In(7.00f, 1.95f, 1.65f), In(6.62f, 2.87f, 1.69f), In(6.62f, 2.85f, 1.69f), 37.f, 34.f, 1.f, 0.3f },
+		{ Call, IntroEnd, In(4.35f, 3.75f, 1.50f), In(6.30f, 3.90f, 1.66f), In(6.6f, 2.80f, 1.54f), In(4.9f, 2.1f, 1.25f), 42.f, 66.f, 2.f, 0.4f },
 	};
 	Cue(IntroEnd, [this] { Go(EGTBeat::Plates); });
 }
@@ -316,7 +328,8 @@ void AGTScene::TickShots()
 	AGTCharacter* Him = Player();
 	if (!Him || Shots.IsEmpty()) return;
 	const FShot* Now = Shots.FindByPredicate([this](const FShot& S) { return Time >= S.From && Time < S.To; });
-	if (!Now) { if (Time < Shots[0].From) Now = &Shots[0]; else return; }
+	// The film opens on its first shot. At nine the player keeps his own view until it is black.
+	if (!Now) { if (Time < Shots[0].From && Beat == EGTBeat::Intro) Now = &Shots[0]; else return; }
 	const float A = FMath::InterpEaseInOut(0.f, 1.f, FMath::Clamp((Time - Now->From) / (Now->To - Now->From), 0.f, 1.f), Now->Ease);
 	FVector Eye = FMath::Lerp(Now->EyeA, Now->EyeB, A), To = FMath::Lerp(Now->LookA, Now->LookB, A);
 	// Someone is holding the camera.
@@ -342,20 +355,26 @@ void AGTScene::StartNine()
 	if (UGTBroadcast* Air = UGTBroadcast::Get(this)) Air->SetClock(19.f);
 	Cue(1.2f, [this, Mara, Lily, Him]
 	{
+		Chair(HisSeat, 0.f);
+		Chair(MaraSeat, 180.f);
+		Chair(LilySeat, 90.f);
 		if (Him)
 		{
 			Him->DropHeld(false);
 			Him->Direct(true);
-			Him->SetActorLocationAndRotation(In(1.62f, 2.40f, 0.94f), FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics);
+			// Half under the table: nothing may push him out of there.
+			Him->SetActorEnableCollision(false);
+			Him->GetCharacterMovement()->DisableMovement();
+			Him->SetActorLocationAndRotation(HisSeat + FVector(36.f, 0, 0), FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics);
 			Him->Perform(TEXT("SitIdle"), true, 0.f);
 		}
-		if (Mara) { Mara->SetActorLocationAndRotation(In(3.46f, 2.35f, 0.94f), FRotator(0, 180.f, 0), false, nullptr, ETeleportType::TeleportPhysics); Mara->Act(TEXT("TableTalk"), false, 0.f, 0.72f); Mara->LookAt(Him); }
-		if (Lily) { Lily->LookAt(Mara); }
+		if (Mara) { Mara->SetActorLocationAndRotation(MaraSeat, FRotator(0, 180.f, 0), false, nullptr, ETeleportType::TeleportPhysics); Mara->Act(TEXT("TableTalk"), false, 0.f, 0.72f); Mara->LookAt(Him); }
+		if (Lily) { Lily->SetActorLocationAndRotation(LilySeat, FRotator(0, 90.f, 0), false, nullptr, ETeleportType::TeleportPhysics); Lily->LookAt(Mara); }
 		BlackWant = 0.f;
 	});
 	Shots = {
-		{ 1.2f, 6.2f, In(1.15f, 1.35f, 1.42f), In(1.25f, 1.45f, 1.40f), In(2.8f, 2.45f, 1.02f), In(2.9f, 2.45f, 1.02f), 46.f, 43.f, 1.f, 0.35f },
-		{ 6.2f, 999.f, In(1.72f, 2.88f, 1.34f), In(1.92f, 2.80f, 1.30f), In(4.05f, 1.62f, 1.22f), In(4.00f, 1.72f, 1.20f), 46.f, 40.f, 1.f, 0.3f },
+		{ 1.2f, 6.2f, In(4.25f, 3.05f, 1.46f), In(4.10f, 3.00f, 1.42f), In(1.85f, 2.30f, 1.00f), In(1.85f, 2.32f, 1.02f), 40.f, 37.f, 1.f, 0.35f },
+		{ 6.2f, 999.f, In(1.12f, 2.86f, 1.42f), In(1.30f, 2.80f, 1.36f), In(4.05f, 1.62f, 1.16f), In(4.00f, 1.72f, 1.14f), 46.f, 40.f, 1.f, 0.3f },
 	};
 	const float Stop = Line(1.9f, TEXT("M07")) - 0.12f;
 	// Everything changes in one frame.
@@ -381,6 +400,18 @@ void AGTScene::StartNine()
 
 // ---------------------------------------------------------------- the evening
 
+void AGTScene::Chair(const FVector& At, float Yaw)
+{
+	const FVector Floor(At.X, At.Y, 0.1f);
+	AGTProp* Best = nullptr;
+	for (TActorIterator<AGTProp> It(GetWorld()); It; ++It)
+		if (It->Label == TEXT("CHAIR") && It->Mesh->IsSimulatingPhysics() && (!Best || FVector::DistSquared(It->Mesh->GetComponentLocation(), Floor) < FVector::DistSquared(Best->Mesh->GetComponentLocation(), Floor))) Best = *It;
+	if (!Best) return;
+	// It stays put from here on.
+	Best->Mesh->SetSimulatePhysics(false);
+	Best->Mesh->SetWorldLocationAndRotation(Floor, FRotator(0, Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics);
+}
+
 bool AGTScene::OnTable(const FVector& At) const { const FVector Off = At - TableAt; return FMath::Abs(Off.X) < TableX && FMath::Abs(Off.Y) < TableY && Off.Z > -3.f && Off.Z < 40.f; }
 
 void AGTScene::SetDown(AGTProp* Prop)
@@ -394,6 +425,7 @@ void AGTScene::SetDown(AGTProp* Prop)
 	}
 	if (Beat == EGTBeat::Pencil && Prop->Label == TEXT("PENCIL"))
 	{
+		Prop->bWanted = false;
 		Say(TEXT("L04"));
 		if (AGTPerson* Lily = Person(EGTWho::Lily)) Lily->Act(TEXT("TableDraw"));
 		Objective(TEXT(""));

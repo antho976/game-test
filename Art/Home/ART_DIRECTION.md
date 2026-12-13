@@ -9,10 +9,10 @@
 - **If it looks like it moves, it moves.**
 
 ## Where things come from
-Shapes, wear maps, print, rain, city and sounds are ours (`kit.py`, `build_home.py`, `make_maps.py`, `make_sounds.py`).
+Shapes, wear maps, print, rain, city and sounds are ours (`kit.py`, `build_home.py`, `city.py`, `make_maps.py`, `make_book.py`, `make_city_print.py`, `make_sounds.py`).
 Base surface scans (`fetch_surfaces.py`) and the potted plant (`fetch_plant.py`) are from Poly Haven, CC0. Names on labels, books and signs are invented.
 
 ## Rebuild
-1. `python3 -I Art/Home/fetch_surfaces.py`, `python3 -I Art/Home/fetch_plant.py`, `python3 Art/Home/make_maps.py`, `python3 Art/Home/make_sounds.py`
+1. `python3 -I Art/Home/fetch_surfaces.py`, `python3 -I Art/Home/fetch_plant.py`, `python3 Art/Home/make_maps.py`, `python3 Art/Home/make_book.py`, `python3 Art/Home/make_city_print.py`, `python3 Art/Home/make_sounds.py`, then `blender -b --factory-startup -P Art/Home/city_rooms.py` and the same for `city_facade.py` (it photographs the near towers for the far ones: run it again when `city.py` changes the bays)
 2. `Art/Home/build.sh` (add asset names to rebuild only those)
 3. `Tools/restart.sh`, `Tools/import-home.sh`, `Tools/build-map.sh home`
