@@ -35,6 +35,8 @@ namespace
 #include "GTLines.inl"
 	};
 
+	const TCHAR* AtWindow() { return IConsoleManager::Get().FindConsoleVariable(TEXT("gt.Motion"))->GetInt() ? TEXT("KWindow") : TEXT("WindowStand"); }
+
 	// Places in the flat are written as in Art/Home/room.py: metres, x to the window, y to the sofa wall.
 	FVector In(float X, float Y, float Z) { return FVector(X * 100.f, -Y * 100.f, Z * 100.f); }
 	float Facing(float X, float Y) { return FMath::RadiansToDegrees(FMath::Atan2(-Y, X)); }
@@ -474,7 +476,7 @@ void AGTScene::StartWindow()
 {
 	Place(EGTPlace::Home);
 	Put(In(6.54f, 2.90f, 0.f), 0.f, true);
-	if (AGTCharacter* Him = Player()) { Him->Perform(TEXT("WindowStand"), true, 0.f); if (UGTFaceInstance* M = Him->Mien()) M->Mood = EGTMood::Sad; }
+	if (AGTCharacter* Him = Player()) { Him->Perform(AtWindow(), true, 0.f); if (UGTFaceInstance* M = Him->Mien()) M->Mood = EGTMood::Sad; }
 	if (AGTPerson* Maria = Person(EGTWho::Mara)) Maria->Act(TEXT("CookLoop"), true, 0.f);
 	if (AGTPerson* Lily = Person(EGTWho::Lily)) Lily->Act(TEXT("TableDraw"), true, 0.f);
 	Lightning->SetWorldLocation(In(8.6f, 1.6f, 3.2f));
@@ -562,7 +564,7 @@ void AGTScene::StartBreath()
 	Objective(TEXT(""));
 	Put(In(6.54f, 2.90f, 0.f), 0.f, true);
 	AGTCharacter* Him = Player();
-	if (Him) { Him->Perform(TEXT("WindowStand"), true, 0.f); if (UGTFaceInstance* M = Him->Mien()) M->Mood = EGTMood::Sad; }
+	if (Him) { Him->Perform(AtWindow(), true, 0.f); if (UGTFaceInstance* M = Him->Mien()) M->Mood = EGTMood::Sad; }
 	HisAct(1.7f, TEXT("WindowNecklace"), 99.f, TEXT(""), 0.3f);
 	// His breath on the cold glass.
 	if (UMaterialInterface* Look = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Home/Materials/MI_Steam.MI_Steam"), nullptr, LOAD_Quiet | LOAD_NoWarn))
@@ -721,7 +723,7 @@ void AGTScene::StartKitchen()
 	const float A = Line(2.6f, TEXT("D01"));
 	const float B = Line(A + 1.9f, TEXT("D02"));
 	// He lets go of it.
-	HisAct(B + 0.5f, TEXT("WindowStand"), 99.f, TEXT(""), 0.9f);
+	HisAct(B + 0.5f, AtWindow(), 99.f, TEXT(""), 0.9f);
 	Sound(B + 0.8f, TEXT("ChainClick_0"), 0.4f);
 	const float C = B + 2.3f;
 	Cue(C - 0.2f, [Maria] { if (Maria) Maria->Act(TEXT("CookGlance"), false); });

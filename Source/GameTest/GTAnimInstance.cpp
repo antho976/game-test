@@ -12,6 +12,8 @@
 
 // The walk clips cover 300 cm a second at normal speed; the standing blend space goes on to a 600 cm/s jog.
 static constexpr float WalkClipSpeed = 300.f;
+static constexpr float SprintClipSpeed = 500.f;
+static TAutoConsoleVariable<int32> CVarMotion(TEXT("gt.Motion"), 0, TEXT("1: walks, runs and the wait at the window made from a description with Kimodo. 0: the older clips."));
 
 // ---------------------------------------------------------------- upper body
 
@@ -206,7 +208,10 @@ FGTAnimProxy::FGTAnimProxy(UAnimInstance* Instance) : FAnimInstanceProxy(Instanc
 	Crouch.SetBlendSpace(Owner->CrouchMoves);
 	Fall.SetSequence(Owner->FallLoop);
 	AimIdle.SetSequence(Owner->PistolIdle);
-	Stance.A.SetLinkNode(&Stand);
+	Run.SetSequence(Owner->Sprint);
+	Stride.A.SetLinkNode(&Stand);
+	Stride.B.SetLinkNode(&Run);
+	Stance.A.SetLinkNode(&Stride);
 	Stance.B.SetLinkNode(&Crouch);
 	Air.A.SetLinkNode(&Stance);
 	Air.B.SetLinkNode(&Fall);
@@ -228,6 +233,8 @@ void FGTAnimProxy::PreUpdate(UAnimInstance* Instance, float DeltaSeconds)
 	const float Rate = FMath::Lerp(1.f, FMath::Clamp(Owner->Speed / Gait, 0.3f, 1.2f), Owner->MoveAlpha);
 	Stand.SetPosition(FVector(Owner->Direction, Gait * Owner->MoveAlpha, 0));
 	Stand.SetPlayRate(Rate);
+	Stride.Alpha = Owner->SprintAlpha;
+	Run.SetPlayRate(FMath::Clamp(Owner->Speed / SprintClipSpeed, 0.6f, 1.2f));
 	Crouch.SetPosition(FVector(Owner->Direction, 100.f * Owner->MoveAlpha, 0));
 	Crouch.SetPlayRate(FMath::Lerp(1.f, FMath::Clamp(Owner->Speed / WalkClipSpeed, 0.3f, 1.2f), Owner->MoveAlpha));
 	Stance.Alpha = Owner->CrouchAlpha;
@@ -267,6 +274,8 @@ UGTEliasAnimInstance::UGTEliasAnimInstance()
 	StandMoves = StandAsset.Object;
 	CrouchMoves = CrouchAsset.Object;
 	FallLoop = FallAsset.Object;
+	static ConstructorHelpers::FObjectFinder<UAnimSequence> SprintAsset(TEXT("/Game/Characters/Elias/Anims/Acts/KSprint"));
+	Sprint = SprintAsset.Object;
 	PistolIdle = PistolAsset.Object;
 }
 
@@ -286,6 +295,7 @@ void UGTAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	Speed = Velocity.Size2D();
 	const bool bMoving = Speed > 12.f;
 	MoveAlpha = FMath::FInterpConstantTo(MoveAlpha, bMoving ? 1.f : 0.f, DeltaSeconds, bMoving ? 8.f : 6.f);
+	SprintAlpha = FMath::FInterpConstantTo(SprintAlpha, Sprint && Speed > 320.f && GripAlpha < 0.5f && !bAim && CVarMotion.GetValueOnGameThread() ? 1.f : 0.f, DeltaSeconds, 4.f);
 	CrouchAlpha = FMath::FInterpTo(CrouchAlpha, Body->IsCrouched() ? 1.f : 0.f, DeltaSeconds, 12.f);
 	AirAlpha = FMath::FInterpConstantTo(AirAlpha, Body->GetCharacterMovement()->IsFalling() ? 1.f : 0.f, DeltaSeconds, 7.f);
 	AimAlpha = FMath::FInterpTo(AimAlpha, bAim ? 1.f : 0.f, DeltaSeconds, 14.f);

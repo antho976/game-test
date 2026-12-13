@@ -149,7 +149,7 @@ void AGTExtra::Play(const TCHAR* Clip, bool bLoop, float Rate)
 {
 	if (Doing == Clip && bLoop) { Body->SetPlayRate(Rate); return; }
 	Doing = Clip;
-	if (UAnimSequence* Move = Load<UAnimSequence>(FString(TEXT("/Game/Characters/Extras/Anims/")) + Clip))
+	if (UAnimSequence* Move = Load<UAnimSequence>((*Clip == TEXT('K') ? FString(TEXT("/Game/Characters/Elias/Anims/Acts/")) : FString(TEXT("/Game/Characters/Extras/Anims/"))) + Clip))
 	{
 		Body->PlayAnimation(Move, bLoop);
 		Body->SetPlayRate(Rate);
@@ -164,6 +164,15 @@ void AGTExtra::Follow(const TArray<FVector>& Points, float Speed)
 	Pace = Speed;
 	Ground = GetActorLocation().Z;
 	const bool bGun = !Gear.IsEmpty() && Gear.Num() > 1;
+	// Not with a rifle: those clips don't know what is in the hands, and the rifle ends up in the back.
+	if (!bGun && Speed <= 260.f && IConsoleManager::Get().FindConsoleVariable(TEXT("gt.Motion"))->GetInt())
+	{
+		static int32 Given = 0;
+		if (OwnWalk == INDEX_NONE) OwnWalk = Given++ % 3;
+		static const TCHAR* const Walks[] = { TEXT("KWalkA"), TEXT("KWalkB"), TEXT("KWalkC") };
+		Play(Walks[OwnWalk], true, Speed / 130.f);
+		return;
+	}
 	if (Speed > 260.f) Play(bGun ? TEXT("Rifle/Jog/MF_Rifle_Jog_Fwd") : TEXT("Unarmed/Jog/MF_Unarmed_Jog_Fwd"), true, Speed / 500.f);
 	else Play(bGun ? TEXT("Rifle/Walk/MF_Rifle_Walk_Fwd") : TEXT("Unarmed/Walk/MF_Unarmed_Walk_Fwd"), true, Speed / 250.f);
 }

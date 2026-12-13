@@ -71,6 +71,8 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Gear;
 	TArray<FVector> Way;
 	int32 Next = 0;
+	/** Which of the walks is theirs, so that people in a group don't walk alike. */
+	int32 OwnWalk = INDEX_NONE;
 	float Pace = 0.f, Want = 0.f, Ground = 0.f;
 	FString Doing;
 	bool bDown = false;
