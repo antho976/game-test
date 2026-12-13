@@ -317,7 +317,7 @@ void AGTScene::StartIntro()
 		{ Inside, Inside + 3.5f, In(3.62f, 1.02f, 1.22f), In(3.50f, 0.96f, 1.18f), In(3.22f, 0.36f, 0.96f), In(3.22f, 0.36f, 0.97f), 32.f, 32.f, 1.f, 0.35f },
 		{ Inside + 3.5f, Inside + 7.f, In(2.30f, 2.78f, 1.16f), In(2.38f, 2.70f, 1.12f), In(2.82f, 2.12f, 0.76f), In(2.84f, 2.12f, 0.76f), 36.f, 34.f, 1.f, 0.35f },
 		{ Inside + 7.f, Him1, In(1.10f, 3.25f, 1.32f), In(1.32f, 3.16f, 1.32f), In(3.0f, 1.7f, 0.98f), In(3.1f, 1.7f, 0.98f), 44.f, 42.f, 1.f, 0.35f },
-		{ Him1, Call, In(6.96f, 1.81f, 1.64f), In(7.00f, 1.95f, 1.65f), In(6.62f, 2.87f, 1.69f), In(6.62f, 2.85f, 1.69f), 37.f, 34.f, 1.f, 0.3f },
+		{ Him1, Call, In(6.96f, 1.81f, 1.68f), In(7.00f, 1.95f, 1.69f), In(6.62f, 2.87f, 1.74f), In(6.62f, 2.85f, 1.74f), 37.f, 34.f, 1.f, 0.3f },
 		{ Call, IntroEnd, In(4.35f, 3.75f, 1.50f), In(6.30f, 3.90f, 1.66f), In(6.6f, 2.80f, 1.54f), In(4.9f, 2.1f, 1.25f), 42.f, 66.f, 2.f, 0.4f },
 	};
 	Cue(IntroEnd, [this] { Go(EGTBeat::Plates); });

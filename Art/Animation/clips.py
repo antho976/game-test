@@ -136,13 +136,13 @@ clip("Elias", "ReadExit", .8, [0, .4, .8], merge(through(READ, {}, .8, dict(look
 
 # ================================================================ Elias: at the window
 SILL = [(0, 45, 76.7, 200, 40, 3)]
-WIN = dict(hips=(-1.0, -2.5, .4), hips_r=(16, 9, 5), bend=(5, 0, 5), look=(7, 4, 0), foot_l=(12, 10, 0), foot_l_r=(-2, 0, 0, 0), foot_r=(-15, -1, 0), foot_r_r=(26, 0, 0, 0), knee_l=(.2, 1, 0), knee_r=(-.25, 1, 0),
-           hand_r=(-23.5, 34.5, 79.6), fing_r=(.16, .86, -.42), palm_r=(-.05, -.42, -.86), pole_r=(-.8, -.8, .1), fist_r=(-.42, -.25, -.4), shrug_r=(4, 4), hand_l=(25, 13, 79), fing_l=(0, .35, -.94), palm_l=(-.95, -.25, -.1))
-clip("Elias", "WindowStand", 8.0, [0, 2, 4, 6, 8], merge(hold(WIN), dict(look_w=[(0, 1)], hand_r_w=[(0, 1)], hand_l_w=[(0, 1)],
-     hips=[(0, WIN["hips"]), (2.6, (.2, -2.8, .3)), (4.4, (.8, -2.7, .1)), (6.6, (-.6, -2.2, .3)), (8, WIN["hips"])], hips_r=[(0, WIN["hips_r"]), (4.2, (13, 8.4, 3.2)), (8, WIN["hips_r"])],
-     look=[(0, (7, 5, 0)), (1.2, (8, 5, 0)), (2.3, (-9, 9, 1)), (4.3, (-11, 10, 1)), (5.5, (3, 2, 0)), (6.9, (9, 4, -1)), (8, (7, 5, 0))])),
-     loop=True, pin=dict(r=[(0, 1)]), start="self", end="self", boxes=SILL, kimodo=.8, note="Front edge of the sill is 25 cm in front of him. The last pose equals the first; WindowTurn starts there.",
-     extra=lambda t: {"bend": np.stack([0 * t, -1.1 * np.sin(2 * np.pi * 2 * t / 8), 0 * t], -1), "shrug_l": np.stack([.9 * np.sin(2 * np.pi * 2 * t / 8), 0 * t], -1)})
+# Upright, his weight on the right leg, arms down. The sill is too low to lean on: reaching for it folded his whole back.
+WIN = dict(hips=(-2.2, 0, -.4), hips_r=(9, -1, 2.5), bend=(3, -5, -3), look=(7, 3, 0), foot_l=(13, 7, 0), foot_l_r=(6, 0, 0, 0), foot_r=(-13, -1, 0), foot_r_r=(12, 0, 0, 0), knee_l=(.2, 1, 0), knee_r=(-.2, 1, 0), shrug_l=(0, -4), shrug_r=(0, -4))
+clip("Elias", "WindowStand", 8.0, [0, 2, 4, 6, 8], merge(hold(WIN), dict(look_w=[(0, 1)],
+     hips=[(0, WIN["hips"]), (2.6, (-1.6, -.3, -.4)), (4.4, (-1.1, -.2, -.3)), (6.6, (-1.9, .2, -.4)), (8, WIN["hips"])], hips_r=[(0, WIN["hips_r"]), (4.2, (7, -1, 1.6)), (8, WIN["hips_r"])],
+     look=[(0, (7, 3, 0)), (1.2, (8, 3, 0)), (2.3, (-9, 6, 1)), (4.3, (-11, 7, 1)), (5.5, (3, 1, 0)), (6.9, (9, 2, -1)), (8, (7, 3, 0))])),
+     loop=True, start="self", end="self", boxes=SILL, kimodo=.5, note="Front edge of the sill is 25 cm in front of him. The last pose equals the first; WindowTurn starts there.",
+     extra=lambda t: {"bend": np.stack([0 * t, -1.1 * np.sin(2 * np.pi * 2 * t / 8), 0 * t], -1), "shrug_l": np.stack([.9 * np.sin(2 * np.pi * 2 * t / 8), 0 * t - 0], -1), "shrug_r": np.stack([.9 * np.sin(2 * np.pi * 2 * t / 8), 0 * t], -1)})
 
 
 def round_(x): return (-x[0], -x[1], x[2])      # the same spot after turning right round
@@ -150,15 +150,13 @@ def round_(x): return (-x[0], -x[1], x[2])      # the same spot after turning ri
 
 IDLE = dict(hips=(-1.7 * 2, 1.3 * 2, 0))      # his idle pelvis is a little off centre, so turning round moves it
 clip("Elias", "WindowTurn", 2.3, [0, .55, 1.05, 1.6, 2.3], dict(
-     hips=[(0, WIN["hips"]), (.25, (-6.5, 0, -2.6)), (.60, (-7, -6, -3.6)), (1.0, (-13, -11, -3.4)), (1.45, (-5, 0, -2.6)), (1.85, "idle+180"), (2.3, "idle+180")], hips_r=[(0, WIN["hips_r"]), (.22, (20, 3, 2)), (.60, (72, 4, -1)), (1.0, (122, 3, -2)), (1.5, (170, 3, 1)), (1.9, (181, .5, 0)), (2.3, (180, 0, 0))],
-     bend=[(0, WIN["bend"]), (.22, (12, 4, 2)), (.60, (22, 5, 0)), (1.0, (16, 4, 0)), (1.5, (3, 2, 0)), (1.95, I), (2.3, I)],
+     hips=[(0, WIN["hips"]), (.25, (-5.5, -1, -1.8)), (.60, (-7, -6, -3.2)), (1.0, (-13, -11, -3.4)), (1.45, (-5, 0, -2.6)), (1.85, "idle+180"), (2.3, "idle+180")], hips_r=[(0, WIN["hips_r"]), (.22, (16, 1, 2)), (.60, (72, 4, -1)), (1.0, (122, 3, -2)), (1.5, (170, 3, 1)), (1.9, (181, .5, 0)), (2.3, (180, 0, 0))],
+     bend=[(0, WIN["bend"]), (.22, (12, -2, 0)), (.60, (22, 0, 0)), (1.0, (16, 0, 0)), (1.5, (3, 0, 0)), (1.95, I), (2.3, I)],
      look=[(0, WIN["look"]), (.20, (30, 6, 0)), (.55, (118, 8, 0)), (1.0, (172, 8, 0)), (1.5, (183, 7, 0)), (2.3, (180, 7, 0))], look_w=[(0, 1), (1.5, 1), (2.3, 0)],
      foot_l=[(0, WIN["foot_l"]), (.28, WIN["foot_l"]), (.46, (12, -6, 6)), (.66, (-12, -24, 0)), (2.3, "idle+180")], foot_l_r=[(0, WIN["foot_l_r"]), (.28, (0, 14, 0, 0)), (.46, (60, 20, 0, 0)), (.66, (128, 0, 6, 0)), (.76, (134, 0, 0, 0)), (1.1, (150, 0, 0, 0)), (1.5, (180, 0, 0, 0)), (2.3, (180, 0, 0, 0))],
      foot_r=[(0, WIN["foot_r"]), (1.02, WIN["foot_r"]), (1.22, (4, 14, 7)), (1.44, "idle+180"), (2.3, "idle+180")], foot_r_r=[(0, WIN["foot_r_r"]), (.45, (42, 4, 0, 0)), (.95, (92, 26, 0, 0)), (1.22, (140, 24, 0, 0)), (1.44, (178, 0, 7, 0)), (1.56, (180, 0, 0, 0)), (2.3, (180, 0, 0, 0))],
      knee_l=[(0, WIN["knee_l"]), (.5, (1, .5, 0)), (.9, (.75, -.65, 0)), (1.5, (.05, -1, 0)), (2.3, "idle+180")], knee_r=[(0, WIN["knee_r"]), (.6, (.4, 1, 0)), (1.0, (1, .2, 0)), (1.3, (.8, -.6, 0)), (1.6, (.6, -.8, 0)), (2.3, "idle+180")],
-     hand_r=[(0, WIN["hand_r"]), (.22, (-23.5, 34.5, 79.8)), (.42, (-22, 30, 84)), (.8, (-6, 21, 84)), (1.2, (12, 12, 81)), (1.7, "idle+180"), (2.3, "idle+180")], hand_r_w=[(0, 1)], fing_r=[(0, WIN["fing_r"]), (.22, WIN["fing_r"]), (.5, (.3, .6, -.7)), (1.0, (.5, .1, -.85)), (1.7, "idle+180")], palm_r=[(0, WIN["palm_r"]), (.22, WIN["palm_r"]), (.5, (.6, .1, -.5)), (1.0, (.5, -.8, 0)), (1.7, "idle+180")], pole_r=[(0, WIN["pole_r"]), (.5, (-1, -.3, 0)), (1.0, (-.6, .8, 0)), (1.7, "idle+180")],
-     hand_l=[(0, WIN["hand_l"]), (.3, (27, 4, 81)), (.7, (14, -24, 84)), (1.1, (-9, -30, 83)), (1.7, "idle+180"), (2.3, "idle+180")], hand_l_w=[(0, 1)], fing_l=[(0, WIN["fing_l"]), (.7, (.2, -.1, -.95)), (1.7, "idle+180")], palm_l=[(0, WIN["palm_l"]), (.7, (-.2, .95, -.1)), (1.2, (.5, .8, 0)), (1.7, "idle+180")], pole_l=[(0, I), (.6, (-.5, -.9, 0)), (1.1, (-1, .1, 0)), (1.7, "idle+180")],
-     fist_r=[(0, WIN["fist_r"]), (.5, I), (2.3, I)], shrug_r=[(0, WIN["shrug_r"]), (.4, I), (2.3, I)]), pin=dict(r=[(0, 1), (.20, 1), (.42, 0)]), start="WindowStand", end="idle turned 180", boxes=SILL, end_yaw=180, soft=1.6,
+     shrug_l=[(0, WIN["shrug_l"]), (.6, I), (2.3, I)], shrug_r=[(0, WIN["shrug_r"]), (.6, I), (2.3, I)]), start="WindowStand", end="idle turned 180", boxes=SILL, end_yaw=180, soft=1.6,
      note="Turns over his left shoulder in two steps. The last pose is the idle turned 180 degrees about the root: on the last frame turn the actor by 180 and stop the clip with no blend.")
 
 # ================================================================ Elias: sitting
