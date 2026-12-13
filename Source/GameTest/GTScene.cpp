@@ -788,17 +788,24 @@ void AGTScene::StartTable()
 void AGTScene::Count()
 {
 	if (Beat != EGTBeat::Table) return;
-	int32 P = 0, G = 0;
+	int32 P = 0, G = 0, MoreP = 0, MoreG = 0;
 	const AGTCharacter* Him = Player();
 	for (TActorIterator<AGTProp> It(GetWorld()); It; ++It)
 	{
+		// What is asked for and not there yet is easy to take, also from the back of a full shelf.
+		const bool bPlate = It->Label == TEXT("PLATE"), bGlass = It->Label == TEXT("GLASS");
+		if (bPlate || bGlass) It->bWanted = !OnTable(It->Mesh->Bounds.Origin) && (bPlate ? Plates < 3 : bGlassesAsked && Glasses < 2);
+		if (!It->IsHidden() && !It->IsBroken() && !OnTable(It->Mesh->Bounds.Origin)) { MoreP += bPlate; MoreG += bGlass; }
 		if (It->IsHidden() || It->IsBroken() || (Him && Him->GetHeld() == *It) || !OnTable(It->Mesh->Bounds.Origin)) continue;
 		if (It->Label == TEXT("PLATE") || It->Label == TEXT("BOWL")) ++P;
 		if (It->Label == TEXT("GLASS")) ++G;
 	}
+	// With too many of them broken, what is left has to do.
+	NeedPlates = FMath::Min(3, P + MoreP); NeedGlasses = FMath::Min(2, G + MoreG);
 	if (P == Plates && G == Glasses && P + G > 0) return;
 	Plates = P; Glasses = G;
-	const FString Words = bGlassesAsked || G > 0 ? FString::Printf(TEXT("SET THE TABLE    PLATES %d/3    GLASSES %d/2"), FMath::Min(P, 3), FMath::Min(G, 2)) : FString::Printf(TEXT("SET THE TABLE    PLATES %d/3"), FMath::Min(P, 3));
+	for (TActorIterator<AGTProp> It(GetWorld()); It; ++It) if ((It->Label == TEXT("PLATE") && P > 2) || (It->Label == TEXT("GLASS") && G > 1)) It->bWanted = false;
+	const FString Words = bGlassesAsked || G > 0 ? FString::Printf(TEXT("SET THE TABLE    PLATES %d/%d    GLASSES %d/%d"), FMath::Min(P, NeedPlates), NeedPlates, FMath::Min(G, NeedGlasses), NeedGlasses) : FString::Printf(TEXT("SET THE TABLE    PLATES %d/%d"), FMath::Min(P, NeedPlates), NeedPlates);
 	Objective(*Words);
 }
 
@@ -822,7 +829,7 @@ void AGTScene::TickTable()
 			AiredUntil = Line(Time + 0.5f, TEXT("D05"));
 		}
 	}
-	if (AiredUntil > 0.f && Time > AiredUntil + 1.f && (bFilm || (Plates > 2 && Glasses > 1 && !(Player() && Player()->GetHeld())))) { AiredUntil = -1.f; Go(EGTBeat::Dinner); }
+	if (AiredUntil > 0.f && Time > AiredUntil + 1.f && (bFilm || (Plates >= NeedPlates && Glasses >= NeedGlasses && !(Player() && Player()->GetHeld())))) { AiredUntil = -1.f; Go(EGTBeat::Dinner); }
 }
 
 void AGTScene::SetDown(AGTProp* Prop) { Plates = -1; Count(); }
@@ -900,6 +907,7 @@ void AGTScene::SeatEveryone()
 
 void AGTScene::StartDinner()
 {
+	for (TActorIterator<AGTProp> It(GetWorld()); It; ++It) if (It->Label == TEXT("PLATE") || It->Label == TEXT("GLASS")) It->bWanted = false;
 	BlackWant = 1.f;
 	BlackRate = 1.6f;
 	if (Person(EGTWho::Mara)) Cue(0.1f, [this] { if (UGTBroadcast* Air = UGTBroadcast::Get(this)) Air->SetClock(600.f); });

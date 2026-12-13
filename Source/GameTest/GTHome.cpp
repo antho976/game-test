@@ -175,7 +175,8 @@ void AGTProp::OnHit(UPrimitiveComponent* Me, AActor* Other, UPrimitiveComponent*
 	const float Now = GetWorld()->GetTimeSeconds();
 
 	// Two things of the same weight share the blow; something heavier takes none of it.
-	if (BreakSpeed > 0.f && Hard * (Loose ? FMath::Clamp(Loose->Mass / Mass, 0.2f, 1.f) : 1.f) > BreakSpeed) { Break(Before * 0.35f); return; }
+	// What he carries is safe: brushing a chair on the way must not cost him a plate.
+	if (!bHeld && BreakSpeed > 0.f && Hard * (Loose ? FMath::Clamp(Loose->Mass / Mass, 0.2f, 1.f) : 1.f) > BreakSpeed) { Break(Before * 0.35f); return; }
 	if (!FragileDevice.IsNone() && Hard > 330.f)
 	{
 		for (TActorIterator<AGTDevice> It(GetWorld()); It; ++It) if (It->DeviceName == FragileDevice) It->Blow();

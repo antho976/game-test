@@ -28,7 +28,7 @@ for o in room:
         a = spawn(unreal.StaticMeshActor, o["at"], o["rot"], name.replace("SM_", ""), "Set"); c = a.static_mesh_component; c.set_static_mesh(mesh(o["mesh"])); c.set_cast_shadow(o.get("shadow", True)); k = o.get("scale", 1)
         a.set_actor_scale3d(V(*(k if isinstance(k, (list, tuple)) else (k, k, k))))
         if o.get("moves"): c.set_mobility(unreal.ComponentMobility.MOVABLE)
-        if any(w in o["mesh"] for w in ("Weed", "Leaf", "Paper", "Curtain", "Wire", "Cable", "Puddle", "Chain")): c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+        if any(w in o["mesh"] for w in ("Weed", "Leaf", "Paper", "Curtain", "Wire", "Cable", "Puddle", "Chain", "Line", "Crumbs", "Casings", "Rug", "Jacket", "Shirt", "Socks", "Blanket", "Net")): c.set_collision_profile_name("NoCollision")  # set_collision_enabled is lost when the map is saved
     else: continue
     if o.get("id"): a.set_editor_property("tags", [o["id"]])
 
