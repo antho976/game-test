@@ -1,0 +1,134 @@
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimSequence.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/LODSyncComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GroomAsset.h"
+#include "GroomBindingAsset.h"
+#include "GroomComponent.h"
+#include "GTAnimInstance.h"
+#include "GTScene.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "MetaHumanComponentUE.h"
+
+namespace
+{
+	struct FHair { const TCHAR* Part; const TCHAR* Groom; const TCHAR* Bone; TArray<const TCHAR*> Materials; };
+	struct FLook { const TCHAR* Name; const TCHAR* Body; const TCHAR* Clothes; const TCHAR* Face; float Soles; TArray<FHair> Hairs; };
+	/** What each of them is made of, under /Game/Characters/<Name>/. */
+	const FLook& LookOf(EGTWho Who)
+	{
+		static const FLook Mara{ TEXT("Mara"), TEXT("Outfit/SKM_Mara_Hands"), TEXT("Outfit/SKM_Mara_Outfit"), TEXT("Built/Mara/Face/SKM_MHC_Mara_FaceMesh"), 0.f, {} };
+		static const FLook Lily{ TEXT("Lily"), TEXT("Outfit/SKM_Lily_Hands"), TEXT("Outfit/SKM_Lily_Outfit"), TEXT("Built/Lily/Face/SKM_MHC_Lily_FaceMesh"), 0.f, {} };
+		return Who == EGTWho::Mara ? Mara : Lily;
+	}
+	template <class T> T* Asset(const FString& Path) { return LoadObject<T>(nullptr, *FString::Printf(TEXT("%s.%s"), *Path, *FPaths::GetBaseFilename(Path)), nullptr, LOAD_Quiet | LOAD_NoWarn); }
+}
+
+AGTPerson::AGTPerson()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	GetCapsuleComponent()->InitCapsuleSize(24.f, 92.f);
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	// She goes where the scene puts her.
+	GetCharacterMovement()->GravityScale = 0.f;
+	GetCharacterMovement()->DefaultLandMovementMode = MOVE_None;
+	AutoPossessAI = EAutoPossessAI::Disabled;
+	Face = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Face"));
+	Face->SetupAttachment(GetMesh());
+	GetMesh()->SetRelativeLocationAndRotation(FVector(0, 0, -92.f), FRotator(0, -90.f, 0));
+}
+
+void AGTPerson::BeginPlay()
+{
+	Build();
+	Super::BeginPlay();
+}
+
+void AGTPerson::Build()
+{
+	const FLook& L = LookOf(Who);
+	const FString Root = FString::Printf(TEXT("/Game/Characters/%s/"), L.Name);
+	USkeletalMeshComponent* Body = GetMesh();
+	Body->SetSkeletalMeshAsset(Asset<USkeletalMesh>(Root + L.Body));
+	Body->SetAnimInstanceClass(UGTEliasAnimInstance::StaticClass());
+	Body->SetRelativeLocation(FVector(0, 0, -92.f + L.Soles));
+	Face->SetSkeletalMeshAsset(Asset<USkeletalMesh>(Root + L.Face));
+	Face->SetAnimInstanceClass(LoadClass<UAnimInstance>(nullptr, TEXT("/Game/Characters/MetaHumanCommon/Face/ABP_Face.ABP_Face_C")));
+	if (!Body->GetSkeletalMeshAsset())
+	{
+		// Nobody has been made for this part yet: only the voice is in the room.
+		SetActorEnableCollision(false);
+		SetActorHiddenInGame(true);
+		return;
+	}
+	// MetaHuman finds the clothes by this name.
+	USkeletalMeshComponent* Clothes = NewObject<USkeletalMeshComponent>(this, TEXT("Torso"));
+	Clothes->SetSkeletalMeshAsset(Asset<USkeletalMesh>(Root + L.Clothes));
+	Clothes->SetupAttachment(Body);
+	Clothes->RegisterComponent();
+	Parts = { Face, Clothes };
+	for (const FHair& It : L.Hairs)
+	{
+		const FString Folder = FString::Printf(TEXT("%sBuilt/%s/Grooms/"), *Root, L.Name);
+		UGroomComponent* Hair = NewObject<UGroomComponent>(this, It.Part);
+		Hair->SetupAttachment(Face);
+		Hair->AttachmentName = It.Bone;
+		Hair->GroomAsset = Asset<UGroomAsset>(Folder + It.Groom);
+		Hair->BindingAsset = Asset<UGroomBindingAsset>(Folder + It.Groom + TEXT("_Binding"));
+		for (const TCHAR* Name : It.Materials) Hair->OverrideMaterials.Add(Asset<UMaterialInterface>(Folder + Name));
+		Hair->RegisterComponent();
+		Parts.Add(Hair);
+	}
+	for (UPrimitiveComponent* Part : Parts)
+	{
+		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		if (USkeletalMeshComponent* S = Cast<USkeletalMeshComponent>(Part)) S->bUseAttachParentBound = true;
+	}
+	NewObject<UMetaHumanComponentUE>(this, TEXT("MetaHuman"))->RegisterComponent();
+}
+
+void AGTPerson::Act(const FString& Clip, bool bLoop, float BlendIn, float Rate)
+{
+	const FString Folder = FString::Printf(TEXT("/Game/Characters/%s/Anims/Acts/"), LookOf(Who).Name);
+	UAnimSequence* Move = Asset<UAnimSequence>(Folder + Clip);
+	// On the upper slot, which takes the legs along when she stands still, so her head can still turn on top of it.
+	if (UAnimInstance* Anim = GetMesh()->GetAnimInstance(); Anim && Move) Anim->PlaySlotAnimationAsDynamicMontage(Move, TEXT("Upper"), BlendIn, 0.35f, Rate, bLoop ? 10000 : 1);
+}
+
+void AGTPerson::Freeze(bool bOn)
+{
+	bFrozen = bOn;
+	GetMesh()->bPauseAnims = bOn;
+	Face->bPauseAnims = bOn;
+}
+
+FVector AGTPerson::Mouth() const { return GetMesh()->GetSkeletalMeshAsset() ? GetMesh()->GetSocketLocation(TEXT("head")) + FVector(0, 0, 2.f) : GetActorLocation() + FVector(0, 0, Who == EGTWho::Lily ? 25.f : 65.f); }
+
+FVector2D AGTPerson::HeadTurn() const
+{
+	if (WrongTurn > 0.f) return FVector2D(FMath::Min(1.f, WrongTurn) * 74.f, -4.f);
+	const AActor* At = Look.Get();
+	if (!At) return FVector2D::ZeroVector;
+	FVector To = At->GetActorLocation();
+	if (const APawn* Pawn = Cast<APawn>(At)) To = Pawn->GetPawnViewLocation();
+	const FRotator Off = ((To - Mouth()).Rotation() - GetActorRotation()).GetNormalized();
+	// Not over her shoulder.
+	if (FMath::Abs(Off.Yaw) > 105.f) return FVector2D::ZeroVector;
+	return FVector2D(FMath::Clamp(Off.Yaw, -62.0, 62.0), FMath::Clamp(Off.Pitch, -24.0, 20.0));
+}
+
+void AGTPerson::SetChip(const FLinearColor& Colour, float Power)
+{
+	for (UPrimitiveComponent* Part : Parts) for (int32 i = 0; i < Part->GetNumMaterials(); ++i)
+	{
+		const UMaterialInterface* M = Part->GetMaterial(i);
+		if (!M || !M->GetName().Contains(TEXT("Chip"))) continue;
+		UMaterialInstanceDynamic* D = Part->CreateDynamicMaterialInstance(i);
+		D->SetVectorParameterValue(TEXT("ChipLight"), Colour);
+		D->SetScalarParameterValue(TEXT("ChipPower"), Power);
+	}
+}
+
+void AGTPerson::Tick(float DeltaTime) { Super::Tick(DeltaTime); }

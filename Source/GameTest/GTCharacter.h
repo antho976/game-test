@@ -4,6 +4,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/Character.h"
 #include "GTTypes.h"
+#include "GTActs.h"
 #include "GTVault.h"
 #include "GTCharacter.generated.h"
 
@@ -94,7 +95,9 @@ public:
 	float HijackLeft() const;
 	bool WasSeenHiding() const { return bSeenHiding; }
 	bool IsReloading() const { return ReloadLeft > 0.f; }
-	bool IsBusy() const { return bVaulting || bTakedown || IsDead(); }
+	bool IsBusy() const { return bVaulting || bTakedown || IsDead() || Act.IsActive() || IsReading() || bDirected; }
+	/** Bending, reaching up or kneeling to take something or put it down. */
+	UFUNCTION(BlueprintCallable, Category = "GT") bool IsActing() const { return Act.IsActive(); }
 
 	void GivePistol(int32 Rounds);
 	void GiveMelee(EGTMelee New, int32 Uses);
@@ -102,6 +105,20 @@ public:
 	void LeaveHiding();
 	void TakeHit(float Amount, AActor* From);
 	void MakeNoise(float Radius);
+
+	/** Leans in over an open book until he moves or presses the key again. */
+	void Read(AGTProp* Book);
+	UFUNCTION(BlueprintCallable, Category = "GT") void StopReading();
+	UFUNCTION(BlueprintCallable, Category = "GT") bool IsReading() const { return Book.IsValid(); }
+	/** A cinematic has him: no input, and it says what the camera sees. Alpha 0 gives the view back. */
+	void Direct(bool bOn);
+	bool IsDirected() const { return bDirected; }
+	/** Plays one of his clips with the whole body, for a scene. No name stops at once. Without a blend out, the clip holds to its last frame. */
+	UFUNCTION(BlueprintCallable, Category = "GT") void Perform(const FString& Clip, bool bLoop, float BlendIn, float BlendOut = 0.3f);
+	void SetShot(const FVector& At, const FRotator& Turn, float Fov, float Alpha);
+	/** Lets go of what he carries, standing exactly here. */
+	void SetDownAt(const FVector& Centre);
+	virtual void CalcCamera(float DeltaTime, struct FMinimalViewInfo& Out) override;
 
 	AGTEnemy* FindTakedown() const;
 	AGTInteractable* FindInteractable() const;
@@ -121,6 +138,12 @@ public:
 
 	FGTPlayerSnapshot TakeSnapshot() const;
 	void RestoreSnapshot(const FGTPlayerSnapshot& Snapshot);
+
+	/** For the scene: he set something down, or opened and closed a book. */
+	DECLARE_DELEGATE_OneParam(FGTSetDown, AGTProp*);
+	DECLARE_DELEGATE_TwoParams(FGTRead, AGTProp*, bool);
+	FGTSetDown OnSetDown;
+	FGTRead OnRead;
 
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
@@ -174,6 +197,15 @@ private:
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UPhysicsHandleComponent> Grip;
 
 	TWeakObjectPtr<AGTProp> Held;
+	FGTAct Act;
+	TWeakObjectPtr<AGTProp> Book;
+	float ReadAlpha = 0.f;
+	FVector ReadFrom = FVector::ZeroVector;
+	FRotator ReadTurn = FRotator::ZeroRotator;
+	bool bDirected = false;
+	FVector ShotAt = FVector::ZeroVector;
+	FRotator ShotTurn = FRotator::ZeroRotator;
+	float ShotFov = 60.f, ShotAlpha = 0.f;
 	TWeakObjectPtr<AGTProp> LampPressed;
 	TWeakObjectPtr<AGTHinge> Gripped;
 	FQuat HeldTurn = FQuat::Identity;

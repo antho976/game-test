@@ -1,0 +1,32 @@
+{
+  "note": "Every spoken line of the opening. Tags in [brackets] direct Eleven v4: one mood, and never one that makes the voice drop. See planning/opening-script.md.",
+  "lines": [
+    ["L01", "lily7", "[excited] Is it on? Testing, testing. This is Private Lily Kane!"],
+    ["L02", "lily7", "[proud] This message is for Sergeant Dad. Come home safe. That's an order! Over and out."],
+    ["O01", "official", "Citizens of Halden. Tonight, at nine o'clock, every Cradle in this city receives version nine. The safest day in our history begins."],
+    ["O02", "official", "No more accidents. No more violence. No more fear. Version nine will stand watch over every man, woman and child, so that you never have to."],
+    ["O03", "official", "Older devices will not be supported. Report to your district office for replacement. Halden stands together. Good night."],
+    ["M01", "mara", "[calling out, smiling] Elias. Sergeant Kane! Dinner in ten minutes, and I need two good hands."],
+    ["E01", "elias", "[gruff, warm] Reporting for duty."],
+    ["M02", "mara", "[warm] Plates. Top shelf. And if you break another one, soldier, you're eating off the floor."],
+    ["M02b", "mara", "[laughing] Look at that. He can be trained. One more."],
+    ["L03", "lily", "[shouting, playful] Man down! Dad, my pencil went under the table!"],
+    ["E04", "elias", "[gruff, playful] Nobody gets left behind."],
+    ["L04", "lily", "[proud] Thank you, Sergeant!"],
+    ["L05", "lily", "[eager] Read me this page? You do the best lamplighter. Mom makes him sound like a dentist."],
+    ["L06", "lily", "[sincere] If you ever got lost, I'd count for you. Really loud, so you'd hear."],
+    ["M03", "mara", "[teasing] Mine's already taken the update. How's that old army relic of yours?"],
+    ["E02", "elias", "[gruff, proud] Took a bullet and still keeps time. It stays."],
+    ["M04", "mara", "[warm, serious] The war's over, Eli. You're allowed to come home."],
+    ["M05", "mara", "[warm, firm] Ten minutes, soldier. Make yourself useful."],
+    ["M06", "mara", "[cheerful] Rain, rain, and more rain. This whole city's going to float away."],
+    ["L07", "lily", "[curious] Dad? Were you ever scared? In the war?"],
+    ["E05", "elias", "[gruff, warm] Every day. Then I met your mother, and I found out what scared really was."],
+    ["M07", "mara", "[telling a funny story] So the colonel walks in. Soaking wet, no boots. He looks your father dead in the eye and he says, Kane, where in God's name is my"],
+    ["L08", "lily", "[laughing] Your what? Mom?"],
+    ["L09", "lily", "[frightened] Mom, stop it! It's not funny!"],
+    ["E03", "elias", "[commanding] Mara. Mara, look at me."],
+    ["W01", "warden", "[calm, courteous] An old lock. How rare. And who might you be?"],
+    ["M08", "mara", "[calm, even] There you are, Sergeant."]
+  ]
+}

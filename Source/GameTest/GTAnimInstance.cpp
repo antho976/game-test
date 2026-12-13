@@ -4,6 +4,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GTCharacter.h"
+#include "GTScene.h"
 #include "TwoBoneIK.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -288,6 +289,14 @@ void UGTAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		LookYaw = FMath::FInterpTo(LookYaw, bLook ? FMath::Clamp(float(Off.Yaw), -58.f, 58.f) : 0.f, DeltaSeconds, 6.f);
 		// The aiming pose hangs its head, so it is lifted until he looks along the sights.
 		LookPitch = FMath::FInterpTo(LookPitch, bAim ? 24.f : bLook ? FMath::Clamp(float(Off.Pitch), -32.f, 26.f) : 0.f, DeltaSeconds, bAim ? 14.f : 6.f);
+	}
+	else if (const AGTPerson* Person = Cast<AGTPerson>(Body))
+	{
+		// Slowly, when something else is turning it.
+		const FVector2D Turn = Person->HeadTurn();
+		const float HeadSpeed = Person->WrongTurn > 0.f ? 0.9f : 3.f;
+		LookYaw = FMath::FInterpTo(LookYaw, float(Turn.X), DeltaSeconds, HeadSpeed);
+		LookPitch = FMath::FInterpTo(LookPitch, float(Turn.Y), DeltaSeconds, HeadSpeed);
 	}
 	// The pistol pose itself points a little high.
 	AimPitch = FMath::Clamp(FRotator::NormalizeAxis(Body->GetBaseAimRotation().Pitch), -70.f, 70.f) - 11.f;

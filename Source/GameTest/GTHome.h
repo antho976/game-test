@@ -47,6 +47,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") TArray<FGTShard> Shards;
 	/** Anything attached that should go out when this is knocked hard, such as the bulb of a lamp. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") FName FragileDevice;
+	/** Lies open: he leans in and reads it instead of taking it. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") bool bReadable = false;
+	/** The way the top of the page points, in its own space. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") FVector PageTop = FVector(0, 1, 0);
 	/** Passed to the material, for example which book spine to show. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") float Variant = 0.f;
 
@@ -76,7 +80,7 @@ private:
 	bool bBroken = false;
 	bool bHeld = false;
 	float LastSound = -1.f;
-	float FreeAt = -1.f;
+	float FreeAt = -1.f, HeldFrom = -1.f;
 	TWeakObjectPtr<APawn> Holder;
 	FVector Before = FVector::ZeroVector;
 };

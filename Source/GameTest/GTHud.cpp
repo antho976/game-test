@@ -7,6 +7,8 @@
 #include "GTCharacter.h"
 #include "GTEnemy.h"
 #include "GTHiveSubsystem.h"
+#include "GTScene.h"
+#include "GTScreens.h"
 #include "GTWorld.h"
 #include "Engine/Font.h"
 #include "Fonts/FontMeasure.h"
@@ -40,7 +42,8 @@ void AGTHud::ShowSubtitle(const FString& Who, const FString& Line, float Seconds
 {
 	SubtitleWho = Who;
 	SubtitleLine = Line;
-	SubtitleUntil = GetWorld()->GetTimeSeconds() + Seconds;
+	SubtitleFrom = GetWorld()->GetTimeSeconds();
+	SubtitleUntil = SubtitleFrom + Seconds;
 }
 
 void AGTHud::SetObjective(const FString& New) { Objective = New; ObjectiveSince = GetWorld()->GetTimeSeconds(); }
@@ -81,6 +84,8 @@ void AGTHud::DrawHUD()
 	// Laid out on a 1080-high page.
 	S = Canvas->SizeY / 1080.f;
 	Now = GetWorld()->GetTimeSeconds();
+
+	if (AGTScene* Scene = AGTScene::Get(this); Scene && Scene->DrawOver(Canvas)) { DrawMessages(); return; }
 
 	const bool bDisplayGone = Player->IsHijacked(EGTHijack::Display);
 	Glitch = Player->HijackLeft() > 0.f ? 1.f : FMath::Clamp((Player->Strain - 60.f) / 60.f, 0.f, 0.5f);
@@ -212,11 +217,13 @@ void AGTHud::DrawPrompt(const AGTCharacter* Player)
 	const float X = Canvas->SizeX / S * 0.5f;
 	FString Prompt;
 	float Hold = 0.f;
+	if (Player->IsReading()) { Text(TEXT("[E] CLOSE"), X, 1040, 15, Fade(Ink, 0.5f), 0.5f); return; }
+	if (Player->IsActing() || Player->IsDirected()) return;
 	if (Player->IsHiding()) Prompt = TEXT("[E] STEP OUT");
 	else if (Player->FindTakedown()) Prompt = TEXT("[E] TAKE DOWN");
 	else if (Player->GetHeld())
 	{
-		Text(TEXT("[E] SET DOWN     [LMB] THROW     [WHEEL] TURN"), X, 985, 15, Fade(Ink, 0.5f), 0.5f);
+		Text(TEXT("[E] SET DOWN     [LMB] THROW     [WHEEL] TURN"), X, 1040, 15, Fade(Ink, 0.5f), 0.5f);
 		return;
 	}
 	else if (const AGTInteractable* Item = Player->FindInteractable())
@@ -228,7 +235,7 @@ void AGTHud::DrawPrompt(const AGTCharacter* Player)
 		FVector2D At;
 		if (GetOwningPlayerController()->ProjectWorldLocationToScreen(Item->FocusPoint(), At))
 		{
-			const float U = FMath::Clamp(float(At.X) / S, 120.f, Canvas->SizeX / S - 360.f), V = FMath::Clamp(float(At.Y) / S, 80.f, 960.f);
+			const float U = FMath::Clamp(float(At.X) / S, 120.f, Canvas->SizeX / S - 360.f), V = FMath::Clamp(float(At.Y) / S, 80.f, Now < SubtitleUntil ? 815.f : 960.f);
 			for (const FVector2D& C : { FVector2D(-7, -7), FVector2D(5, -7), FVector2D(-7, 5), FVector2D(5, 5) }) DrawRect(Fade(Ink, 0.8f), (U + C.X) * S, (V + C.Y) * S, 2.5f * S, 2.5f * S);
 			Text(Prompt, U + 20.f, V - 11.f, 16, Ink);
 			if (Hold > 0.f) Bar(U + 20.f, V + 14.f, 150, 5, Hold, Ink, 1);
@@ -250,11 +257,7 @@ void AGTHud::DrawMessages()
 		Text(TEXT("> ") + Objective.Left(Shown), 60, 56, 18, Ink);
 	}
 	if (Now < NoticeUntil) Text(Notice, X, 300, 22, Fade(Ink, NoticeUntil - Now), 0.5f);
-	if (Now < SubtitleUntil)
-	{
-		Text(SubtitleWho, X, 850, 14, FLinearColor(0.7f, 0.7f, 0.7f, 0.9f), 0.5f, false);
-		Text(SubtitleLine, X, 874, 21, FLinearColor::White, 0.5f, false);
-	}
+	if (Now < SubtitleUntil) GTScreens::DrawSubtitle(Canvas, SubtitleWho, SubtitleLine, Now - SubtitleFrom, SubtitleUntil - SubtitleFrom);
 }
 
 void AGTHud::DrawBoot()

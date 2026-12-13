@@ -280,6 +280,9 @@ void AGTCharacter::SetupPlayerInputComponent(UInputComponent* InputComp)
 
 void AGTCharacter::OnMove(const FInputActionValue& Value)
 {
+	if (bDirected) return;
+	if (IsReading()) { StopReading(); return; }
+	Act.WantsToGo(this);
 	if (IsBusy() || IsHiding()) return;
 	const FVector2D V = Value.Get<FVector2D>();
 	const FRotator Yaw(0, GetControlRotation().Yaw, 0);
@@ -289,7 +292,7 @@ void AGTCharacter::OnMove(const FInputActionValue& Value)
 
 void AGTCharacter::OnLook(const FInputActionValue& Value)
 {
-	if (IsDead()) return;
+	if (IsDead() || bDirected || IsReading()) return;
 	FVector2D V = Value.Get<FVector2D>() * (bAiming ? 0.55f : 1.f);
 	// With a hand on a door the mouse moves the door, and the view only follows a little.
 	if (Gripped.IsValid()) { GripLook += V; V *= 0.22f; }
@@ -373,6 +376,7 @@ AGTEnemy* AGTCharacter::FindTakedown() const
 
 void AGTCharacter::BeginTakedown(AGTEnemy* Target)
 {
+	Act.Stop(this);
 	TakedownTarget = Target;
 	TakedownTime = 0.f;
 	bTakedown = true;
@@ -704,7 +708,9 @@ AGTInteractable* AGTCharacter::FindInteractable() const
 void AGTCharacter::OnInteractStart()
 {
 	PressTime = 0.f;
-	if (Held.IsValid()) { DropHeld(false); return; }
+	if (IsReading()) { StopReading(); return; }
+	if (Act.IsActive() || bDirected) return;
+	if (AGTProp* Prop = Held.Get()) { if (!Act.Put(this, Prop)) DropHeld(false); return; }
 	if (IsHiding()) { LeaveHiding(); return; }
 	if (AGTEnemy* Target = FindTakedown()) { BeginTakedown(Target); return; }
 	AGTInteractable* Item = FindInteractable();
@@ -718,6 +724,8 @@ void AGTCharacter::OnInteractStart()
 		return;
 	}
 	if (AGTProp* Prop = Cast<AGTProp>(Item); Prop && !Prop->FragileDevice.IsNone()) { LampPressed = Prop; return; }
+	if (AGTProp* Prop = Cast<AGTProp>(Item); Prop && Prop->bReadable) { Read(Prop); return; }
+	if ((Item->IsA<AGTProp>() || Item->IsA<AGTPickup>()) && Act.Take(this, Item)) return;
 	if (Item->HoldSeconds <= 0.f) { Reach(Item->FocusPoint(), 0.32f); Item->Use(this); return; }
 	Using = Item;
 	InteractHeld = 0.f;
@@ -786,6 +794,80 @@ void AGTCharacter::DropHeld(bool bThrow)
 	UpdateWeaponMeshes();
 }
 
+void AGTCharacter::SetDownAt(const FVector& Centre)
+{
+	AGTProp* Prop = Held.Get();
+	if (!Prop) return;
+	const FVector Off = Centre - Prop->Mesh->Bounds.Origin;
+	// Only if it got there: something may have been in the way.
+	const bool bThere = Off.Size() < 45.f;
+	DropHeld(false);
+	if (!bThere) return;
+	Prop->Mesh->SetWorldLocation(Prop->Mesh->GetComponentLocation() + Off, false, nullptr, ETeleportType::TeleportPhysics);
+	Prop->Mesh->SetPhysicsLinearVelocity(FVector::ZeroVector);
+	Prop->Mesh->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);
+	GTSound::Play(this, GTSound::Name(Prop->Surface), Centre, 0.14f, 1.1f);
+	OnSetDown.ExecuteIfBound(Prop);
+}
+
+// ---------------------------------------------------------------- reading, and being directed
+
+void AGTCharacter::Read(AGTProp* What)
+{
+	if (!What || IsBusy()) return;
+	Book = What;
+	const FTransform& Page = What->Mesh->GetComponentTransform();
+	// Over the open pages, tilted the way a head is, with the text upright.
+	const FVector Up = Page.GetUnitAxis(EAxis::Z), Top = Page.GetRotation().RotateVector(What->PageTop).GetSafeNormal();
+	const FVector Centre = What->Mesh->Bounds.Origin;
+	ReadFrom = Centre + Up * 31.f - Top * 15.f;
+	ReadTurn = FRotationMatrix::MakeFromXZ(Centre + Up * 1.f - ReadFrom, Top).Rotator();
+	GTSound::Play(this, TEXT("Paper"), Centre, 0.3f);
+	OnRead.ExecuteIfBound(What, true);
+}
+
+void AGTCharacter::StopReading()
+{
+	if (AGTProp* What = Book.Get()) { GTSound::Play(this, TEXT("Paper"), What->Mesh->Bounds.Origin, 0.25f, 0.9f); OnRead.ExecuteIfBound(What, false); }
+	Book.Reset();
+}
+
+void AGTCharacter::Direct(bool bOn)
+{
+	bDirected = bOn;
+	if (!bOn) { if (UAnimInstance* Anim = GetMesh()->GetAnimInstance()) Anim->StopAllMontages(0.4f); return; }
+	OnInteractEnd();
+	StopReading();
+	bWantsAim = bWantsSprint = bAiming = bSprinting = false;
+	GetCharacterMovement()->StopMovementImmediately();
+}
+
+void AGTCharacter::Perform(const FString& Clip, bool bLoop, float BlendIn, float BlendOut)
+{
+	if (Clip.IsEmpty()) { if (UAnimInstance* Anim = GetMesh()->GetAnimInstance()) Anim->StopAllMontages(0.f); return; }
+	const FString Path = FString::Printf(TEXT("/Game/Characters/Elias/Anims/Acts/%s.%s"), *Clip, *Clip);
+	UAnimSequence* Move = LoadObject<UAnimSequence>(nullptr, *Path, nullptr, LOAD_Quiet | LOAD_NoWarn);
+	if (UAnimInstance* Anim = GetMesh()->GetAnimInstance(); Anim && Move) Anim->PlaySlotAnimationAsDynamicMontage(Move, TEXT("DefaultSlot"), BlendIn, BlendOut, 1.f, bLoop ? 10000 : 1);
+}
+
+void AGTCharacter::SetShot(const FVector& At, const FRotator& Turn, float Fov, float Alpha) { ShotAt = At; ShotTurn = Turn; ShotFov = Fov; ShotAlpha = Alpha; }
+
+void AGTCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& Out)
+{
+	Super::CalcCamera(DeltaTime, Out);
+	ReadAlpha = FMath::FInterpConstantTo(ReadAlpha, IsReading() ? 1.f : 0.f, DeltaTime, 2.2f);
+	auto Blend = [&Out](const FVector& At, const FRotator& Turn, float Fov, float Alpha)
+	{
+		if (Alpha <= 0.f) return;
+		const float A = FMath::SmoothStep(0.f, 1.f, Alpha);
+		Out.Location = FMath::Lerp(Out.Location, At, A);
+		Out.Rotation = FQuat::Slerp(Out.Rotation.Quaternion(), Turn.Quaternion(), A).Rotator();
+		Out.FOV = FMath::Lerp(Out.FOV, Fov, A);
+	};
+	Blend(ReadFrom, ReadTurn, 52.f, ReadAlpha);
+	Blend(ShotAt, ShotTurn, ShotFov, ShotAlpha);
+}
+
 void AGTCharacter::TickHands(float DeltaTime)
 {
 	PressTime += DeltaTime;
@@ -801,7 +883,13 @@ void AGTCharacter::TickHands(float DeltaTime)
 		const float Wide = FMath::Min(float(Box.SphereRadius), 46.f);
 		// Further out when he looks down, so a thing can be put back on the floor or a low table.
 		const float Far = 46.f + Wide * 0.85f + FMath::Max(0.f, -View.Pitch - 12.f) * 0.75f;
-		const FVector At = GetActorLocation() + FVector(0, 0, IsCrouched() ? 14.f : 36.f) + View.Vector() * Far + Right * ShoulderNow * (Wide < 16.f ? 16.f : 5.f);
+		FVector At = GetActorLocation() + FVector(0, 0, IsCrouched() ? 14.f : 36.f) + View.Vector() * Far + Right * ShoulderNow * (Wide < 16.f ? 16.f : 5.f);
+		// On its way up from where it lay, or down to where it will stand.
+		if (Act.IsActive())
+		{
+			const float Up = Act.Carried();
+			At = FMath::Lerp(Act.Place(), At, Up) + FVector(0, 0, 9.f * FMath::Sin(Up * PI));
+		}
 		const FQuat Turn = FRotator(0, GetControlRotation().Yaw + HeldSpin, 0).Quaternion() * HeldTurn;
 		Grip->SetTargetLocationAndRotation(At, Turn.Rotator());
 		// Snagged on something and left behind.
@@ -820,7 +908,13 @@ void AGTCharacter::TickHands(float DeltaTime)
 			Want[i] = Box.Origin + Right * Side * (FMath::Min(float(Span.X), 24.f) + 2.f) - Ahead * 3.f;
 		}
 		// Carrying, he faces where he looks.
-		if (GetVelocity().Size2D() < 20.f) SetActorRotation(FMath::RInterpTo(GetActorRotation(), FRotator(0, GetControlRotation().Yaw, 0), DeltaTime, 7.f));
+		if (GetVelocity().Size2D() < 20.f && !Act.IsActive()) SetActorRotation(FMath::RInterpTo(GetActorRotation(), FRotator(0, GetControlRotation().Yaw, 0), DeltaTime, 7.f));
+	}
+	else if (Act.IsActive() && Act.HandAlpha() > 0.05f)
+	{
+		const int32 Hand = 1;
+		bUse[Hand] = true;
+		Want[Hand] = Act.Place();
 	}
 	else if (AGTHinge* Hinge = Gripped.Get())
 	{
@@ -871,6 +965,7 @@ void AGTCharacter::Tick(float DeltaTime)
 			MakeNoise(bSprinting ? 700.f : 420.f);
 		}
 	}
+	Act.Tick(this, DeltaTime);
 	Vault.Tick(this, DeltaTime);
 	bVaulting = Vault.IsActive();
 	if (bTakedown) TickTakedown(DeltaTime);
@@ -985,6 +1080,8 @@ void AGTCharacter::RestoreSnapshot(const FGTPlayerSnapshot& In)
 	if (UAnimInstance* Anim = GetMesh()->GetAnimInstance()) Anim->StopAllMontages(0.f);
 
 	Vault.Stop(this);
+	Act.Stop(this, 0.f);
+	StopReading();
 	VaultWanted = 0.f;
 	bVaulting = bTakedown = bAiming = bSprinting = bSwingPending = false;
 	TakedownTarget.Reset();

@@ -36,7 +36,7 @@ private:
 	UPROPERTY() TObjectPtr<UFont> Mono;
 
 	FString Objective, SubtitleWho, SubtitleLine, Notice;
-	float SubtitleUntil = 0.f, NoticeUntil = 0.f, ObjectiveSince = 0.f;
+	float SubtitleFrom = 0.f, SubtitleUntil = 0.f, NoticeUntil = 0.f, ObjectiveSince = 0.f;
 	float S = 1.f, Now = 0.f, Glitch = 0.f;
 	FVector2D Jitter = FVector2D::ZeroVector;
 };

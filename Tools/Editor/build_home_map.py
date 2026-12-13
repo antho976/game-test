@@ -2,6 +2,7 @@
 import unreal, json, math
 
 MAP, KIT = "/Game/Maps/Lvl_Home", "/Game/Home"
+PAGE_TOP = (0, -1, 0)                                 # which way the top of the open book's page lies, on its own mesh
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 room, shards = json.load(open(ROOT + "Saved/HomeFbx/room.json")), json.load(open(ROOT + "Saved/HomeFbx/shards.json"))
 levels, actors, lib = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem), unreal.get_editor_subsystem(unreal.EditorActorSubsystem), unreal.EditorAssetLibrary
@@ -122,6 +123,18 @@ for sound, where, volume, everywhere in (("RainGlass", (7.1, 2.3, 1.5), .55, Fal
     a = spawn(GT("GTAmbience"), where, (0, 0, 0), "Sound " + sound, "Outside"); a.set_editor_properties(dict(sound=sound, volume=volume, everywhere=everywhere))
 spawn(unreal.CameraActor, (3.5, 2.3, 1.6), label="Photo camera")       # used by the screenshot script only
 nav = actors.spawn_actor_from_class(unreal.NavMeshBoundsVolume, at((2.6, 2.6, 1.0))); nav.set_actor_scale3d(V(5.2, 3.2, 1.6)); nav.set_actor_label("Nav")
+
+# ---- the opening: who is in the flat, and what they ask him for
+director = spawn(GT("GTScene"), (2.55, 2.35, 1.2), label="Opening", folder="Scene")
+for who, where, yaw in (("MARA", (3.22, .98, .94), 90), ("LILY", (2.47, 2.98, .94), 90)):
+    a = spawn(GT("GTPerson"), where, (0, 0, 0), who.title(), "Scene"); a.set_editor_property("who", getattr(unreal.GTWho, who)); a.set_actor_rotation(unreal.Rotator(roll=0, pitch=0, yaw=yaw), False)
+for a in actors.get_all_level_actors():
+    if isinstance(a, unreal.GTProp) and a.mesh.static_mesh and a.mesh.static_mesh.get_name() == "SM_BookOpen": a.set_editor_properties(dict(readable=True, page_top=V(*PAGE_TOP)))
+    if a.get_actor_label() == "Screen": a.mesh.set_material([str(n) for n in a.mesh.get_material_slot_names()].index("Screen"), lib.load_asset("/Game/Screens/MI_BroadcastFlat"))
+if lib.does_asset_exist(KIT + "/Meshes/SM_Pencil"):
+    a = spawn(GT("GTProp"), (2.78, 2.30, .006), (0, 0, 37), "Pencil", "Loose"); a.mesh.set_static_mesh(mesh("SM_Pencil"))
+    a.set_editor_properties(dict(label="PENCIL", surface=unreal.GTSurface.WOOD, mass=.02))
+
 # Channel 0: every lamp. Channel 1: the player alone. Channel 2: the flat alone, see "only" in room.py.
 for a in actors.get_all_level_actors():
     for c in a.get_components_by_class(unreal.MeshComponent): c.set_lighting_channels(True, False, True)

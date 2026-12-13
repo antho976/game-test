@@ -121,9 +121,17 @@ void AGTProp::SetHeld(bool bNew, APawn* By)
 		Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
 		// Otherwise the view jumps forward when the thing he carries comes between him and the camera.
 		Mesh->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+		// The plate he takes must not drag the pile along: it passes other loose things until it is clear of them.
+		Mesh->SetCollisionResponseToChannel(ECC_PhysicsBody, ECR_Ignore);
+		HeldFrom = GetWorld()->GetTimeSeconds();
 		FreeAt = -1.f;
 	}
-	else FreeAt = GetWorld()->GetTimeSeconds() + 0.35f;
+	else
+	{
+		Mesh->SetCollisionResponseToChannel(ECC_PhysicsBody, ECR_Block);
+		HeldFrom = -1.f;
+		FreeAt = GetWorld()->GetTimeSeconds() + 0.35f;
+	}
 }
 
 void AGTProp::Tick(float DeltaTime)
@@ -131,6 +139,15 @@ void AGTProp::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	if (bBroken) return;
 	if (Mesh->IsSimulatingPhysics()) Before = Mesh->GetPhysicsLinearVelocity();
+	if (HeldFrom > 0.f && GetWorld()->GetTimeSeconds() > HeldFrom + 0.3f)
+	{
+		FCollisionQueryParams Self(SCENE_QUERY_STAT(GTClear), false, this);
+		if (!GetWorld()->OverlapAnyTestByObjectType(Mesh->Bounds.Origin, FQuat::Identity, FCollisionObjectQueryParams(ECC_PhysicsBody), FCollisionShape::MakeBox(Mesh->Bounds.BoxExtent + FVector(1.f)), Self))
+		{
+			Mesh->SetCollisionResponseToChannel(ECC_PhysicsBody, ECR_Block);
+			HeldFrom = -1.f;
+		}
+	}
 	if (FreeAt > 0.f && GetWorld()->GetTimeSeconds() > FreeAt)
 	{
 		// Solid to him again once it is clear of his body.
