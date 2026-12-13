@@ -11,7 +11,7 @@ Written on 13 December 2026 for `opening-script-2.md`. Counts are estimates made
 | People | Elias, Maria, Lily | 4 |
 | New outfits and looks for people | - | 3 |
 | Animations | Walking, jogging, crouching, pistol, 23 acted clips | about 30 |
-| Voice lines | 28, nearly all replaced | 51 |
+| Voice lines | 28, nearly all replaced | 47 |
 | Sounds | 117 | about 30 |
 
 ## Places
