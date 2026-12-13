@@ -1,6 +1,7 @@
 """Paints the clothes: stitching, puckered seams, fading, grime, leather. Needs numpy, scipy and pillow (plain Python, not Blender).
 Writes tex/T_Elias_<set>_{BC,N,ORM}.png. Normal maps are in Unreal's (DirectX) convention."""
 import os, sys
+WHO = "Elias"      # another character's paint script sets its own name
 import numpy as np
 from scipy import ndimage as nd
 from PIL import Image, ImageDraw
@@ -59,7 +60,7 @@ class Cloth:
         n = s.size; px = s.m / n; ix = tuple(nd.distance_transform_edt(~s.mask, return_distances=False, return_indices=True)); gy, gx = np.gradient(nd.gaussian_filter(s.h[ix], .6)); D = np.stack([-gx / px, gy / px, np.ones_like(gx)], -1); N = np.stack([s.N[..., 0] + D[..., 0] * s.N[..., 2], s.N[..., 1] + D[..., 1] * s.N[..., 2], s.N[..., 2]], -1); N /= np.linalg.norm(N, axis=-1, keepdims=True); N[..., 1] *= -1
         metal = np.zeros((n, n), f32) if metal is None else metal
         a = np.clip(1 - (1 - s.ao) * occ, 0, 1) * np.clip(1 + nd.gaussian_filter(s.h, 1) * 500 * 0, 0, 1); c = np.clip(col, 0, 1); c = np.where(c <= .0031308, c * 12.92, 1.055 * np.power(c.clip(1e-6), 1 / 2.4) - .055)
-        for nm, v in (("BC", c), ("N", N * .5 + .5), ("ORM", np.stack([a, rough, metal], -1))): Image.fromarray((np.clip(v[ix], 0, 1) * 255 + rng.random((n, n, 1)) * .9).clip(0, 255).astype(np.uint8)).save(f"{OUT}/T_Elias_{s.name}_{nm}.png")
+        for nm, v in (("BC", c), ("N", N * .5 + .5), ("ORM", np.stack([a, rough, metal], -1))): Image.fromarray((np.clip(v[ix], 0, 1) * 255 + rng.random((n, n, 1)) * .9).clip(0, 255).astype(np.uint8)).save(f"{OUT}/T_{WHO}_{s.name}_{nm}.png")
         print(f"PAINT {s.name}: {n}px, sculpt pixels repaired {getattr(s, 'miss', 0):.2%}", flush=True)
 
 
@@ -114,4 +115,5 @@ def hardware():
 
 
 ALL = dict(Jacket=jacket, Trousers=trousers, Shirt=shirt, Boots=boots, Hardware=hardware)
-for n in sys.argv[1:] or ALL: ALL[n]()
+if __name__ == "__main__":
+    for n in sys.argv[1:] or ALL: ALL[n]()

@@ -59,7 +59,9 @@ def inst(s, parent, weave=None, **num):
     MEL.update_material_instance(i); return i
 
 
-cloth, solid = master("M_EliasCloth", True), master("M_EliasSolid", False)
+# Built once: emptying a material that is already loaded crashes the editor. Delete the two assets first to build them again.
+ready = lambda n, cloth: unreal.load_asset(f"{ROOT}/{n}") if EAL.does_asset_exist(f"{ROOT}/{n}") else master(n, cloth)
+cloth, solid = ready("M_EliasCloth", True), ready("M_EliasSolid", False)
 MI = {"Jacket": inst("Jacket", cloth, "T_Fabric_Canvas_N", WeaveTiling=210, WeaveStrength=.45, CreaseTiling=3.2, CreaseStrength=.55), "Trousers": inst("Trousers", cloth, "T_Fabric_Twill_N", WeaveTiling=190, WeaveStrength=.45, CreaseTiling=3, CreaseStrength=.45), "Shirt": inst("Shirt", cloth, "T_Fabric_Knit_N", WeaveTiling=60, WeaveStrength=.4, Fuzz=.6, CreaseTiling=1.5, CreaseStrength=.35), "Boots": inst("Boots", solid), "Hardware": inst("Hardware", solid)}
 MEL.set_material_instance_vector_parameter_value(MI["Hardware"], "Glow", unreal.LinearColor(6, 1.6, .15, 1)); MEL.update_material_instance(MI["Hardware"])
 
@@ -69,5 +71,5 @@ mesh = task(f"{WORK}/fbx/outfit.fbx", ROOT, "SKM_Elias_Outfit", o); mats = mesh.
 new = []
 for m in mats:                                           # the list holds copies, so it is built again and set as a whole
     k = str(m.get_editor_property("material_slot_name")); new.append(unreal.SkeletalMaterial(material_interface=MI[k.replace("M_Elias_", "").split("_")[0]], material_slot_name=k))
-mats = new; mesh.set_editor_property("materials", mats); EAL.save_directory(ROOT, only_if_is_dirty=False, recursive=True)
+mats = new; mesh.set_editor_property("materials", mats); lods = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem); lods.regenerate_lod(mesh, 4, True, False); EAL.save_directory(ROOT, only_if_is_dirty=False, recursive=True)
 b = mesh.get_bounds(); (str(mesh.get_editor_property("skeleton").get_path_name()), [str(m.get_editor_property("material_slot_name")) + " " + m.get_editor_property("material_interface").get_name() for m in mats], str(b.origin), str(b.box_extent))

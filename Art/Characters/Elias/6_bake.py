@@ -2,7 +2,7 @@
 import sys, os, time; sys.path.insert(0, os.path.dirname(__file__))
 from tailor import *
 bpy.ops.wm.open_mainfile(filepath=f"{WORK}/b/game.blend"); OUT = f"{WORK}/tex"; os.makedirs(OUT, exist_ok=True)
-SETS = {"Jacket": (4096, ["Jacket_high", "Collar_high"]), "Trousers": (4096, ["Trousers_high"]), "Shirt": (2048, ["Shirt_high"]), "Boots": (2048, ["BootUpper_high", "BootLaces_high"]), "Hardware": (1024, [])}
+SETS = globals().get("SETS") or {"Jacket": (4096, ["Jacket_high", "Collar_high"]), "Trousers": (4096, ["Trousers_high"]), "Shirt": (2048, ["Shirt_high"]), "Boots": (2048, ["BootUpper_high", "BootLaces_high"]), "Hardware": (1024, [])}
 only = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(SETS)
 sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.use_denoising = False; sc.render.bake.margin = 0
 sc.world = sc.world or bpy.data.worlds.new("w"); sc.world.light_settings.distance = .045
@@ -67,6 +67,6 @@ for n in only:
     o.hide_render = True
     if hi: bake(b, n + "_nrm", size, "NORMAL", 4, [bpy.data.objects[h] for h in hi])
     bake(b, n + "_pos", size // 2, "EMIT", 1, emit="pos")
-    if n in ("Boots", "Hardware"): bake(b, n + "_part", size, "EMIT", 1, emit="part")
+    if "part" in o.data.attributes: bake(b, n + "_part", size, "EMIT", 1, emit="part")
     bake(b, n + "_ao", size // 2, "AO", 48)
     bpy.data.objects.remove(b); o.hide_render = False

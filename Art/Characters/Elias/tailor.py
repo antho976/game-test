@@ -262,8 +262,8 @@ def neck_hole(o, rx, rv):
                 if kill[w.index] and w.index not in seen: seen.add(w.index); todo.append(w.index)
     bmesh.ops.delete(bm, geom=[bm.verts[i] for i in seen], context="VERTS")
     for _ in range(2):                                   # no hanging corners
-        bmesh.ops.delete(bm, geom=[w for w in bm.verts if len(w.link_faces) < 2 and abs(w.co.x) < rx * 1.4 and w.co.z > 1.42], context="VERTS")
-    edge = [w for w in bm.verts if w.is_boundary and abs(w.co.x) < rx * 1.5 and w.co.z > 1.42]
+        bmesh.ops.delete(bm, geom=[w for w in bm.verts if len(w.link_faces) < 2 and abs(w.co.x) < rx * 1.4 and w.co.z > NECK_C[2] - .117], context="VERTS")
+    edge = [w for w in bm.verts if w.is_boundary and abs(w.co.x) < rx * 1.5 and w.co.z > NECK_C[2] - .117]
     for w in edge:
         x, v, h = neck_space(np.array(w.co)); f = max(math.hypot(x / rx, v / rv), 1e-6); w.co += Vector(np.array([1, 0, 0]) * x * (1 / f - 1) + NECK_V * v * (1 / f - 1))
     for _ in range(12):
