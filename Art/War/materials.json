@@ -1,0 +1,1046 @@
+{
+ "Concrete": {
+  "reuse": true
+ },
+ "FloorConcrete": {
+  "reuse": true
+ },
+ "SteelPaint": {
+  "reuse": true
+ },
+ "BlackSteel": {
+  "reuse": true
+ },
+ "Steel": {
+  "reuse": true
+ },
+ "CastIron": {
+  "reuse": true
+ },
+ "Rubber": {
+  "reuse": true
+ },
+ "WoodOiled": {
+  "reuse": true
+ },
+ "Glass": {
+  "reuse": true
+ },
+ "Plastic": {
+  "reuse": true
+ },
+ "Conduit": {
+  "reuse": true
+ },
+ "Fracture": {
+  "reuse": true
+ },
+ "Dark": {
+  "reuse": true
+ },
+ "Copper": {
+  "reuse": true
+ },
+ "WarMud": {
+  "set": "WarMud",
+  "params": {
+   "Tiles": 0.5882,
+   "Tint": [
+    0.56,
+    0.49,
+    0.41
+   ],
+   "Recolor": 0.15,
+   "Lum": 0.077,
+   "Contrast": 1,
+   "Vary": 0.75,
+   "Blotch": 0.45,
+   "Dirt": 0.55,
+   "DirtTint": [
+    0.45,
+    0.42,
+    0.4
+   ],
+   "Dust": 0,
+   "Wear": 0.46,
+   "WearTint": [
+    0.02,
+    0.017,
+    0.013
+   ],
+   "WearRough": 0.12,
+   "RMin": 0.3,
+   "RMax": 1.15,
+   "Smear": 0.25,
+   "BumpAmount": 1.05,
+   "WearTiles": 0.37,
+   "Specular": 0.5
+  }
+ },
+ "WarEarth": {
+  "set": "WarEarth",
+  "params": {
+   "Tiles": 0.5,
+   "Tint": [
+    0.085,
+    0.066,
+    0.048
+   ],
+   "Recolor": 0.8,
+   "Lum": 0.093,
+   "Contrast": 1,
+   "Vary": 0.65,
+   "Blotch": 0.5,
+   "Dirt": 0.75,
+   "DirtTint": [
+    0.42,
+    0.4,
+    0.38
+   ],
+   "Dust": 0,
+   "Wear": 0.36,
+   "WearTint": [
+    0.03,
+    0.024,
+    0.018
+   ],
+   "WearRough": 0.22,
+   "RMin": 0.1,
+   "RMax": 0.82,
+   "Smear": 0.3,
+   "BumpAmount": 1.7,
+   "WearTiles": 0.43
+  }
+ },
+ "WarWater": {
+  "set": "WarMud",
+  "params": {
+   "Tiles": 0.3846,
+   "Tint": [
+    0.012,
+    0.01,
+    0.007
+   ],
+   "Recolor": 1,
+   "Lum": 0.077,
+   "Contrast": 0.3,
+   "Vary": 0,
+   "Blotch": 0.3,
+   "Dirt": 0,
+   "Dust": 0,
+   "Wear": 0,
+   "RMin": 0.03,
+   "RMax": 0.05,
+   "Smear": 0.03,
+   "BumpAmount": 0.05,
+   "WearTiles": 0.3,
+   "Specular": 0.55
+  }
+ },
+ "WarPlank": {
+  "set": "WarPlank",
+  "params": {
+   "Tiles": 0.5,
+   "Tint": [
+    1.05,
+    1.0,
+    0.95
+   ],
+   "Recolor": 0.15,
+   "Lum": 0.064,
+   "Contrast": 1,
+   "Vary": 0.8,
+   "Blotch": 0.45,
+   "Dirt": 0.8,
+   "DirtTint": [
+    0.36,
+    0.32,
+    0.27
+   ],
+   "Dust": 0,
+   "Wear": 0.34,
+   "WearTint": [
+    0.115,
+    0.088,
+    0.062
+   ],
+   "WearRough": 0.8,
+   "RMin": 0.12,
+   "RMax": 0.95,
+   "Smear": 0.4,
+   "BumpAmount": 1.5,
+   "WearTiles": 1.3
+  }
+ },
+ "WarLog": {
+  "set": "WarPlank",
+  "params": {
+   "Tiles": 0.8333,
+   "Tint": [
+    0.105,
+    0.086,
+    0.066
+   ],
+   "Recolor": 0.8,
+   "Lum": 0.064,
+   "Contrast": 0.8,
+   "Vary": 0.6,
+   "Blotch": 0.5,
+   "Dirt": 0.8,
+   "DirtTint": [
+    0.36,
+    0.32,
+    0.27
+   ],
+   "Dust": 0,
+   "Wear": 0.32,
+   "WearTint": [
+    0.14,
+    0.11,
+    0.075
+   ],
+   "WearRough": 0.85,
+   "RMin": 0.2,
+   "RMax": 1.0,
+   "Smear": 0.4,
+   "BumpAmount": 1.9,
+   "WearTiles": 1.1
+  }
+ },
+ "WarBurnt": {
+  "set": "WarPlank",
+  "params": {
+   "Tiles": 0.8333,
+   "Tint": [
+    0.013,
+    0.012,
+    0.012
+   ],
+   "Recolor": 1,
+   "Lum": 0.064,
+   "Contrast": 1,
+   "Vary": 0.5,
+   "Blotch": 0.6,
+   "Dirt": 0.5,
+   "DirtTint": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "Dust": 0.2,
+   "Wear": 0.25,
+   "WearTint": [
+    0.085,
+    0.06,
+    0.04
+   ],
+   "WearRough": 0.9,
+   "RMin": 0.35,
+   "RMax": 1.0,
+   "Smear": 0.3,
+   "BumpAmount": 2.2,
+   "WearTiles": 0.9
+  }
+ },
+ "WarIron": {
+  "set": "WarRust",
+  "params": {
+   "Tiles": 0.4545,
+   "Tint": [
+    0.175,
+    0.17,
+    0.16
+   ],
+   "Recolor": 0.78,
+   "Lum": 0.066,
+   "Contrast": 0.75,
+   "Vary": 0.35,
+   "Blotch": 0.5,
+   "Dirt": 0.9,
+   "DirtTint": [
+    0.42,
+    0.28,
+    0.19
+   ],
+   "Dust": 0,
+   "Wear": 0.42,
+   "WearTint": [
+    0.085,
+    0.032,
+    0.012
+   ],
+   "WearRough": 0.85,
+   "WearMetal": 0.1,
+   "Metal": 0.45,
+   "RMin": 0.16,
+   "RMax": 0.8,
+   "Smear": 0.35,
+   "BumpAmount": 0.9,
+   "WearTiles": 0.8
+  }
+ },
+ "WarRust": {
+  "set": "WarRust",
+  "params": {
+   "Tiles": 0.9091,
+   "Tint": [
+    0.62,
+    0.6,
+    0.6
+   ],
+   "Recolor": 0.15,
+   "Lum": 0.066,
+   "Contrast": 1,
+   "Vary": 0.5,
+   "Blotch": 0.5,
+   "Dirt": 0.8,
+   "DirtTint": [
+    0.4,
+    0.34,
+    0.3
+   ],
+   "Dust": 0,
+   "Wear": 0.28,
+   "WearTint": [
+    0.2,
+    0.18,
+    0.16
+   ],
+   "WearRough": 0.4,
+   "WearMetal": 0.9,
+   "Metal": 0.2,
+   "RMin": 0.2,
+   "RMax": 0.95,
+   "Smear": 0.3,
+   "BumpAmount": 1.2,
+   "WearTiles": 1.4
+  }
+ },
+ "WarWire": {
+  "set": "WarRust",
+  "params": {
+   "Tiles": 2.0,
+   "Tint": [
+    0.085,
+    0.06,
+    0.045
+   ],
+   "Recolor": 0.8,
+   "Lum": 0.066,
+   "Contrast": 0.8,
+   "Vary": 0.5,
+   "Blotch": 0.5,
+   "Dirt": 0.5,
+   "Dust": 0,
+   "Wear": 0.3,
+   "WearTint": [
+    0.3,
+    0.28,
+    0.26
+   ],
+   "WearRough": 0.35,
+   "WearMetal": 1,
+   "Metal": 0.6,
+   "RMin": 0.25,
+   "RMax": 0.7,
+   "BumpAmount": 0.5
+  }
+ },
+ "WarHessian": {
+  "set": "WarHessian",
+  "params": {
+   "Tiles": 3.7313,
+   "Tint": [
+    0.195,
+    0.16,
+    0.112
+   ],
+   "Recolor": 0.8,
+   "Lum": 0.212,
+   "Contrast": 0.9,
+   "Vary": 0.6,
+   "Blotch": 0.75,
+   "Dirt": 0.95,
+   "DirtTint": [
+    0.3,
+    0.25,
+    0.2
+   ],
+   "Dust": 0,
+   "Wear": 0.2,
+   "WearTint": [
+    0.03,
+    0.024,
+    0.018
+   ],
+   "WearRough": 0.3,
+   "RMin": 0.42,
+   "RMax": 1.0,
+   "Smear": 0.4,
+   "BumpAmount": 1.6,
+   "WearTiles": 0.75
+  }
+ },
+ "WarOliveWood": {
+  "set": "WarPlank",
+  "params": {
+   "Tiles": 0.5,
+   "Tint": [
+    0.07,
+    0.07,
+    0.042
+   ],
+   "Recolor": 0.85,
+   "Lum": 0.064,
+   "Contrast": 0.7,
+   "Vary": 0.35,
+   "Blotch": 0.5,
+   "Dirt": 0.9,
+   "DirtTint": [
+    0.36,
+    0.3,
+    0.24
+   ],
+   "Dust": 0,
+   "Wear": 0.46,
+   "WearTint": [
+    0.17,
+    0.125,
+    0.08
+   ],
+   "WearRough": 0.85,
+   "RMin": 0.15,
+   "RMax": 0.95,
+   "Smear": 0.35,
+   "Scratch": 0.35,
+   "BumpAmount": 1.3,
+   "WearTiles": 1.5
+  }
+ },
+ "WarRope": {
+  "set": "WarHessian",
+  "params": {
+   "Tiles": 10.0,
+   "Tint": [
+    0.2,
+    0.155,
+    0.1
+   ],
+   "Recolor": 0.8,
+   "Lum": 0.212,
+   "Contrast": 1,
+   "Vary": 0.2,
+   "Dirt": 0.9,
+   "DirtTint": [
+    0.35,
+    0.28,
+    0.22
+   ],
+   "Wear": 0,
+   "RMin": 0.5,
+   "RMax": 1.0,
+   "BumpAmount": 1.5
+  }
+ },
+ "WarBunker": {
+  "set": "WarBunker",
+  "params": {
+   "Tiles": 0.5,
+   "Tint": [
+    0.66,
+    0.66,
+    0.64
+   ],
+   "Recolor": 0.2,
+   "Lum": 0.198,
+   "Contrast": 1.1,
+   "Vary": 0.25,
+   "Blotch": 0.5,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.17,
+    0.16,
+    0.15
+   ],
+   "Dust": 0,
+   "Wear": 0.07,
+   "WearTint": [
+    0.085,
+    0.082,
+    0.075
+   ],
+   "WearRough": 0.25,
+   "RMin": 0.0,
+   "RMax": 0.95,
+   "Smear": 0.55,
+   "BumpAmount": 1.6,
+   "WearTiles": 0.24
+  }
+ },
+ "WarAggregate": {
+  "set": "WarAggregate",
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.46,
+    0.43,
+    0.39
+   ],
+   "Recolor": 0.35,
+   "Lum": 0.286,
+   "Contrast": 1.3,
+   "Vary": 0.4,
+   "Blotch": 0.4,
+   "Dirt": 0.9,
+   "DirtTint": [
+    0.35,
+    0.32,
+    0.28
+   ],
+   "Dust": 0,
+   "Wear": 0,
+   "RMin": 0.3,
+   "RMax": 1.2,
+   "Smear": 0.3,
+   "BumpAmount": 2.2,
+   "WearTiles": 0.6
+  }
+ },
+ "WarFloor": {
+  "set": "WarBunker",
+  "params": {
+   "Tiles": 0.5,
+   "Tint": [
+    0.4,
+    0.39,
+    0.37
+   ],
+   "Recolor": 0.2,
+   "Lum": 0.198,
+   "Contrast": 1.1,
+   "Vary": 0.3,
+   "Blotch": 0.8,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.16,
+    0.14,
+    0.12
+   ],
+   "Dust": 0,
+   "Wear": 0.56,
+   "WearTint": [
+    0.04,
+    0.037,
+    0.032
+   ],
+   "WearRough": 0.07,
+   "RMin": 0.0,
+   "RMax": 0.85,
+   "Smear": 0.5,
+   "BumpAmount": 1.2,
+   "WearTiles": 0.3
+  }
+ },
+ "WarRustPaint": {
+  "set": "WarRust",
+  "params": {
+   "Tiles": 0.7692,
+   "Tint": [
+    0.095,
+    0.08,
+    0.068
+   ],
+   "Recolor": 0.65,
+   "Lum": 0.066,
+   "Contrast": 1.0,
+   "Vary": 0.2,
+   "Blotch": 0.6,
+   "Dirt": 0.8,
+   "DirtTint": [
+    0.35,
+    0.28,
+    0.22
+   ],
+   "Dust": 0.1,
+   "Wear": 0.45,
+   "WearTint": [
+    0.13,
+    0.055,
+    0.026
+   ],
+   "WearRough": 0.8,
+   "WearMetal": 0.15,
+   "Metal": 0.15,
+   "RMin": 0.2,
+   "RMax": 0.85,
+   "Smear": 0.35,
+   "BumpAmount": 0.9,
+   "WearTiles": 0.9
+  }
+ },
+ "WarGatePaint": {
+  "set": "PaintedMetal",
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.06,
+    0.066,
+    0.058
+   ],
+   "Recolor": 0.92,
+   "Lum": 0.06,
+   "Contrast": 1.0,
+   "Vary": 0.12,
+   "Blotch": 0.6,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.34,
+    0.22,
+    0.14
+   ],
+   "Dust": 0.1,
+   "Wear": 0.6,
+   "WearTint": [
+    0.15,
+    0.085,
+    0.05
+   ],
+   "WearRough": 0.55,
+   "WearMetal": 0.5,
+   "RMin": 0.18,
+   "RMax": 0.75,
+   "Smear": 0.4,
+   "Scratch": 0.35,
+   "BumpAmount": 1.0,
+   "WearTiles": 0.55,
+   "Grime": 0.8
+  }
+ },
+ "WarRedPaint": {
+  "set": "PaintedMetal",
+  "params": {
+   "Tiles": 1.6667,
+   "Tint": [
+    0.23,
+    0.022,
+    0.012
+   ],
+   "Recolor": 0.97,
+   "Lum": 0.06,
+   "Contrast": 0.5,
+   "Vary": 0.1,
+   "Blotch": 0.4,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.3,
+    0.22,
+    0.18
+   ],
+   "Dust": 0.2,
+   "Wear": 0.55,
+   "WearTint": [
+    0.22,
+    0.2,
+    0.18
+   ],
+   "WearRough": 0.38,
+   "WearMetal": 0.9,
+   "RMin": 0.22,
+   "RMax": 0.7,
+   "Smear": 0.3,
+   "Scratch": 0.35,
+   "BumpAmount": 0.5,
+   "WearTiles": 2.4
+  }
+ },
+ "WarOlive": {
+  "set": "PaintedMetal",
+  "params": {
+   "Tiles": 1.25,
+   "Tint": [
+    0.052,
+    0.056,
+    0.034
+   ],
+   "Recolor": 0.95,
+   "Lum": 0.06,
+   "Contrast": 0.6,
+   "Vary": 0.2,
+   "Blotch": 0.4,
+   "Dirt": 0.9,
+   "DirtTint": [
+    0.45,
+    0.36,
+    0.26
+   ],
+   "Dust": 0.2,
+   "Wear": 0.55,
+   "WearTint": [
+    0.21,
+    0.19,
+    0.165
+   ],
+   "WearRough": 0.4,
+   "WearMetal": 0.85,
+   "RMin": 0.28,
+   "RMax": 0.78,
+   "Smear": 0.35,
+   "Scratch": 0.3,
+   "BumpAmount": 0.5,
+   "WearTiles": 1.7
+  }
+ },
+ "WarScorched": {
+  "set": "WarRust",
+  "params": {
+   "Tiles": 0.5556,
+   "Tint": [
+    0.06,
+    0.045,
+    0.036
+   ],
+   "Recolor": 0.65,
+   "Lum": 0.066,
+   "Contrast": 1.0,
+   "Vary": 0.3,
+   "Blotch": 0.8,
+   "Dirt": 0.8,
+   "DirtTint": [
+    0.25,
+    0.24,
+    0.24
+   ],
+   "Dust": 0.1,
+   "Wear": 0.35,
+   "WearTint": [
+    0.22,
+    0.085,
+    0.035
+   ],
+   "WearRough": 0.85,
+   "WearMetal": 0.1,
+   "Metal": 0.3,
+   "RMin": 0.3,
+   "RMax": 0.95,
+   "Smear": 0.35,
+   "BumpAmount": 1.2,
+   "WearTiles": 0.5
+  }
+ },
+ "WarCanvas": {
+  "set": "Linen",
+  "parent": "Cloth",
+  "params": {
+   "Tiles": 4.5455,
+   "Wear": 0,
+   "Tint": [
+    0.085,
+    0.08,
+    0.05
+   ],
+   "Recolor": 1,
+   "Lum": 0.38,
+   "Blotch": 0.7,
+   "RMin": 0.6,
+   "RMax": 1.0,
+   "Fuzz": [
+    0.008,
+    0.008,
+    0.005
+   ],
+   "BumpAmount": 1.2,
+   "Dirt": 0.8,
+   "DirtTint": [
+    0.35,
+    0.28,
+    0.22
+   ],
+   "WearTiles": 0.9
+  }
+ },
+ "WarWeb": {
+  "set": "Waffle",
+  "parent": "Cloth",
+  "params": {
+   "Tiles": 10.0,
+   "Wear": 0,
+   "Tint": [
+    0.105,
+    0.092,
+    0.055
+   ],
+   "Recolor": 1,
+   "Lum": 0.4,
+   "Blotch": 0.5,
+   "RMin": 0.6,
+   "RMax": 1.0,
+   "Fuzz": [
+    0.01,
+    0.009,
+    0.006
+   ],
+   "BumpAmount": 1.0,
+   "Dirt": 0.9
+  }
+ },
+ "WarBlanket": {
+  "set": "Wool",
+  "parent": "Cloth",
+  "params": {
+   "Tiles": 3.7037,
+   "Wear": 0,
+   "Tint": [
+    0.082,
+    0.07,
+    0.055
+   ],
+   "Recolor": 0.9,
+   "Lum": 0.16,
+   "Blotch": 0.6,
+   "RMin": 0.7,
+   "RMax": 1.0,
+   "Fuzz": [
+    0.018,
+    0.016,
+    0.013
+   ],
+   "BumpAmount": 1.5,
+   "Dirt": 0.7,
+   "WearTiles": 0.7
+  }
+ },
+ "WarMattress": {
+  "set": "Linen",
+  "parent": "Cloth",
+  "params": {
+   "Tiles": 3.7037,
+   "Wear": 0,
+   "Tint": [
+    0.26,
+    0.22,
+    0.16
+   ],
+   "Recolor": 1,
+   "Lum": 0.38,
+   "Blotch": 0.8,
+   "RMin": 0.6,
+   "RMax": 1.0,
+   "Fuzz": [
+    0.02,
+    0.018,
+    0.014
+   ],
+   "BumpAmount": 1.3,
+   "Dirt": 0.8,
+   "DirtTint": [
+    0.4,
+    0.32,
+    0.24
+   ],
+   "WearTiles": 0.6
+  }
+ },
+ "WarStock": {
+  "set": "Walnut",
+  "params": {
+   "Tiles": 1.8182,
+   "Tint": [
+    0.135,
+    0.075,
+    0.04
+   ],
+   "Recolor": 0.75,
+   "Lum": 0.4,
+   "Vary": 0.1,
+   "Blotch": 0.4,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.35,
+    0.28,
+    0.22
+   ],
+   "Dust": 0.1,
+   "Wear": 0.42,
+   "WearTint": [
+    0.33,
+    0.22,
+    0.13
+   ],
+   "WearRough": 0.7,
+   "RMin": 0.15,
+   "RMax": 0.95,
+   "Smear": 0.35,
+   "Scratch": 0.5,
+   "BumpAmount": 1.0,
+   "WearTiles": 2.5
+  }
+ },
+ "WarFace": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 3.3333,
+   "Tint": [
+    0.5,
+    0.46,
+    0.35
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.25,
+   "RMin": 0.45,
+   "RMax": 0.7,
+   "Wear": 0,
+   "Dirt": 0.8,
+   "BumpAmount": 0.1
+  }
+ },
+ "WarBrass": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 28.5714,
+   "Tint": [
+    0.46,
+    0.29,
+    0.105
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.5,
+   "Metal": 1,
+   "Vary": 0,
+   "Blotch": 0.55,
+   "Dirt": 1.4,
+   "DirtTint": [
+    0.1,
+    0.075,
+    0.05
+   ],
+   "Dust": 0.5,
+   "Wear": 0.5,
+   "WearTint": [
+    0.74,
+    0.53,
+    0.24
+   ],
+   "WearMetal": 1,
+   "WearRough": 0.2,
+   "RMin": 0.22,
+   "RMax": 0.62,
+   "Smear": 0.45,
+   "Scratch": 0.5,
+   "BumpAmount": 0.35,
+   "WearTiles": 26
+  }
+ },
+ "WarChain": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 50.0,
+   "Tint": [
+    0.46,
+    0.31,
+    0.13
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.3,
+   "Metal": 1,
+   "Vary": 0.35,
+   "Blotch": 0.4,
+   "Dirt": 1.3,
+   "DirtTint": [
+    0.12,
+    0.09,
+    0.06
+   ],
+   "Dust": 0.3,
+   "Wear": 0.5,
+   "WearTint": [
+    0.72,
+    0.53,
+    0.27
+   ],
+   "WearMetal": 1,
+   "WearRough": 0.2,
+   "RMin": 0.22,
+   "RMax": 0.5,
+   "Smear": 0.4,
+   "BumpAmount": 0.2,
+   "WearTiles": 30
+  }
+ },
+ "LocketPicture": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 3.3333,
+   "Tint": [
+    0.35,
+    0.32,
+    0.27
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.1,
+   "RMin": 0.35,
+   "RMax": 0.5,
+   "Wear": 0,
+   "Dirt": 0.5,
+   "Dust": 0,
+   "BumpAmount": 0.05
+  }
+ },
+ "WarFlame": {
+  "set": null,
+  "parent": "Glow",
+  "params": {
+   "Tint": [
+    0.5,
+    0.3,
+    0.1
+   ],
+   "GlowTint": [
+    1,
+    0.42,
+    0.1
+   ],
+   "GlowPower": 90,
+   "Rough": 0.5
+  }
+ },
+ "WarBulb": {
+  "set": null,
+  "parent": "Glow",
+  "params": {
+   "Tint": [
+    0.5,
+    0.5,
+    0.45
+   ],
+   "GlowTint": [
+    1,
+    0.72,
+    0.42
+   ],
+   "GlowPower": 60,
+   "Rough": 0.2
+  }
+ },
+ "WarDial": {
+  "set": null,
+  "parent": "Glow",
+  "params": {
+   "Tint": [
+    0.3,
+    0.25,
+    0.15
+   ],
+   "GlowTint": [
+    1,
+    0.55,
+    0.18
+   ],
+   "GlowPower": 1.6,
+   "Rough": 0.4
+  }
+ }
+}
