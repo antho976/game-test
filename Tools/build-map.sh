@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.." || exit 1
 python3 Tools/mcp.py call EditorToolset.EditorAppToolset StopPIE >/dev/null 2>&1; sleep 1
 case "$1" in
   war|after) { echo "WHICH = '${1^}'; TUNE = ${2:-{\}}"; cat Tools/Editor/build_set_map.py; } | python3 Tools/ue.py - || exit 1; exit 0 ;;
+  area1) { echo "${2:-}"; cat Tools/Editor/build_area1_map.py; } | python3 Tools/ue.py - || exit 1 ;;       # second argument: "GREY = 1" for the plan in boxes, "TUNE = {...}" to try lights
   *) python3 Tools/ue.py "Tools/Editor/build_${1:-test}_map.py" || exit 1 ;;
 esac
 sleep 5
