@@ -91,6 +91,58 @@ def prism(poly, a, b, axis="y", m="StreetWall", n=1, wob=0.0, seed=0, fine=.05):
     if axis == "x": V = np.column_stack([V[:, 2], V[:, 0], V[:, 1]])
     return obj("prism", V, F + caps, (m,))
 
+def ravel(b, hem, rounds=2):
+    """Cloth torn face by face has edges like stairs: drops loose crumbs and lets the torn edges run straight and fray. hem: the corners of the whole sheet's rim, which stay."""
+    q = random.Random(len(b.faces)); seen = set(); b.faces.ensure_lookup_table()
+    for f in list(b.faces):
+        if f in seen: continue
+        heap, part = [f], [f]; seen.add(f)
+        while heap:
+            for e in heap.pop().edges:
+                for g in e.link_faces:
+                    if g not in seen: seen.add(g); heap.append(g); part.append(g)
+        if len(part) < 14: bmesh.ops.delete(b, geom=part, context="FACES")
+    for _ in range(rounds):
+        to = {v: sum((e.other_vert(v).co for e in v.link_edges if e.is_boundary), Vector()) / 2 for v in b.verts if v not in hem and sum(e.is_boundary for e in v.link_edges) == 2}
+        for v, c in to.items(): v.co = v.co.lerp(c, .6)
+    for v in to: v.co.z -= q.random() ** 3 * .03; v.co.x += q.uniform(-.004, .004)
+def clip(P, at, n):
+    """A convex outline cut by a line through `at`: the side that n points to stays."""
+    out = []; side = [(p[0] - at[0]) * n[0] + (p[1] - at[1]) * n[1] for p in P]
+    for i, p in enumerate(P):
+        r, a, b = P[(i + 1) % len(P)], side[i], side[(i + 1) % len(P)]
+        if a >= 0: out.append(p)
+        if a * b < 0: t = a / (a - b); out.append((p[0] + (r[0] - p[0]) * t, p[1] + (r[1] - p[1]) * t))
+    return out
+def shatter(outline, c, broken, seed, y0, y1, slot="StreetGlass", lean=1.1):
+    """What is left of a pane (convex outline, x and z) that was hit at c. The cracks run from c to the frame; between two of them the glass snapped off
+    at its own length, and what still sits in the frame leans a little, so that each piece catches the sky by itself. broken: how much is gone, 0..1+."""
+    q = random.Random(seed); n = q.randint(10, 15); gaps = [q.uniform(.45, 1.6) for _ in range(n)]; A, t = [], q.uniform(0, 2 * PI)
+    for g in gaps: A.append(t); t += g / sum(gaps) * 2 * PI
+    E = list(zip(outline, outline[1:] + outline[:1]))
+    def reach(a):
+        dx, dz = math.cos(a), math.sin(a); best = 9.0
+        for (x0, z0), (x1, z1) in E:
+            ex, ez = x1 - x0, z1 - z0; d = dx * ez - dz * ex
+            if abs(d) > 1e-9:
+                r, u = ((x0 - c[0]) * ez - (z0 - c[1]) * ex) / d, ((x0 - c[0]) * dz - (z0 - c[1]) * dx) / d
+                if r > 0 and -1e-6 <= u <= 1 + 1e-6: best = min(best, r)
+        return best
+    out = []
+    for i in range(n):
+        a, b = A[i], A[i + 1] if i + 1 < n else A[0] + 2 * PI; kind = q.random()
+        f = broken * (q.uniform(.30, .55) if kind < .22 else q.uniform(.55, .95) if kind < .78 else 1.4) * (1 + .16 * math.sin((a + b) / 2))     # more falls from above than from below
+        if f >= .93: continue
+        p, r = ((c[0] + reach(w) * g * math.cos(w), c[1] + reach(w) * g * math.sin(w)) for w, g in ((a, min(.97, f * q.uniform(.78, 1.2))), (b, min(.97, f * q.uniform(.78, 1.2)))))
+        P = clip(clip(clip(list(outline), c, (-math.sin(a), math.cos(a))), c, (math.sin(b), -math.cos(b))), p, (r[1] - p[1], p[0] - r[0]))
+        if len(P) < 3: continue
+        L = sum(math.dist(u, v) for u, v in zip(P, P[1:] + P[:1])); S = abs(sum(u[0] * v[1] - v[0] * u[1] for u, v in zip(P, P[1:] + P[:1]))) / 2
+        if S / L < .016: continue                                                                      # slivers: nobody sees them, and from afar they flicker
+        j = min(range(len(P)), key=lambda m: math.dist(P[m], p)); e = q.uniform(-.07, .07); mid = ((p[0] + r[0]) / 2 - (r[1] - p[1]) * e, (p[1] + r[1]) / 2 + (r[0] - p[0]) * e)
+        if math.dist(P[j], p) < .01 and (math.dist(P[(j + 1) % len(P)], r) < .01 or math.dist(P[j - 1], r) < .01): P.insert(j + 1 if math.dist(P[(j + 1) % len(P)], r) < .01 else j, mid)
+        o = prism(P, y0, y1, "y", slot); F = max(P, key=lambda u: math.dist(u, c)); at = Matrix.Translation((F[0], (y0 + y1) / 2, F[1]))
+        o.data.transform(at @ Matrix.Rotation(math.radians(q.uniform(-lean, lean)), 4, "X") @ Matrix.Rotation(math.radians(q.uniform(-lean, lean)), 4, "Z") @ at.inverted()); out.append(o)
+    return out
 def boo(a, b, op="DIFFERENCE", keep=False, solver=None):
     """Boolean a with b. Faces made by the cutter keep the cutter's material."""
     n0 = len(a.data.polygons)

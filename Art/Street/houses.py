@@ -37,25 +37,13 @@ def frame(a, y=-.13, slot="StreetFrame", mull=(.62,), w=W, h=H, r=RAD, z=WZ, x=0
     a.sheet(WIN(.055, w, h, r, z, x), [WIN(-.003, w, h, r, z, x)], .022, slot, at=(0, .022, 0), rot=(90, 0, 0), bev=.004); a.sheet(WIN(0, w, h, r, z, x), [WIN(-.062, w, h, r, z, x)], .06, slot, at=(0, y + .03, 0), rot=(90, 0, 0), bev=.006)
     for m in mull: a.box((.07, .055, h - .06), (x + m, y, z), slot, bev=.006)
     if sill: o = cube((x - w / 2 + .12, -.02, z - h / 2 - .115), (x + w / 2 - .12, .11, z - h / 2 - .075), slot); a.ob(bisect(o, .2, "x"))
-def pane(outline, y=-.13, t=.008, hit=None, seed=0, slot="StreetGlass", out=.55):
-    """A sheet of glass. hit: (x, z, size) where something went through it: a star with long points."""
-    o = prism(outline, y - t / 2, y + t / 2, "y", slot)
-    if hit:
-        q = random.Random(seed); n = q.randint(11, 17); P = []
-        for i in range(n * 2): r = hit[2] * (q.uniform(.75, 1.25) if i % 2 == 0 else q.uniform(.30, .62)); A = PI * i / n + q.uniform(-.09, .09); P.append((hit[0] + r * 1.15 * math.cos(A), hit[1] + r * math.sin(A)))
-        boo(o, prism(P, y - .1, y + .1, "y", slot))
-    return o if len(o.data.polygons) else None
 def panes(a, broken, seed=0, w=W, h=H, r=RAD, z=WZ, x=0.0, m=.62, y=-.13):
     """The two panes left and right of the bar. broken: how much is gone of each, 0..1+."""
     q = random.Random(seed); full = WIN(-.055, w, h, r, z, x); xs = [p[0] for p in full]
     for s, b in zip((0, 1), broken):
         if b >= 2: continue
-        o = prism(full, y - .004, y + .004, "y", "StreetGlass"); lo, hi = (min(xs), x + m - .03) if s == 0 else (x + m + .03, max(xs)); boo(o, cube((lo, y - .05, z - h), (hi, y + .05, z + h), "StreetGlass"), "INTERSECT")
-        if b > 0:
-            c = (lo + hi) / 2 + q.uniform(-.15, .15) * (hi - lo); n = q.randint(12, 18); P = []
-            for i in range(n * 2): R = (1.08 if i % 2 == 0 else q.uniform(.45, .8)) * q.uniform(.8, 1.12) * b; A = PI * i / n + q.uniform(-.08, .08); P.append((c + R * (hi - lo) / 2 * math.cos(A) * 1.1, z + R * h / 2 * math.sin(A) * 1.1 + q.uniform(-.05, .05)))
-            boo(o, prism(P, y - .1, y + .1, "y", "StreetGlass"))
-        if len(o.data.polygons): a.ob(o)
+        lo, hi = (min(xs), x + m - .03) if s == 0 else (x + m + .03, max(xs)); P = k.clip(k.clip(full, (lo, z), (1, 0)), (hi, z), (-1, 0))
+        for o in [prism(P, y - .004, y + .004, "y", "StreetGlass")] if b <= 0 else k.shatter(P, (lo + (hi - lo) * q.uniform(.35, .65), z + h * q.uniform(-.12, .16)), b, q.randrange(9999), y - .004, y + .004): a.ob(o)
 def cooler(a, x, z, seed=0, tilt=0):
     """The cooling unit every flat has. Its fan has stopped."""
     M = xf((x, .24, z), (0, tilt, 0))
@@ -143,7 +131,7 @@ def loggia(name, broken, slot, seed, junk=True, tear=False):
     if junk:
         for i, (x, ww, hh) in enumerate(((-1.45, .55, 1.15), (.95, .42, .75))):                          # washing nobody took in
             g = k.grid("rag", ww, hh, .022); V = k.verts(g); s = seed * 7 + i; tt = V[:, 1] / hh; V = np.column_stack([x + V[:, 0] - ww / 2 + noise(V + s, .4, 2, s) * .05 * tt, -.35 + noise(V * (1, .35, 1), .16, 2, s) * .07 * (tt + .2), 2.25 - V[:, 1] * (1 + .12 * noise(V * (1, 0, 0), .2, 1, s))]); k.setverts(g, V); g.data.materials.append(k.mat("StreetCurtain")); b = bmesh.new(); b.from_mesh(g.data)
-            bmesh.ops.delete(b, geom=[f for f in b.faces if noise(np.array([f.calc_center_median()]) * (1, 1, .45), .13, 3, s)[0] * .9 + (2.25 - f.calc_center_median().z) / hh * .55 > .50], context="FACES"); b.to_mesh(g.data); b.free(); a.ob(k.thicken(g, .003), uv="kept")
+            hem = {v for v in b.verts if v.is_boundary}; bmesh.ops.delete(b, geom=[f for f in b.faces if noise(np.array([f.calc_center_median()]) * (1, 1, .45), .13, 3, s)[0] * .9 + (2.25 - f.calc_center_median().z) / hh * .55 > .50], context="FACES"); k.ravel(b, {v for v in hem if v.is_valid}); b.to_mesh(g.data); b.free(); a.ob(k.thicken(g, .003), uv="kept")
         a.box((.6, .4, .95), (1.75, -.95, .62), "StreetShutter", bev=.012); k.weed(a, (-1.9, -.5, .02), 1.3, 6); a.box((.5, .35, .3), (-1.2, -.9, .30), "StreetCase", bev=.01, rot=(0, 0, 20)); cooler(a, -1.62, .45) if False else None
     else: cabinet(a, (1.55, -.98, 0), 0, .9, 1.25, .42); a.tube([(-1.9, -.9, 0), (-1.2, -1.0, 1.3)], .02, "StreetRust", seg=8); a.box((.45, .06, 1.1), (-1.75, -.6, .62), "StreetWood", bev=.006, rot=(0, 9, 70)); k.tuft(a, (1.9, -.12, .1), .35, 12, 3)
     a.finish("mesh", rain_paint(sill=.2, hw=2.1), ao=.45)
