@@ -67,6 +67,12 @@ public:
 	void Hurry(float Speed) { Pace = Speed; }
 	/** Waits where he is, each in a way of his own. With a rifle he keeps aiming it, unless he is at ease. */
 	void Stay(bool bAtEase = false);
+	/** What he does once he is there, instead of standing. */
+	void Then(const TCHAR* Clip, float Rate = 1.f) { After = Clip; AfterRate = Rate; }
+	/** Moves in a way of his own, with a clip made for Speed cm/s. */
+	void Gait(const TCHAR* Clip, float Speed) { OwnGait = Clip; GaitSpeed = Speed; }
+	/** He has lost his rifle. */
+	void LoseRifle();
 	FVector Mouth() const;
 	virtual void Tick(float DeltaTime) override;
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Body;
@@ -79,7 +85,9 @@ private:
 	int32 OwnWalk = INDEX_NONE, OwnStand = INDEX_NONE;
 	float Slide = 0.f;
 	float Pace = 0.f, Want = 0.f, Ground = 0.f;
-	FString Doing;
+	FString Doing, After, OwnGait;
+	float AfterRate = 1.f;
+	float GaitSpeed = 1.f;
 	bool bDown = false;
 };
 

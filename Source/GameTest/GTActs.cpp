@@ -18,9 +18,9 @@ const FVector FGTAct::Grip(-11.34, 2.63, 0.96);
 const FGTAct::FClip& FGTAct::ClipFor(float Height, bool bPut)
 {
 	// Name, for things below this height above his feet, when the hand arrives, how long it lasts, and where the hand is then:
-	// ahead of his feet, to his right, and up. Seconds and cm at normal speed, from Saved/AnimFbx/clips.json.
-	static const FClip Takes[] = { { TEXT("PickFloor"), 26.f, 0.600f, 1.5f, 45.f, 5.f, 8.f }, { TEXT("PickLow"), 62.f, 0.500f, 1.2f, 50.f, 8.f, 45.f }, { TEXT("PickTable"), 130.f, 0.333f, 0.8f, 47.f, 11.f, 78.f }, { TEXT("PickHigh"), 999.f, 0.433f, 1.0f, 50.f, 10.f, 176.f } };
-	static const FClip Puts[] = { { TEXT("PutFloor"), 40.f, 0.633f, 1.5f, 45.f, 5.f, 7.f }, { TEXT("PutTable"), 130.f, 0.400f, 0.9f, 47.f, 11.f, 78.f }, { TEXT("PutHigh"), 999.f, 0.467f, 1.1f, 50.f, 10.f, 176.f } };
+	// ahead of his feet, to his right, and up. Seconds and cm at normal speed, the same as GRABS in Art/Animation/acted.py.
+	static const FClip Takes[] = { { TEXT("PickFloor"), 26.f, 0.76f, 1.7f, 56.f, 18.f, 6.f }, { TEXT("PickLow"), 62.f, 0.58f, 1.35f, 50.f, 29.f, 45.f }, { TEXT("PickTable"), 130.f, 0.45f, 1.05f, 44.f, 28.f, 80.f }, { TEXT("PickHigh"), 999.f, 0.56f, 1.3f, 53.f, 19.f, 182.f } };
+	static const FClip Puts[] = { { TEXT("PutFloor"), 40.f, 0.84f, 1.8f, 55.f, 25.f, 6.f }, { TEXT("PutTable"), 130.f, 0.55f, 1.2f, 44.f, 28.f, 80.f }, { TEXT("PutHigh"), 999.f, 0.66f, 1.45f, 53.f, 19.f, 182.f } };
 	for (const FClip& One : bPut ? MakeArrayView(Puts) : MakeArrayView(Takes)) if (Height < One.Below) return One;
 	return Takes[2];
 }

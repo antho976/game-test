@@ -23,6 +23,7 @@ SOUNDS = {
     "GateRun": (1, 8.0, 0, .8, "A massive steel blast door slides shut on rails: electric motor whine, chain rattle, heavy grinding metal. No voices, no music."),
     "GateShut": (1, 4.0, 0, .95, "A massive steel blast door slams shut with a huge low metal boom that echoes down a concrete tunnel. No music."),
     "Fist": (4, 1.6, 0, .9, "A single desperate hit of a fist on the other side of a thick steel door, dull heavy metal bang with concrete echo. One hit only."),
+    "MenBehind": (3, 5.5, 0, .7, "Four desperate soldiers outdoors in the rain shout over each other in panic, hoarse and out of breath, words not understandable, boots in mud. No music, no gunshots."),
     "SpoonPot": (3, 1.0, 0, .75, "A single tap of a wooden spoon on the rim of an enamel cooking pot full of stew, kitchen, close up. One tap only."),
     "Cutlery": (4, .8, 0, .4, "One soft clink of a steel spoon against a ceramic bowl of stew, close up, quiet kitchen. One clink."),
     "KnifeFall": (1, 2.0, 0, .75, "A kitchen knife drops on a wooden dining table, clatters and then falls on a concrete floor. No music."),
