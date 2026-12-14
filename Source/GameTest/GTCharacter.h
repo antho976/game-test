@@ -208,6 +208,13 @@ private:
 	void OnSpin(const FInputActionValue& Value);
 	void TickHands(float DeltaTime);
 	void Reach(const FVector& At, float Seconds);
+	/** Takes his hands off everything, without finishing what they were doing. */
+	void LetGo();
+	/** Out of a crouch right now, wherever he is. */
+	void StandUp();
+	/** The pause screen closed a moment ago, by a key that is still down. */
+	bool JustResumed() const { return ResumedFrame && GFrameCounter <= ResumedFrame + 2; }
+	uint64 ResumedFrame = 0;
 
 	void Shoot();
 	void Swing();

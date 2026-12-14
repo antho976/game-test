@@ -11,6 +11,7 @@
 #include "DrawDebugHelpers.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/OverlapResult.h"
+#include "Engine/PostProcessVolume.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EnhancedInputComponent.h"
@@ -199,6 +200,8 @@ void AGTCharacter::BeginPlay()
 	UpdateWeaponMeshes();
 	GConfig->GetFloat(TEXT("Cradle"), TEXT("LookSpeed"), LookSpeed, GGameUserSettingsIni);
 	LookSpeed = FMath::Clamp(LookSpeed, 0.2f, 3.f);
+	// Each map says for itself how dark it is shown. The opening changes it again with every place.
+	for (TActorIterator<APostProcessVolume> It(GetWorld()); It; ++It) if (It->bEnabled && It->bUnbound && It->Settings.bOverride_AutoExposureBias) PlaceExposure = It->Settings.AutoExposureBias;
 }
 
 // ---------------------------------------------------------------- input
@@ -339,7 +342,10 @@ void AGTCharacter::OnPause()
 {
 	PauseRow = PauseBack;
 	bSureToQuit = false;
-	UGameplayStatics::SetGamePaused(this, !UGameplayStatics::IsGamePaused(this));
+	const bool bGoesOn = UGameplayStatics::IsGamePaused(this);
+	// The key that closed the screen is still down, and must not also take something or climb.
+	if (bGoesOn) ResumedFrame = GFrameCounter;
+	UGameplayStatics::SetGamePaused(this, !bGoesOn);
 }
 
 void AGTCharacter::PauseMove(int32 Rows, int32 Steps)
@@ -469,7 +475,7 @@ void AGTCharacter::TickTakedown(float DeltaTime)
 void AGTCharacter::EnterHiding(AActor* Spot, bool bSeen)
 {
 	DropHeld(false);
-	if (IsCrouched()) UnCrouch();
+	StandUp();
 	BeforeHiding = GetActorTransform();
 	HideSpot = Spot;
 	bSeenHiding = bSeen;
@@ -499,7 +505,7 @@ void AGTCharacter::LeaveHiding()
 
 void AGTCharacter::OnVault()
 {
-	if (!IsBusy() && !IsHiding()) VaultWanted = 0.3f;
+	if (!JustResumed() && !IsBusy() && !IsHiding()) VaultWanted = 0.3f;
 }
 
 // ---------------------------------------------------------------- weapons
@@ -648,6 +654,9 @@ void AGTCharacter::TakeHit(float Amount, AActor* From)
 	if (From) LaunchCharacter((GetActorLocation() - From->GetActorLocation()).GetSafeNormal2D() * 260.f, true, false);
 	if (!IsDead()) return;
 	Vault.Stop(this);
+	Act.Stop(this);
+	LetGo();
+	StopReading();
 	DropHeld(false);
 	VaultWanted = 0.f;
 	bAiming = false;
@@ -662,7 +671,8 @@ void AGTCharacter::TakeHit(float Amount, AActor* From)
 
 void AGTCharacter::OnSweep()
 {
-	if (!bSweepEnabled || IsDead() || IsHijacked(EGTHijack::Display)) return;
+	// Not in the opening: it costs health, and there is nothing there for it to find.
+	if (!bSweepEnabled || bInStory || bDirected || IsDead() || IsHijacked(EGTHijack::Display)) return;
 	const float Now = GetWorld()->GetTimeSeconds();
 	if (Now - LastSweepTime < 1.2f) return;
 	LastSweepTime = Now;
@@ -759,6 +769,7 @@ AGTInteractable* AGTCharacter::FindInteractable() const
 
 void AGTCharacter::OnInteractStart()
 {
+	if (JustResumed()) return;
 	PressTime = 0.f;
 	if (IsReading()) { StopReading(); return; }
 	if (Act.IsActive() || bDirected) return;
@@ -800,6 +811,26 @@ void AGTCharacter::OnInteractEnd()
 	LampPressed.Reset();
 	Using.Reset();
 	InteractHeld = 0.f;
+}
+
+void AGTCharacter::LetGo()
+{
+	if (AGTHinge* Hinge = Gripped.Get()) Hinge->bGrabbed = false;
+	Gripped.Reset();
+	LampPressed.Reset();
+	Using.Reset();
+	InteractHeld = ReachLeft = 0.f;
+}
+
+void AGTCharacter::StandUp()
+{
+	UnCrouch();
+	if (!IsCrouched()) return;
+	// At once, and with the feet where they are. Left to itself it happens on his next step, and a scene may not give him one.
+	const float Low = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	GetCharacterMovement()->UnCrouch(true);
+	SetIsCrouched(false);
+	AddActorWorldOffset(FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - Low), false, nullptr, ETeleportType::TeleportPhysics);
 }
 
 // ---------------------------------------------------------------- hands
@@ -891,8 +922,14 @@ void AGTCharacter::Direct(bool bOn)
 {
 	bDirected = bOn;
 	if (!bOn) { if (UAnimInstance* Anim = GetMesh()->GetAnimInstance()) Anim->StopAllMontages(0.4f); return; }
-	OnInteractEnd();
+	// Whatever he was in the middle of would go on moving him, away from where the scene puts him.
+	Act.Stop(this);
+	Vault.Stop(this);
+	bVaulting = false;
+	VaultWanted = 0.f;
+	LetGo();
 	StopReading();
+	StandUp();
 	bWantsAim = bWantsSprint = bAiming = bSprinting = false;
 	GetCharacterMovement()->StopMovementImmediately();
 }
@@ -1203,6 +1240,8 @@ FGTPlayerSnapshot AGTCharacter::TakeSnapshot() const
 {
 	FGTPlayerSnapshot Out;
 	Out.Transform = IsHiding() ? BeforeHiding : GetActorTransform();
+	// He stands when he comes back, so a crouched place would put his feet in the floor.
+	Out.Transform.AddToTranslation(FVector(0, 0, GetDefaultHalfHeight() - GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
 	Out.Control = GetControlRotation();
 	Out.Health = FMath::Max(Health, 50.f);
 	Out.bHasPistol = bHasPistol;
@@ -1221,7 +1260,7 @@ void AGTCharacter::RestoreSnapshot(const FGTPlayerSnapshot& In)
 	GetMesh()->SetCollisionProfileName(TEXT("CharacterMesh"));
 	GetMesh()->SetCollisionResponseToChannel(GT_TRACE_WEAPON, ECR_Ignore);
 	GetMesh()->AttachToComponent(GetCapsuleComponent(), FAttachmentTransformRules::KeepRelativeTransform);
-	if (IsCrouched()) UnCrouch(false);
+	StandUp();
 	GetMesh()->SetRelativeLocationAndRotation(MeshAt, FRotator(0, -90, 0));
 	GetMesh()->SetRelativeScale3D(FVector::OneVector);
 	if (UAnimInstance* Anim = GetMesh()->GetAnimInstance()) Anim->StopAllMontages(0.f);
@@ -1231,8 +1270,9 @@ void AGTCharacter::RestoreSnapshot(const FGTPlayerSnapshot& In)
 	StopReading();
 	VaultWanted = 0.f;
 	bVaulting = bTakedown = bAiming = bSprinting = bSwingPending = false;
+	if (AGTEnemy* Target = TakedownTarget.Get()) GetCapsuleComponent()->IgnoreActorWhenMoving(Target, false);
 	TakedownTarget.Reset();
-	OnInteractEnd();
+	LetGo();
 	HijackUntil.Reset();
 	ReloadLeft = SwingLeft = Strain = 0.f;
 	SetActorEnableCollision(true);
