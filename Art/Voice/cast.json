@@ -1,5 +1,5 @@
 {
-  "note": "Who speaks for whom. Elias, Lily, the Safety Office and Warden were chosen by the director on 2026-12-12. Maria waits for the director's choice (2026-12-13): do not record her. Briggs and the soldiers are stand-ins.",
+  "note": "Who speaks for whom. Elias, Lily, the Safety Office and Warden were chosen by the director on 2026-12-12. Maria is Hazel, chosen by the director on 2026-12-13. Briggs and the soldiers are stand-ins.",
   "elias": [
     "George",
     "GLSWsaquVBsIPLPPRi2s"
@@ -12,7 +12,10 @@
     "Henry",
     "E95b3lkMWHDsKeHJaIcY"
   ],
-  "maria": null,
+  "maria": [
+    "Hazel",
+    "YyqkX0AHv8W5D1vxG9lR"
+  ],
   "briggs": [
     "HardscrabbleOxley",
     "zQzvQBubVkDWYuqJYMFn"

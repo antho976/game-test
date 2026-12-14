@@ -1,6 +1,7 @@
 """Records the spoken lines in Art/Voice/lines.json with Eleven v4, using the voices in Art/Voice/cast.json.
 Only lines whose text or voice changed are recorded again. Give line ids to force them: record.py M01 L03. --finish cuts and levels the takes already there
 Writes Saved/Voice/lines/<id>.wav and Source/GameTest/GTLines.inl (text, length and loudness of each line, for subtitles and mouths).
+Speech goes through the official CLI: npm install --prefix Saved/Tools/elevenlabs @elevenlabs/cli
 Run:  set -a; . ./.env; set +a; python3 Tools/Voice/record.py"""
 import array, concurrent.futures, hashlib, json, math, os, pathlib, re, subprocess, sys, urllib.request, wave
 
@@ -18,6 +19,15 @@ STEADY, TAKES = .65, 3
 def call(path, body=None):
     q = urllib.request.Request(API + path, json.dumps(body).encode() if body else None, {"xi-api-key": KEY, "Content-Type": "application/json"})
     return urllib.request.urlopen(q, timeout=180).read()
+
+
+def speak(voice, text):
+    """One take, through ElevenLabs' own command line tool. It reads the key from the environment."""
+    cli = ROOT / "Saved/Tools/elevenlabs/node_modules/.bin/elevenlabs"
+    got = subprocess.run([str(cli), "text-to-speech", "convert", "--voice-id", voice, "--text", text, "--model-id", "eleven_v4", "--output-format", "mp3_44100_192",
+                          "--voice-settings", json.dumps(settings(voice)), "--format", "raw"], capture_output=True, timeout=180)
+    if got.returncode or len(got.stdout) < 2000: raise RuntimeError(got.stderr.decode(errors="replace")[-400:])
+    return got.stdout
 
 
 def settings(voice, seen={}):
@@ -74,7 +84,7 @@ def record(line):
     if wav.exists() and mark.exists() and mark.read_text() == key and name not in sys.argv[1:] and "--finish" not in sys.argv: return None
     takes, fresh = [], "--finish" not in sys.argv
     for k in range(TAKES):
-        f = OUT / f"{name}_take{k}.mp3"; fresh and f.write_bytes(call(f"/v1/text-to-speech/{voice}?output_format=mp3_44100_192", dict(text=text, model_id="eleven_v4", voice_settings=settings(voice)))); takes.append((sink(f), f))
+        f = OUT / f"{name}_take{k}.mp3"; fresh and f.write_bytes(speak(voice, text)); takes.append((sink(f), f))
     takes.sort(key=lambda t: t[0]); raw.write_bytes(takes[0][1].read_bytes())
     # Plain gain, nothing squeezed. Silence at both ends is cut so the timing is ours.
     g = min(-20 - loudness(str(raw)), -1.5 - peak(str(raw)))

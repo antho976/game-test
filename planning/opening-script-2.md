@@ -53,7 +53,7 @@ Elias doesn't answer.
 
 He doesn't answer. He lets go of the necklace.
 
-> **MARIA:** Ahh. You're so stubborn. Come on, dinner's ready. Help me set the table.
+> **MARIA:** Ahh, you're so stubborn! Come on, dinner's ready. Help me set the table.
 
 *The player has him, with no cut. Three plates.*
 
