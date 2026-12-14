@@ -19,6 +19,7 @@ Everything below went wrong at least once. **Fixed** means the fix is in the rep
 | `Tools/restart.sh`, `Tools/stop-editor.sh` | Off-screen editor, up and down. `python3 Tools/ue.py file.py` runs a script in it |
 | `Tools/check.sh` | Tries in the running game what broke before. Half a minute |
 | `Tools/play-test.sh 1 900` | A robot plays the opening with real key presses |
+| `Tools/area-test.sh [quiet] 600` | The same robot plays the first area, fighting or sneaking, and says where it died, what stopped a shot and who stood still |
 | `Tools/engine-slot.sh command` | Waits for room on the machine. Every engine start goes through it |
 | `Tools/play.sh home`, `test` or `area` | For the user: opens a real window. Not for agents |
 | `gt.Scene=3`, `gt.Film=1`, `gt.Robot=1` | Start at a scene, film it, play it by robot (with `-dpcvars=`) |
@@ -81,6 +82,13 @@ How it works: a text-to-motion model (Kimodo, `~/tools/kimodo`) acts a sentence.
 - **Fixed.** Empty navmesh, or maps saved empty: use `Tools/build-map.sh`, which stops play and waits.
 - `Tools/ue.py` shows only the last expression: end scripts with one, not with `print`.
 - Push refused with GH008: `git lfs push origin <branch>` first.
+
+## Fights and the first area
+- **Fixed, don't undo.** The invisible boxes for checkpoints and darkness stopped bullets and climbing: shots at someone in plain view did nothing. A new volume has to ignore every channel but `ECC_Pawn`; Unreal's `OverlapOnlyPawn` does not.
+- **Fixed, don't undo.** Blows missed whoever he backed away from, because he turned to where he walked before they landed. He faces what he strikes at (`SwingWay`).
+- **Fixed, don't undo.** Closed doors cut the walkable ground and open ones caught people against the wall. Doors don't count for it, and an open one gives way to whoever walks into it.
+- **Rule.** After `Tools/build-map.sh area1` run `Tools/build-map.sh area1-play`: enemies, loot, checkpoints and the gate's bar are put in by the second one.
+- **Rule.** When the robot dies a lot, read what it says before changing numbers. Three of four causes were faults, not balance.
 
 ## One machine, many sessions
 30 GB of memory and 12 GB on the card for everyone. An engine takes 8 to 10 GB and up to 6.7 GB of the card.
