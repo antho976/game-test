@@ -33,6 +33,8 @@ How it works: a text-to-motion model (Kimodo, `~/tools/kimodo`) acts a sentence.
 `acted.py` the kept tries and their corrections, `acting.py` the tools, `GTAnimInstance.cpp` plays them.
 
 **Why it still looks stiff (measured 14 December 2026)**
+- **The raw takes are livelier than our finished clips.** 21 of 26 got stiller by our corrections: `DinnerListen` went from 34% of its joints at rest to 91%.
+  Compare every clip with its raw take (`motion_check.py` in the Unreal plugin's `unreal-animation` skill) before keeping a correction.
 - **Open.** 23 of 40 clips are stiff by `used.py`. `DinnerListen` is 6 s made from 0.2 s of acting, played forwards and then
   backwards, with head, back and hands typed in on top. The whole dinner, the knife, the cooking and the pounding are like that.
   It was reported as "motion first" and it was not.
@@ -70,7 +72,7 @@ How it works: a text-to-motion model (Kimodo, `~/tools/kimodo`) acts a sentence.
 - **Fixed.** Streamed places were silent and dead because their actors never got `BeginPlay`. Scenes that call `Act` before it are remembered.
 - **Fixed.** Sounds loaded by name were thrown away while playing and crashed the game. `GTKeep` holds them.
 - **Fixed.** Sound drifted from the picture. Record with `-usefixedtimestep`, not `-benchmark`.
-- **Open.** The locket is black for one frame at its cut. The bottle he packs (3:34 in the film) is nearly invisible in the dark. His fingers are too bright at the locket.
+- **Open.** The last two frames of the locket shot go dark: its light fades out before the cut (`GTScene.cpp`). Switch it off after the cut. The bottle he packs (3:34 in the film) is nearly invisible in the dark. His fingers are too bright at the locket.
 - **Open.** White specks on the crew's coats, and white glints in Maria's parting. Twelve settings tried, none of them is the cause.
 
 ## Building, importing, packaging
@@ -106,6 +108,9 @@ How it works: a text-to-motion model (Kimodo, `~/tools/kimodo`) acts a sentence.
 - Voices: ElevenLabs v4, only voices tuned for v4, one mood per take, plain gain. Picked by ear by the user: never record over them. Nobody here can hear, so write down words and loudness and let the user judge.
 - The key is in `.env`. Never open, print or commit it.
 - Clothes have to be as good as the faces, without clipping. No red cross, no real company names.
+
+## The fights are a test
+- **Rule.** The user will replace the whole gameplay layer (14 December 2026, after playing the first area). Don't balance or polish it; fix only what blocks testing.
 
 ## Don't report as done
 - A movement seen only in stills, a fix seen only in the code, or speed measured only in the editor's `-game` mode. Say which of these it is.
