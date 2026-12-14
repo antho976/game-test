@@ -16,6 +16,13 @@ first() { # nobody who still waits came before
     if kill -0 "${f##*.}" 2>/dev/null; then return 1; else rm -f "$f"; fi
   done
 }
+left() { nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits 2>/dev/null | head -1 || true; }
+card() { # next to another editor there has to be room on the graphics card too, or the second one crashes while it starts
+  local other=8 l; [ "$got" = 1 ] || other=7
+  [ "$got" = 12 ] && return 0
+  if flock -n $other; then flock -u $other; return 0; fi
+  l=$(left); [ "${l:-99999}" -ge "${GT_CARD_MB:-4500}" ]
+}
 exec 7>>"$dir/1" 8>>"$dir/2" 9>>"$dir/start"
 while :; do
   got=
@@ -27,8 +34,8 @@ while :; do
     # One starts at a time, and the next waits until the first has taken its memory.
     if flock -n 9; then
       free=$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo)
-      if [ "$free" -ge "$need" ]; then break; fi
-      flock -u 9; say "only $free GB free"
+      if [ "$free" -ge "$need" ] && card; then break; fi
+      flock -u 9; say "only $free GB of memory and $(left) MB on the graphics card free"
     fi
     flock -u 7 2>/dev/null || true; flock -u 8 2>/dev/null || true
   fi
