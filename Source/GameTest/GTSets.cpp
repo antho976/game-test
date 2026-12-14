@@ -110,11 +110,16 @@ void AGTExtra::Dress(bool bSoldier, bool bPack)
 	UGTClothes* Clothes = NewObject<UGTClothes>(this);
 	Clothes->Wear(TEXT("Elias"));
 	Worn(Clothes);
+	// Of the face only what is round the eyes shows, through the opening of a knitted balaclava (Tools/Editor/make_balaclava.py).
+	USkeletalMeshComponent* Face = NewObject<USkeletalMeshComponent>(this);
+	Face->SetSkeletalMeshAsset(Load<USkeletalMesh>(TEXT("/Game/Characters/Extras/SKM_Eyes")));
+	Worn(Face);
 	USkeletalMeshComponent* Hood = NewObject<USkeletalMeshComponent>(this);
-	Hood->SetSkeletalMeshAsset(Load<USkeletalMesh>(FString(Root) + TEXT("Built/Elias/Face/SKM_MHC_Elias_FaceMesh")));
+	Hood->SetSkeletalMeshAsset(Load<USkeletalMesh>(TEXT("/Game/Characters/Extras/SKM_Balaclava")));
 	Worn(Hood);
-	if (UMaterialInterface* Mask = Load<UMaterialInterface>(TEXT("/Game/Characters/Extras/Materials/MI_Mask"))) for (int32 i = 0; i < Hood->GetNumMaterials(); ++i) Hood->SetMaterial(i, Mask);
 	static int32 Nth = 0;
+	static const TCHAR* Wools[] = { TEXT("MI_BalaclavaA"), TEXT("MI_BalaclavaB"), TEXT("MI_BalaclavaC") };
+	if (UMaterialInterface* Wool = Load<UMaterialInterface>(FString(TEXT("/Game/Characters/Extras/Materials/")) + Wools[bSoldier ? 1 : Nth % 3])) Hood->SetMaterial(0, Wool);
 	static const TCHAR* Coats[] = { TEXT("MI_CoatA"), TEXT("MI_CoatB"), TEXT("MI_CoatC") };
 	if (!bSoldier) if (UMaterialInterface* Coat = Load<UMaterialInterface>(FString(TEXT("/Game/Characters/Clothes/Elias/")) + Coats[Nth++ % 3])) Clothes->SetMaterial(0, Coat);
 	auto Put = [this](const TCHAR* Mesh, const TCHAR* Bone, const FVector& At, const FRotator& Turn, float Scale = 1.f)
