@@ -6,7 +6,7 @@
 # usage: Tools/engine-slot.sh command...      GT_ALONE=1 takes both turns, for measuring speed.
 set -euo pipefail
 dir=${GT_SLOTS:-/tmp/cradle-engine}; mkdir -p "$dir"; who=$(basename "$(cd "$(dirname "$0")/.." && pwd)")
-need=${GT_FREE_GB:-11}; said=
+need=${GT_FREE_GB:-11}; share=${GT_SHARE_MB:-4800}; said=
 say() { [ -n "$said" ] || echo "engine-slot: waiting ($1). Running: $(cat "$dir"/*.who 2>/dev/null | tr '\n' ' ')" >&2; said=1; }
 mkdir -p "$dir/line"; me=$$; mine="$dir/line/$(date +%s%N).$me"; echo "$who since $(date +%H:%M:%S)" > "$mine"; trap 'rm -f "$mine"' EXIT
 first() { # nobody who still waits came before, except those who ask for more room than there is now: they let the others pass
@@ -17,12 +17,16 @@ first() { # nobody who still waits came before, except those who ask for more ro
     grep -q 'no room' "$f" 2>/dev/null || return 1
   done
 }
-left() { nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits 2>/dev/null | head -1 || true; }
+left() { # free on the card, after the engine that runs has taken its full share: an editor that sits idle takes the rest when it loads its level
+  local l u; l=$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits 2>/dev/null | head -1) || true; [ -n "$l" ] || return 0
+  u=$(nvidia-smi --query-compute-apps=used_memory,process_name --format=csv,noheader,nounits 2>/dev/null | awk -F, '/UnrealEditor|GameTest/{if($1+0>m)m=$1+0} END{print m+0}') || true
+  [ "${u:-0}" -ge "$share" ] && echo "$l" || echo $((l - share + ${u:-0}))
+}
 card() { # next to another editor there has to be room on the graphics card too, or the second one crashes while it starts
   local other=8 l; [ "$got" = 1 ] || other=7
   [ "$got" = 12 ] && return 0
   if flock -n $other; then flock -u $other; return 0; fi
-  l=$(left); [ "${l:-99999}" -ge "${GT_CARD_MB:-4500}" ]
+  l=$(left); [ "${l:-99999}" -ge "${GT_CARD_MB:-4700}" ]
 }
 exec 7>>"$dir/1" 8>>"$dir/2" 9>>"$dir/start"
 while :; do
@@ -37,7 +41,7 @@ while :; do
       free=$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo)
       if [ "$free" -ge "$need" ] && card; then break; fi
       grep -q 'no room' "$mine" 2>/dev/null || echo "$who waits, no room yet" > "$mine"
-      flock -u 9; say "only $free GB of memory and $(left) MB on the graphics card free"
+      flock -u 9; say "only $free GB of memory and $(left) MB on the graphics card to spare"
     fi
     flock -u 7 2>/dev/null || true; flock -u 8 2>/dev/null || true
   fi
