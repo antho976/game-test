@@ -1036,6 +1036,9 @@ void AGTCharacter::TickHands(float DeltaTime)
 	}
 	for (int32 i = 0; i < 2; ++i)
 	{
+		// An arm does not stretch after a thing that trails behind, or reach for it through his own back.
+		const FVector Off = Want[i] - GetActorLocation() - FVector(0, 0, IsCrouched() ? 14.f : 50.f) - GetActorRightVector() * (i == 1 ? 19.f : -19.f);
+		if (bUse[i] && (Off.Size() > 105.f || FVector::DotProduct(Off, GetActorForwardVector()) < -15.f)) bUse[i] = false;
 		if (bUse[i]) HandAt[i] = HandAlpha[i] < 0.02f ? Want[i] : FMath::VInterpTo(HandAt[i], Want[i], DeltaTime, 28.f);
 		HandAlpha[i] = FMath::FInterpTo(HandAlpha[i], bUse[i] ? 1.f : 0.f, DeltaTime, bUse[i] ? 13.f : 8.f);
 	}

@@ -394,7 +394,8 @@ void AGTScene::TickWalk(float DeltaTime)
 		return;
 	}
 	const FVector Way = (Walk[0] - Him->GetActorLocation()) * FVector(1, 1, 0);
-	if (Way.Size() < (bRun ? 45.f : 14.f)) { Walk.RemoveAt(0); return; }
+	// A long frame must not carry him past the spot, or he turns around for it.
+	if (Way.Size() < FMath::Max(bRun ? 45.f : 14.f, Him->GetVelocity().Size2D() * DeltaTime * 1.5f)) { Walk.RemoveAt(0); return; }
 	Him->AddMovementInput(Way.GetSafeNormal(), bRun ? 1.f : Walk.Num() == 1 ? FMath::Clamp(Way.Size() / 60.f, 0.35f, 0.75f) : 0.75f);
 	if (AController* C = Him->GetController(); C && bTurnView) C->SetControlRotation(FMath::RInterpTo(C->GetControlRotation(), FRotator(-6.f, Way.Rotation().Yaw, 0), DeltaTime, 3.5f));
 }

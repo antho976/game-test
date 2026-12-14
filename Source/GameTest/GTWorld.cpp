@@ -1,4 +1,5 @@
 #include "GTWorld.h"
+#include "GameFramework/WorldSettings.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -203,6 +204,8 @@ AGTGameMode::AGTGameMode()
 void AGTGameMode::StartPlay()
 {
 	Super::StartPlay();
+	// After a long stall the world goes on from where it was; it does not jump ahead.
+	GetWorldSettings()->MaxUndilatedFrameTime = 0.1f;
 	GetWorldTimerManager().SetTimerForNextTick(this, &AGTGameMode::SaveCheckpoint);
 }
 
