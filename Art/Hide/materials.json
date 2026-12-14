@@ -84,7 +84,7 @@
  "HideDeadTube": {"set": null, "params": {"Tint": [0.42, 0.42, 0.40], "RMin": 0.12, "RMax": 0.2, "Wear": 0, "Dust": 0.6, "Dirt": 0.8}},
  "HideLens": {"set": null, "params": {"Tint": [0.32, 0.33, 0.34], "RMin": 0.05, "RMax": 0.1, "Wear": 0, "Dust": 0.3}},
 
- "HidePet": {"parent": "Glass", "params": {"Tint": [0.10, 0.15, 0.17], "Body": 0.16, "Rim": 0.75, "Smear": 0.14}},
+ "HidePet": {"parent": "Glass", "params": {"Tint": [0.10, 0.15, 0.17], "Body": 0.24, "Rim": 1.0, "Smear": 0.14}},
  "HideFrost": {"parent": "Sheer", "set": "HideStain", "params": {"Tiles": 1.4, "Tint": [0.30, 0.34, 0.35], "Recolor": 0.8, "Lum": 0.53, "Contrast": 1.2, "RMin": 0.5, "RMax": 0.95, "Wear": 0, "BumpAmount": 0.5, "Through": 0.6, "Blotch": 0.6, "Dirt": 1.0, "GlowTint": [0.55, 0.76, 0.88], "GlowPower": 4.0, "Glow": 1}},
  "HideLanternGlow": {"parent": "Glow", "params": {"Tint": [0.5, 0.46, 0.38], "GlowTint": [1.0, 0.58, 0.26], "GlowPower": 40}},
  "HideLedLens": {"parent": "Glow", "params": {"Tint": [0.5, 0.48, 0.44], "GlowTint": [1.0, 0.70, 0.40], "GlowPower": 60}}

@@ -167,7 +167,8 @@ return c * roll * Glow * Power;""", 3, UV=uv0, T=t, Glow=m.num("Glow", 1), Power
 
     # Glass you can hold: dark where you look through it, bright at the rims.
     thin = dict(blend_mode=BM.BLEND_TRANSLUCENT, translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
-    m = Mat("M_HomeGlass", **thin); f = m.e("Fresnel", exponent=2.4, base_reflect_fraction=.02); W = m.tex("WearMap", tex("Wear_M"), m.e("TextureCoordinate", u_tiling=2, v_tiling=2), "LINEAR_COLOR"); vc = m.e("VertexColor")
+    # Without its own velocity a bottle is blended with where the wall behind it was: as soon as the camera moves the glass fades and a cap floats over a label.
+    m = Mat("M_HomeGlass", output_translucent_velocity=True, **thin); f = m.e("Fresnel", exponent=2.4, base_reflect_fraction=.02); W = m.tex("WearMap", tex("Wear_M"), m.e("TextureCoordinate", u_tiling=2, v_tiling=2), "LINEAR_COLOR"); vc = m.e("VertexColor")
     m.out(m.code("return Tint * (1 + VC.r);", 3, Tint=m.col("Tint", (.02, .025, .024)), VC=(vc, "")), P.MP_BASE_COLOR); m.out(m.code("return .03 + W.r * Smear;", 1, W=(W, "RGBA"), Smear=m.num("Smear", .10)), P.MP_ROUGHNESS); m.out(m.num("Specular", .7), P.MP_SPECULAR)
     m.out(m.code("return saturate(Body + F * Rim + VC.r * .10 + W.r * .02);", 1, F=f, VC=(vc, ""), W=(W, "RGBA"), Body=m.num("Body", .06), Rim=m.num("Rim", .55)), P.MP_OPACITY); made["Glass"] = m.done()
 

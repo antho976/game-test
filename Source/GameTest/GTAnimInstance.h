@@ -39,6 +39,10 @@ struct FAnimNode_GTUpperBody : public FAnimNode_Base
 	FVector ClipGrip = FVector::ZeroVector;
 	/** Degrees the head turns from the chest. */
 	float LookYaw = 0.f, LookPitch = 0.f, LookRoll = 0.f;
+	/** For clips in which the head is acted: 1 steers it towards where LookYaw and LookPitch point, on top of what it does by itself, instead of adding them. */
+	float SteerHead = 0.f;
+	/** Degrees by which the last steps were nodded, tilted or shaken: not part of where he looks. */
+	FVector3f NodOnly = FVector3f::ZeroVector;
 	/** Closes the right hand around a weapon. The fingers come from the aiming pose. */
 	float GripAlpha = 0.f;
 	/** The gun jumps in his hands: 0 at rest, 1 at the top of a shot. Twist turns it sideways with that. */
@@ -58,7 +62,8 @@ struct FAnimNode_GTUpperBody : public FAnimNode_Base
 private:
 	void BlendUpper(FCompactPose& Base, const FCompactPose& Over, float UpperAlpha, float LegsAlpha) const;
 	void Pitch(FCompactPose& Pose, float Degrees) const;
-	void LookAround(FCompactPose& Pose) const;
+	void LookAround(FCompactPose& Pose);
+	void SteerAround(FCompactPose& Pose);
 	void ReachWith(FCompactPose& Pose, int32 Side) const;
 	void HoldGun(FCompactPose& Pose) const;
 
@@ -67,6 +72,11 @@ private:
 	TArray<bool> IsUpper;
 	TArray<FCompactPoseBoneIndex> Fingers;
 	FCompactPoseBoneIndex Spine{ INDEX_NONE };
+	/** How the head is turned in the body at rest, where the acted head has pointed lately, and what is added to it now. Degrees. */
+	FQuat HeadRest = FQuat::Identity;
+	FVector2f HeadOwn = FVector2f::ZeroVector, HeadAdd = FVector2f::ZeroVector;
+	float StepTime = 0.f;
+	bool bSteered = false;
 	TArray<FCompactPoseBoneIndex> Bend, Neck;
 	FCompactPoseBoneIndex Arm[2][3] = { { FCompactPoseBoneIndex(INDEX_NONE), FCompactPoseBoneIndex(INDEX_NONE), FCompactPoseBoneIndex(INDEX_NONE) }, { FCompactPoseBoneIndex(INDEX_NONE), FCompactPoseBoneIndex(INDEX_NONE), FCompactPoseBoneIndex(INDEX_NONE) } };
 };
@@ -132,6 +142,9 @@ public:
 	float LookYaw = 0.f, LookPitch = 0.f;
 	/** Added by what the face is saying: yaw, pitch, roll. */
 	FVector3f Nod = FVector3f::ZeroVector;
+	/** The clip that plays has its own acted head: see FAnimNode_GTUpperBody::SteerHead. */
+	bool bActedHead = false;
+	float SteerHead = 0.f;
 	float GripAlpha = 0.f;
 	float Pistol = 0.f, Magazine = 0.f;
 	/** Reloading: where his left hand belongs, as seen from the pistol, how much that counts, and how far it keeps clear of the grip. */

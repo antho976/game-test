@@ -233,6 +233,8 @@ private:
 	int32 NeedPlates = 3, NeedGlasses = 2;
 	bool bGlassesAsked = false, bAired = false, bHasMap = false, bHeld = false;
 	float AiredUntil = -1.f, BookFrom = -1.f, BookHis = -1.f, LocketShut = -1.f;
+	/** The dinner has its stretch with one long take per person. */
+	bool bLongDinner = false;
 	FVector KnifeDrop = FVector::ZeroVector, KnifeSpeed = FVector::ZeroVector;
 	TSet<TWeakObjectPtr<AGTProp>> Served;
 };

@@ -15,6 +15,8 @@ static constexpr float WalkClipSpeed = 300.f;
 static constexpr float SprintClipSpeed = 500.f, StrollClipSpeed = 185.f;
 static TAutoConsoleVariable<int32> CVarMotion(TEXT("gt.Motion"), 1, TEXT("1: standing, walking and running as made from a description with Kimodo. 0: the older clips, to compare."));
 
+static TAutoConsoleVariable<float> CVarSteer(TEXT("gt.SteerHead"), 0.7f, TEXT("How much of the way an acted head is turned to whoever is looked at. 0: only the clip. 1: all the way."));
+
 // ---------------------------------------------------------------- upper body
 
 void FAnimNode_GTUpperBody::Initialize_AnyThread(const FAnimationInitializeContext& Context)
@@ -48,6 +50,8 @@ void FAnimNode_GTUpperBody::CacheBones_AnyThread(const FAnimationCacheBonesConte
 	{
 		if (const FCompactPoseBoneIndex Bone = Find(Name); Bone != INDEX_NONE) Neck.Add(Bone);
 	}
+	HeadRest = FQuat::Identity;
+	if (!Neck.IsEmpty()) for (FCompactPoseBoneIndex Bone = Neck.Last(); Bone != INDEX_NONE; Bone = Bones.GetParentBoneIndex(Bone)) HeadRest = Bones.GetRefPoseTransform(Bone).GetRotation() * HeadRest;
 	static const TCHAR* const ArmNames[2][3] = { { TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l") }, { TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r") } };
 	for (int32 s = 0; s < 2; ++s) for (int32 i = 0; i < 3; ++i) Arm[s][i] = Find(ArmNames[s][i]);
 	IsUpper.Init(false, Bones.GetCompactPoseNumBones());
@@ -76,6 +80,7 @@ void FAnimNode_GTUpperBody::CacheBones_AnyThread(const FAnimationCacheBonesConte
 void FAnimNode_GTUpperBody::Update_AnyThread(const FAnimationUpdateContext& Context)
 {
 	FAnimInstanceProxy* Proxy = Context.AnimInstanceProxy;
+	StepTime = Context.GetDeltaTime();
 	Proxy->GetSlotWeight(SlotName, Weight.SlotNodeWeight, Weight.SourceWeight, Weight.TotalNodeWeight);
 	Proxy->UpdateSlotNodeWeight(SlotName, Weight.SlotNodeWeight, Context.GetFinalBlendWeight());
 	Legs.Update(Context);
@@ -123,13 +128,38 @@ static FTransform MeshPlace(const FCompactPose& Pose, FCompactPoseBoneIndex Bone
 	return Out;
 }
 
-void FAnimNode_GTUpperBody::LookAround(FCompactPose& Pose) const
+void FAnimNode_GTUpperBody::SteerAround(FCompactPose& Pose)
 {
-	if (Neck.IsEmpty() || (FMath::Abs(LookYaw) < 0.05f && FMath::Abs(LookPitch) < 0.05f && FMath::Abs(LookRoll) < 0.05f)) return;
+	if (Neck.Num() < 3 || SteerHead < 0.005f) { bSteered = false; return; }
+	// Where the clip itself points the head. Averaged over a moment, so that its nods and small turns stay.
+	const FVector Ahead = (MeshRotation(Pose, Neck.Last()) * HeadRest.Inverse()).RotateVector(FVector::YAxisVector);
+	const FVector2f Own(FMath::RadiansToDegrees(FMath::Atan2(-Ahead.X, Ahead.Y)), FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Ahead.Z, -1.0, 1.0))));
+	if (!bSteered) { HeadOwn = Own; HeadAdd = FVector2f::ZeroVector; bSteered = true; }
+	else HeadOwn += (Own - HeadOwn) * (1.f - FMath::Exp(-StepTime / 0.4f));
+	// The eyes do the rest of the way.
+	const float Hold = CVarSteer.GetValueOnAnyThread();
+	const FVector2f Want(FMath::Clamp((LookYaw * 0.75f - HeadOwn.X) * Hold, -35.f, 35.f), FMath::Clamp((LookPitch * 0.6f - HeadOwn.Y) * Hold, -12.f, 12.f));
+	HeadAdd = FVector2f(FMath::Vector2DInterpTo(FVector2D(HeadAdd), FVector2D(Want), StepTime, 6.f));
+	// The top of the neck turns most.
+	static constexpr float Share[3] = { 0.2f, 0.3f, 0.5f };
+	for (int32 i = 0; i < 3; ++i)
+	{
+		const float Part = Share[i] * SteerHead;
+		const FQuat Turn(FVector::ZAxisVector, FMath::DegreesToRadians((HeadAdd.X + NodOnly.X * 0.5f) * Part));
+		const FQuat Tip = FQuat(FVector::XAxisVector, FMath::DegreesToRadians((HeadAdd.Y + NodOnly.Y * 0.5f) * Part)) * FQuat(FVector::YAxisVector, FMath::DegreesToRadians(NodOnly.Z * 0.5f * Part));
+		const FQuat Parent = MeshRotation(Pose, Pose.GetParentBoneIndex(Neck[i]));
+		Pose[Neck[i]].SetRotation((Parent.Inverse() * Turn * Tip * Parent * Pose[Neck[i]].GetRotation()).GetNormalized());
+	}
+}
+
+void FAnimNode_GTUpperBody::LookAround(FCompactPose& Pose)
+{
+	SteerAround(Pose);
+	if (Neck.IsEmpty() || (FMath::Abs(LookYaw + NodOnly.X) < 0.05f && FMath::Abs(LookPitch + NodOnly.Y) < 0.05f && FMath::Abs(LookRoll) < 0.05f)) return;
 	// In the mesh, forward is +Y and up is +Z. The turn is shared along the neck.
-	const float Share = 1.f / Neck.Num();
-	const FQuat Turn = FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(LookYaw * Share));
-	const FQuat Nod = FQuat(FVector::XAxisVector, FMath::DegreesToRadians(LookPitch * Share)) * FQuat(FVector::YAxisVector, FMath::DegreesToRadians(LookRoll * Share));
+	const float Share = (1.f - SteerHead) / Neck.Num();
+	const FQuat Turn = FQuat(FVector::ZAxisVector, FMath::DegreesToRadians((LookYaw + NodOnly.X) * Share));
+	const FQuat Nod = FQuat(FVector::XAxisVector, FMath::DegreesToRadians((LookPitch + NodOnly.Y) * Share)) * FQuat(FVector::YAxisVector, FMath::DegreesToRadians(LookRoll * Share));
 	for (const FCompactPoseBoneIndex Bone : Neck)
 	{
 		const FQuat Parent = MeshRotation(Pose, Pose.GetParentBoneIndex(Bone));
@@ -306,7 +336,9 @@ void FGTAnimProxy::PreUpdate(UAnimInstance* Instance, float DeltaSeconds)
 	Upper.bGripBoth = Owner->bGripBoth;
 	Upper.HoldClose = Owner->HoldClose;
 	Upper.HoldTurn = Owner->HoldTurn;
-	Upper.LookYaw = Owner->LookYaw + Owner->Nod.X;
+	Upper.LookYaw = Owner->LookYaw;
+	Upper.NodOnly = Owner->Nod;
+	Upper.SteerHead = Owner->SteerHead;
 	Upper.GripAlpha = Owner->GripAlpha;
 	Upper.Recoil = Owner->Recoil;
 	Upper.Twist = Owner->Twist;
@@ -315,7 +347,7 @@ void FGTAnimProxy::PreUpdate(UAnimInstance* Instance, float DeltaSeconds)
 	Upper.LeftLead = Owner->LeftLead;
 	Upper.LeftLeadAlpha = Owner->LeftLeadAlpha;
 	Upper.LeftAside = Owner->LeftAside;
-	Upper.LookPitch = Owner->LookPitch + Owner->Nod.Y;
+	Upper.LookPitch = Owner->LookPitch;
 	Upper.LookRoll = Owner->Nod.Z;
 	Upper.SlotLegs = (1.f - Owner->MoveAlpha) * (1.f - Owner->CrouchAlpha);
 }
@@ -362,6 +394,7 @@ void UGTAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 {
 	const ACharacter* Body = Cast<ACharacter>(TryGetPawnOwner());
 	if (!Body) return;
+	SteerHead = FMath::FInterpConstantTo(SteerHead, bActedHead ? 1.f : 0.f, DeltaSeconds, 2.8f);
 	const AGTCharacter* Player = Cast<AGTCharacter>(Body);
 	const bool bAim = Player && Player->bAiming;
 
