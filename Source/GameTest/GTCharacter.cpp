@@ -1134,6 +1134,9 @@ void AGTCharacter::TickCamera(float DeltaTime)
 	const float Up = !IsCrouched() ? FMath::Lerp(62.f, 30.f, bClose ? 0.f : Down) : bAiming ? FMath::Lerp(50.f, 82.f, Creep) : FMath::Lerp(52.f, 66.f, Creep);
 	const FVector Offset(0, ShoulderNow * (bClose ? 62.f : FMath::Lerp(55.f, 26.f, Down)), Up);
 	Boom->SocketOffset = FMath::VInterpTo(Boom->SocketOffset, Offset, DeltaTime, 10.f);
+	// The edge light hangs on the camera's arm. It stays as far behind him when the camera comes in, or it burns out his hair and back.
+	const float Behind = FVector::DotProduct(Boom->GetComponentLocation() - Camera->GetComponentLocation(), Camera->GetForwardVector());
+	Edge->SetRelativeLocation(FVector(Behind - 360.f, -130, 130));
 	Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, bAiming ? 62.f : bSprinting ? 84.f : 78.f, DeltaTime, 9.f));
 	// Backed against a wall the camera ends up inside his head.
 	const bool bInHead = FVector::Dist(Camera->GetComponentLocation(), GetPawnViewLocation()) < 45.f;
