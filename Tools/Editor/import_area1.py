@@ -97,8 +97,9 @@ SEEN = f"{ROOT}Saved/Area1Fbx/imported.json"; seen = json.load(open(SEEN)) if os
 stamp = lambda n: hashlib.md5(open(f"{SRC}{n}.fbx", "rb").read()).hexdigest()
 if "changed" in WANT: names = [n for n in names if seen.get(n) != stamp(n)]
 elif WANT and "meshes" not in WANT:
-
-    names = [n for n in names if any(fnmatch.fnmatch(n[8:], w) for w in WANT)]
+    asked = [p if p.startswith("SM_") else "SM_Area1" + p for p in WANT if p not in ("textures", "materials")]; lost = [p for p in asked if not fnmatch.filter(names, p)]
+    if lost: raise RuntimeError(f"no such model in Saved/Area1Fbx: {lost}")
+    names = [n for n in names if any(fnmatch.fnmatch(n, p) for p in asked)]
 if not WANT or "textures" in WANT: set_textures()
 if not WANT or "materials" in WANT: area_materials()
 def solid(names):

@@ -48,12 +48,8 @@ def front():
     for x in (-5.1, 5.1):
         a.sheet(win(x), [win(x, -.07)], .07, "StreetFrame", at=(0, -.09, 0), rot=(90, 0, 0), bev=.006); [a.box((.065, .06, 2.2), (x + d, -.125, 1.8), "StreetFrame", bev=.005) for d in (-.7, .7)]; a.ob(bisect(cube((x - 2.0, -.28, .56), (x + 2.0, .10, .65), "StreetKerb"), .2, "x"))
     for i, (x0, x1, b, z) in enumerate(((-7.1, -5.83, 1.08, 1.9), (-5.77, -4.43, .98, 1.95), (-4.37, -3.1, 1.15, 1.8), (3.1, 4.37, .55, 2.0), (4.43, 5.77, 0, 0), (5.83, 7.1, .42, 1.4))):                # the panes: west gone but for the rim, east still there
-        x = -5.1 if x1 < 0 else 5.1; g = prism(win(x, -.06), -.129, -.121, "y", "StreetGlass"); boo(g, cube((x0, -.3, 0), (x1, .3, 3.2), "StreetGlass"), "INTERSECT"); q = random.Random(i + 4)
-        if b:
-            c, n, P = (x0 + x1) / 2 + q.uniform(-.1, .1), 15, []
-            for j in range(n * 2): R = (1.1 if j % 2 == 0 else q.uniform(.5, .8)) * q.uniform(.82, 1.1) * b; A = PI * j / n; P.append((c + R * (x1 - x0) / 2 * math.cos(A) * 1.1, z + R * 1.12 * math.sin(A)))
-            boo(g, prism(P, -.3, .3, "y", "StreetGlass"))
-        if len(g.data.polygons): a.ob(g)
+        P = clip(clip(win(-5.1 if x1 < 0 else 5.1, -.06), (x0, z), (1, 0)), (x1, z), (-1, 0)); q = random.Random(i + 4)
+        for g in shatter(P, (x0 + (x1 - x0) * q.uniform(.35, .65), z), b, q.randrange(9999), -.129, -.121) if b else [prism(P, -.129, -.121, "y", "StreetGlass")]: a.ob(g)
     q = random.Random(9)
     for i, (z, t, l) in enumerate(((.95, 2, 4.0), (1.28, -3, 3.9), (1.62, 1, 4.1), (2.02, 6, 3.6), (2.42, -2, 4.0))): o = cube((-l / 2, -.014, -.10), (l / 2, .014, .10), "StreetWood", .25); V = verts(o); V[:, 1] += noise(V, 1.1, 2, i) * .03; setverts(o, V); a.ob(o, xf((5.1 + q.uniform(-.1, .1), -.21, z), (0, t, 0)))          # boarded from inside
     for s in (-1, 1): a.box((.06, .16, 2.5), (s * .93, -.12, F + 1.22), "StreetFrame", bev=.006)
