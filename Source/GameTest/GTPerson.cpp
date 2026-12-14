@@ -11,6 +11,7 @@
 #include "GroomComponent.h"
 #include "GTAnimInstance.h"
 #include "GTCharacter.h"
+#include "GTClothes.h"
 #include "GTFace.h"
 #include "GTScene.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -19,15 +20,15 @@
 namespace
 {
 	struct FHair { const TCHAR* Part; const TCHAR* Groom; const TCHAR* Bone; TArray<const TCHAR*> Materials; };
-	struct FLook { const TCHAR* Name; const TCHAR* Body; const TCHAR* Clothes; const TCHAR* Face; float Soles; TArray<FHair> Hairs; };
+	struct FLook { const TCHAR* Name; const TCHAR* Body; const TCHAR* Face; float Soles; TArray<FHair> Hairs; };
 	/** What each of them is made of, under /Game/Characters/<Name>/. */
 	const FLook& LookOf(EGTWho Who)
 	{
-		static const FLook Mara{ TEXT("Mara"), TEXT("Outfit/SKM_Mara_Hands"), TEXT("Outfit/SKM_Mara_Outfit"), TEXT("Built/Mara/Face/SKM_MHC_Mara_FaceMesh"), 1.f, {
+		static const FLook Mara{ TEXT("Mara"), TEXT("Outfit/SKM_Mara_Hands"), TEXT("Built/Mara/Face/SKM_MHC_Mara_FaceMesh"), 1.f, {
 			{ TEXT("Hair"), TEXT("Hair_S_LowPonytail"), TEXT("FACIAL_C_FacialRoot"), { TEXT("MI_WI_Hair_S_LowPonytail_None_2_Hair"), TEXT("MI_WI_Hair_S_LowPonytail_None_2_Hair_Cards"), TEXT("MI_WI_Hair_S_LowPonytail_None_2_Hair_Helmet") } },
 			{ TEXT("Eyebrows"), TEXT("Eyebrows_M_Full"), TEXT("FACIAL_C_FacialRoot"), { TEXT("MI_WI_Eyebrows_M_Full_None_1_Hair"), TEXT("MI_WI_Eyebrows_M_Full_None_1_Facial_Hair") } },
 			{ TEXT("Eyelashes"), TEXT("Eyelashes_S_Fine"), TEXT("FACIAL_C_FacialRoot"), { TEXT("MI_WI_Eyelashes_S_Fine_None_2_Hair") } } } };
-		static const FLook Lily{ TEXT("Lily"), TEXT("Outfit/SKM_Lily_Hands"), TEXT("Outfit/SKM_Lily_Outfit"), TEXT("Built/Lily/Face/SKM_MHC_Lily_FaceMesh"), 0.5f, {
+		static const FLook Lily{ TEXT("Lily"), TEXT("Outfit/SKM_Lily_Hands"), TEXT("Built/Lily/Face/SKM_MHC_Lily_FaceMesh"), 0.5f, {
 			{ TEXT("Hair"), TEXT("Hair_M_BobMessy"), TEXT("FACIAL_C_FacialRoot"), { TEXT("MI_WI_Hair_M_BobMessy_Hair"), TEXT("MI_WI_Hair_M_BobMessy_Hair_Cards"), TEXT("MI_WI_Hair_M_BobMessy_Hair_Helmet") } },
 			{ TEXT("Eyebrows"), TEXT("Eyebrows_M_Natural"), TEXT("FACIAL_C_FacialRoot"), { TEXT("MI_WI_Eyebrows_M_Natural_Hair"), TEXT("MI_WI_Eyebrows_M_Natural_Facial_Hair") } },
 			{ TEXT("Eyelashes"), TEXT("Eyelashes_S_Fine"), TEXT("FACIAL_C_FacialRoot"), { TEXT("MI_WI_Eyelashes_S_Fine_Hair") } } } };
@@ -74,8 +75,8 @@ void AGTPerson::Build()
 		return;
 	}
 	// MetaHuman finds the clothes by this name.
-	USkeletalMeshComponent* Clothes = NewObject<USkeletalMeshComponent>(this, TEXT("Torso"));
-	Clothes->SetSkeletalMeshAsset(Asset<USkeletalMesh>(Root + L.Clothes));
+	UGTClothes* Clothes = NewObject<UGTClothes>(this, TEXT("Torso"));
+	Clothes->Wear(L.Name);
 	Clothes->SetupAttachment(Body);
 	Clothes->RegisterComponent();
 	Parts = { Face, Clothes };

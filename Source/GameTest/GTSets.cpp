@@ -13,6 +13,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
+#include "GTClothes.h"
 #include "GTCharacter.h"
 #include "GTHome.h"
 #include "GTScene.h"
@@ -97,24 +98,25 @@ void AGTExtra::Dress(bool bSoldier, bool bPack)
 	const TCHAR* Root = TEXT("/Game/Characters/Elias/");
 	Body->SetSkeletalMeshAsset(Load<USkeletalMesh>(FString(Root) + TEXT("Outfit/SKM_Elias_Hands")));
 	Body->SetForcedLOD(1);
-	auto Worn = [this](const FString& Mesh)
+	auto Worn = [this](USkeletalMeshComponent* One)
 	{
-		USkeletalMeshComponent* One = NewObject<USkeletalMeshComponent>(this);
-		One->SetSkeletalMeshAsset(Load<USkeletalMesh>(Mesh));
 		One->SetupAttachment(Body);
 		One->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		One->SetLeaderPoseComponent(Body);
 		One->bUseAttachParentBound = true;
 		One->SetForcedLOD(1);
 		One->RegisterComponent();
-		return One;
 	};
-	USkeletalMeshComponent* Clothes = Worn(FString(Root) + TEXT("Outfit/SKM_Elias_Outfit"));
-	USkeletalMeshComponent* Hood = Worn(FString(Root) + TEXT("Built/Elias/Face/SKM_MHC_Elias_FaceMesh"));
+	UGTClothes* Clothes = NewObject<UGTClothes>(this);
+	Clothes->Wear(TEXT("Elias"));
+	Worn(Clothes);
+	USkeletalMeshComponent* Hood = NewObject<USkeletalMeshComponent>(this);
+	Hood->SetSkeletalMeshAsset(Load<USkeletalMesh>(FString(Root) + TEXT("Built/Elias/Face/SKM_MHC_Elias_FaceMesh")));
+	Worn(Hood);
 	if (UMaterialInterface* Mask = Load<UMaterialInterface>(TEXT("/Game/Characters/Extras/Materials/MI_Mask"))) for (int32 i = 0; i < Hood->GetNumMaterials(); ++i) Hood->SetMaterial(i, Mask);
 	static int32 Nth = 0;
 	static const TCHAR* Coats[] = { TEXT("MI_CoatA"), TEXT("MI_CoatB"), TEXT("MI_CoatC") };
-	if (!bSoldier) if (UMaterialInterface* Coat = Load<UMaterialInterface>(FString(TEXT("/Game/Characters/Extras/Materials/")) + Coats[Nth++ % 3])) Clothes->SetMaterial(0, Coat);
+	if (!bSoldier) if (UMaterialInterface* Coat = Load<UMaterialInterface>(FString(TEXT("/Game/Characters/Clothes/Elias/")) + Coats[Nth++ % 3])) Clothes->SetMaterial(0, Coat);
 	auto Put = [this](const TCHAR* Mesh, const TCHAR* Bone, const FVector& At, const FRotator& Turn, float Scale = 1.f)
 	{
 		UStaticMesh* What = Load<UStaticMesh>(Mesh);

@@ -1,4 +1,5 @@
 #include "GTCharacter.h"
+#include "GTClothes.h"
 #include "GTFace.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
@@ -148,9 +149,9 @@ void AGTCharacter::BuildBody()
 	USkeletalMeshComponent* Face = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Face"));
 	Face->SetSkeletalMeshAsset(LoadObject<USkeletalMesh>(nullptr, *Asset(Root + TEXT("Built/Elias/Face/"), TEXT("SKM_MHC_Elias_FaceMesh"))));
 	Face->SetAnimInstanceClass(UGTFaceInstance::StaticClass());
-	USkeletalMeshComponent* Clothes = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Torso"));
-	Clothes->SetSkeletalMeshAsset(LoadObject<USkeletalMesh>(nullptr, *Asset(Root + TEXT("Outfit/"), TEXT("SKM_Elias_Outfit"))));
-	for (USkeletalMeshComponent* Part : { Face, Clothes })
+	UGTClothes* Clothes = CreateDefaultSubobject<UGTClothes>(TEXT("Torso"));
+	Clothes->Wear(TEXT("Elias"));
+	for (USkeletalMeshComponent* Part : { Face, static_cast<USkeletalMeshComponent*>(Clothes) })
 	{
 		Part->SetupAttachment(Bones);
 		Part->bUseAttachParentBound = true;
