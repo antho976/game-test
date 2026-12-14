@@ -45,8 +45,15 @@ bool FGTVault::TryStart(ACharacter* Body, const FVector& Toward, float Reach)
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(GTVault), false, Body);
 
 	FHitResult Wall, Lip, Floor;
-	const FVector Ahead = Toward.GetSafeNormal2D(), Low = Feet + FVector(0, 0, 32);
-	if (!World->SweepSingleByChannel(Wall, Low, Low + Ahead * Reach, FQuat::Identity, ECC_WorldStatic, FCollisionShape::MakeSphere(10.f), Params)) return false;
+	const FVector Ahead = Toward.GetSafeNormal2D();
+	// The nearest edge at the height of his shins, thighs or waist: a counter or a table is open below.
+	for (const float Up : { 32.f, 66.f, 92.f })
+	{
+		FHitResult One;
+		const FVector Low = Feet + FVector(0, 0, Up);
+		if (World->SweepSingleByChannel(One, Low, Low + Ahead * Reach, FQuat::Identity, ECC_WorldStatic, FCollisionShape::MakeSphere(10.f), Params) && (!Wall.bBlockingHit || One.Time < Wall.Time - 0.05f)) Wall = One;
+	}
+	if (!Wall.bBlockingHit) return false;
 	if (Wall.bStartPenetrating || Cast<APawn>(Wall.GetActor())) return false;
 	// Straight over it, however he came at it.
 	const FVector Into = -Wall.ImpactNormal.GetSafeNormal2D();
@@ -69,7 +76,7 @@ bool FGTVault::TryStart(ACharacter* Body, const FVector& Toward, float Reach)
 	if (World->OverlapBlockingTestByChannel(Lip.ImpactPoint + FVector(0, 0, 55.f), FQuat::Identity, ECC_WorldStatic, FCollisionShape::MakeSphere(40.f), Params)) return false;
 
 	bOver = false;
-	for (const float Past : { 85.f, 110.f, 135.f })
+	for (const float Past : { 85.f, 110.f, 135.f, 160.f, 185.f })
 	{
 		if (!Down(Floor, Past, Lip.ImpactPoint.Z + 20.f, Feet.Z - 200.f) || Floor.ImpactPoint.Z > Lip.ImpactPoint.Z - 25.f || !Fits(Floor.ImpactPoint)) continue;
 		bOver = true;

@@ -70,23 +70,54 @@ public:
 	virtual void Use(AGTCharacter* Player) override;
 };
 
+/**
+ * A door that swings away from whoever opens it. With HoldSeconds it is a roller shutter: it climbs while the key is held, loudly, and comes down
+ * again when he lets go before it is up.
+ */
 UCLASS()
 class AGTDoor : public AGTInteractable
 {
 	GENERATED_BODY()
 public:
 	AGTDoor();
-	virtual FString Prompt(const AGTCharacter* Player) const override { return HoldSeconds > 0.f ? TEXT("FORCE OPEN") : TEXT("OPEN"); }
+	/** Barred on the far side: opens only for someone on the side its +X points to. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") bool bOneSide = false;
+	/** Which edge the hinges are on, seen along +X: the left, or the right. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") bool bHingesRight = false;
+	/** Lifting the shutter wakes everything that waits with this tag. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") FName WakeTag;
+	virtual FString Prompt(const AGTCharacter* Player) const override { return IsShutter() ? TEXT("LIFT") : IsBarredFor(Player) ? TEXT("BARRED ON THE OTHER SIDE") : bOneSide ? TEXT("LIFT THE BAR") : TEXT("OPEN"); }
 	virtual bool CanUse(const AGTCharacter* Player) const override { return !bOpen; }
 	virtual void Use(AGTCharacter* Player) override;
-	virtual void SaveCheckpoint() override { bOpenAtCheckpoint = bOpen; }
+	/** One of them goes through it: slowly, or thrown open when it is after him. False when it is barred or a shutter. */
+	bool Shove(const AActor* Who, bool bHard);
+	virtual FVector FocusPoint() const override;
+	virtual void Shot(const FVector& At, const FVector& Direction, float Hard) override {}
+	virtual void SaveCheckpoint() override { bOpenAtCheckpoint = bOpen; SideAtCheckpoint = Side; }
 	virtual void RestoreCheckpoint() override;
 	virtual void Tick(float DeltaTime) override;
+	UFUNCTION(BlueprintCallable, Category = "GameTest") bool IsOpen() const { return bOpen; }
+	void Block();
+	void GiveWay(const class ACharacter* Who, float DeltaTime);
+	bool IsShutter() const { return HoldSeconds > 0.f; }
+	bool IsBarredFor(const AActor* Who) const;
+
+protected:
+	virtual void BeginPlay() override;
 
 private:
+	void Place();
+	FTransform Shut;
+	FVector Hinge = FVector::ZeroVector;
+	float Tall = 200.f;
 	bool bOpen = false;
 	bool bOpenAtCheckpoint = false;
-	float Slide = 0.f;
+	/** Which way it goes, 1 or -1, and how far it is: degrees for a door, 0 to 1 for a shutter. */
+	float Side = 1.f, SideAtCheckpoint = 1.f, Swing = 0.f, Speed = 0.f, Force = 1.f;
+	/** Where it has come to stand open. */
+	float Rest = 96.f;
+	bool bLifting = false;
+	void Open(const AActor* Who, float Hard);
 };
 
 /** Darkness: he is much harder to see inside. */
@@ -118,6 +149,11 @@ public:
 	/** Ends a chase: enemies with this tag vanish again. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") FName SleepTag;
 
+	/** He got away: the area is over. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") bool bFinish = false;
+	/** He has had his pistol all along: handed to him here, with this many rounds in it. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GameTest") int32 PistolRounds = 0;
+
 	void SaveCheckpoint() { bFiredAtCheckpoint = bFired; }
 	void RestoreCheckpoint() { bFired = bFiredAtCheckpoint; }
 protected:
@@ -140,6 +176,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "GameTest") void SaveCheckpoint();
 	UFUNCTION(BlueprintCallable, Category = "GameTest") void RestoreCheckpoint();
 	void PlayerDied();
+	/** The end of the area: everything stops, and the display says how it went. */
+	void Finish();
+	/** From the very start again. */
+	void Again();
+	/** When he got out, and how many rounds he fired. Below zero: still in it. */
+	UPROPERTY(BlueprintReadOnly, Category = "GameTest") float FinishedAt = -1.f;
+	UPROPERTY(BlueprintReadOnly, Category = "GameTest") int32 Fired = 0;
+	int32 Killed() const;
 	virtual void StartPlay() override;
 
 private:

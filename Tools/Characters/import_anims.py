@@ -26,8 +26,8 @@ def build(d, mesh):
     finally: c.close_bracket(False)
     # The tracks have this body's own proportions. Without this the engine takes them for the shared skeleton's and scales them again.
     seq.set_editor_property("retarget_source_asset", mesh)
-    # Nothing in these clips moves the root.
-    unreal.AnimationLibrary.set_root_motion_enabled(seq, False); EAL.save_loaded_asset(seq); return seq
+    # Only clips that say so move the root; the game carries the body along by it.
+    unreal.AnimationLibrary.set_root_motion_enabled(seq, d.get("carries", False)); EAL.save_loaded_asset(seq); return seq
 
 
 def error(seq, d, mesh):

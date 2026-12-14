@@ -55,7 +55,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GT|Noise") float CrouchNoise = 90.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GT|Noise") float WalkNoise = 380.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GT|Noise") float SprintNoise = 1100.f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GT|Noise") float ShotNoise = 4500.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GT|Noise") float ShotNoise = 3200.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GT|Weapons") float PistolDamage = 45.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GT|Weapons") int32 MagazineSize = 7;
 	/** The undecided chip ability. Turn it off here to play without it. */
@@ -105,6 +105,10 @@ public:
 	void LeaveHiding();
 	void TakeHit(float Amount, AActor* From);
 	void MakeNoise(float Radius);
+	/** How far the gun has jumped in his hands right now. */
+	float GunKick() const;
+	float GunTwist() const;
+	void LeadLeftHand(FTransform& At, float& Much, FVector& Aside) const;
 
 	/** Leans in over an open book until he moves or presses the key again. */
 	void Read(AGTProp* Book);
@@ -145,6 +149,8 @@ public:
 	FGTStow OnStow;
 	/** Interact is held down, whatever else is going on. */
 	bool IsPressing() const;
+	/** Seconds he has been holding the key on this thing. 0: he is not. */
+	float HoldingOn(const AGTInteractable* Item) const { return Using.Get() == Item ? FMath::Max(0.001f, InteractHeld) : 0.f; }
 	/** Lets go of what he carries, standing exactly here. */
 	void SetDownAt(const FVector& Centre);
 	virtual void CalcCamera(float DeltaTime, struct FMinimalViewInfo& Out) override;
@@ -160,6 +166,8 @@ public:
 	/** What the prompt is on right now. */
 	UFUNCTION(BlueprintCallable, Category = "GT") AGTInteractable* GetLookedAt() const { return FindInteractable(); }
 	/** Something is in his right hand that the fingers should close around. */
+	bool IsHoldingPistol() const { return PistolMesh->IsVisible(); }
+	bool HasMagazineInHand() const;
 	bool IsHoldingWeapon() const { return PistolMesh->IsVisible() || MeleeMesh->IsVisible(); }
 	bool IsGripping() const { return Gripped.IsValid(); }
 
@@ -244,7 +252,7 @@ private:
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> PistolMesh;
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> MeleeMesh;
 
-	UPROPERTY(VisibleAnywhere) TObjectPtr<UPointLightComponent> Flash;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<class UGTGun> Gun;
 	/** A faint light on him alone, so he doesn't turn into a black shape in dark rooms. */
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UPointLightComponent> Edge;
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UPhysicsHandleComponent> Grip;
@@ -297,11 +305,15 @@ private:
 	TWeakObjectPtr<AGTInteractable> Using;
 	float ReloadLeft = 0.f;
 	float SwingLeft = 0.f;
+	/** Where the blow goes: where he looked when he struck, however he steps meanwhile. */
+	FVector SwingWay = FVector::ForwardVector;
 	bool bSwingPending = false;
 	float StepDistance = 0.f;
 	float Shoulder = 1.f;
 	float ShoulderNow = 1.f;
 	float Kick = 0.f;
+	/** What a shot still has to add to the view, and give back: up and to the side, in degrees. */
+	FVector2D Climb = FVector2D::ZeroVector, Settle = FVector2D::ZeroVector;
 	bool bWantsAim = false;
 	bool bWantsSprint = false;
 };

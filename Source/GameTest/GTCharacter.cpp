@@ -27,7 +27,9 @@
 #include "GTEnemy.h"
 #include "GTHiveSubsystem.h"
 #include "GTHome.h"
+#include "GTGun.h"
 #include "GTHud.h"
+#include "GTImpact.h"
 #include "GTWorld.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
@@ -106,12 +108,8 @@ AGTCharacter::AGTCharacter()
 		InHand->SetVisibility(false);
 	}
 
-	Flash = CreateDefaultSubobject<UPointLightComponent>(TEXT("Flash"));
-	Flash->SetupAttachment(PistolMesh);
-	Flash->SetRelativeLocation(FVector(20, 0, 7));
-	Flash->SetLightColor(FLinearColor(1.f, 0.72f, 0.36f));
-	Flash->SetAttenuationRadius(700.f);
-	Flash->SetIntensity(0.f);
+	Gun = CreateDefaultSubobject<UGTGun>(TEXT("Gun"));
+	Gun->SetupAttachment(PistolMesh);
 
 	Edge = CreateDefaultSubobject<UPointLightComponent>(TEXT("Edge"));
 	Edge->SetupAttachment(Boom);
@@ -197,7 +195,7 @@ void AGTCharacter::BuildBody()
 void AGTCharacter::BeginPlay()
 {
 	Super::BeginPlay();
-	PistolMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Weapons/Models/SM_GT_Pistol.SM_GT_Pistol"), nullptr, LOAD_Quiet | LOAD_NoWarn));
+	Gun->Fit(PistolMesh, GetMesh());
 	UpdateWeaponMeshes();
 	GConfig->GetFloat(TEXT("Cradle"), TEXT("LookSpeed"), LookSpeed, GGameUserSettingsIni);
 	LookSpeed = FMath::Clamp(LookSpeed, 0.2f, 3.f);
@@ -335,6 +333,7 @@ void AGTCharacter::OnSwapShoulder() { Shoulder = -Shoulder; }
 
 void AGTCharacter::OnRestart()
 {
+	if (AGTGameMode* Over = GetWorld()->GetAuthGameMode<AGTGameMode>(); Over && Over->FinishedAt >= 0.f) { Over->Again(); return; }
 	if (bInStory) return;
 	if (AGTGameMode* Mode = GetWorld()->GetAuthGameMode<AGTGameMode>()) Mode->RestoreCheckpoint();
 }
@@ -467,7 +466,14 @@ void AGTCharacter::TickTakedown(float DeltaTime)
 	{
 		GetCapsuleComponent()->IgnoreActorWhenMoving(Target, false);
 		Target->bGrabbed = false;
-		Target->TakeHit(10000.f, false, GetActorForwardVector() * 0.3f, 0.f);
+		FGTBlow Blow;
+		Blow.Amount = 10000.f;
+		Blow.Bone = TEXT("neck_01");
+		Blow.Way = GetActorForwardVector() * 0.3f;
+		Blow.At = Target->HeadAt();
+		Blow.Stagger = 0.f;
+		Blow.bQuiet = true;
+		Target->TakeHit(Blow);
 		if (Melee == EGTMelee::Knife && --MeleeUses <= 0) GiveMelee(EGTMelee::Fists, 0);
 	}
 	TakedownTarget.Reset();
@@ -532,7 +538,7 @@ void AGTCharacter::UpdateWeaponMeshes()
 	const bool bShow = !IsHiding();
 	const bool bPistolOut = bHasPistol && (bAiming || IsReloading());
 	const bool bHandsFull = Held.IsValid();
-	PistolMesh->SetVisibility(bShow && bPistolOut);
+	Gun->Show(bShow && bPistolOut);
 	MeleeMesh->SetVisibility(bShow && !bPistolOut && !bHandsFull && Melee != EGTMelee::Fists);
 }
 
@@ -553,6 +559,8 @@ void AGTCharacter::OnReload()
 {
 	if (!bHasPistol || IsBusy() || IsReloading() || Loaded >= MagazineSize || Reserve <= 0) return;
 	ReloadLeft = ReloadDuration;
+	Gun->StartReload(ReloadDuration);
+	UpdateWeaponMeshes();
 	PlayMove(TEXT("/Game/Characters/Elias/Anims/Pistol/MM_Pistol_Reload"), false, 1.25f);
 	MakeNoise(250.f);
 }
@@ -564,20 +572,24 @@ void AGTCharacter::Shoot()
 	if (Loaded <= 0)
 	{
 		MakeNoise(150.f);
+		LastShotTime = Now;
+		Gun->Dry();
 		if (AGTHud* Hud = AGTHud::Get(this)) Hud->Notify(Reserve > 0 ? TEXT("EMPTY - RELOAD [R]") : TEXT("NO ROUNDS"));
 		return;
 	}
 	--Loaded;
 	LastShotTime = Now;
 	Kick = 1.f;
-	AddControllerPitchInput(-0.9f);
-	AddControllerYawInput(FMath::FRandRange(-0.35f, 0.35f));
+	// The view climbs over the next few pictures and gives most of it back, so the next shot wants a moment.
+	Climb += FVector2D(FMath::FRandRange(-0.45f, 0.6f), FMath::FRandRange(1.9f, 2.4f));
 	MakeNoise(ShotNoise);
+	if (AGTGameMode* Mode = GetWorld()->GetAuthGameMode<AGTGameMode>()) ++Mode->Fired;
 
 	const float Spread = FMath::DegreesToRadians(0.35f + GetVelocity().Size2D() * 0.008f);
 	const FVector Start = Camera->GetComponentLocation();
 	const FVector Direction = FMath::VRandCone(Camera->GetForwardVector(), Spread);
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(GTShot), false, this);
+	Params.bReturnFaceIndex = true;
 	FHitResult Aim, Hit;
 	// Find what the crosshair is on, then shoot at it from the body so cover in front of him counts.
 	const FVector Far = Start + Direction * 8000.f;
@@ -585,16 +597,21 @@ void AGTCharacter::Shoot()
 	FVector Muzzle = GetActorLocation() + FRotationMatrix(GetControlRotation()).GetUnitAxis(EAxis::Y) * 22.f * Shoulder;
 	Muzzle.Z = PistolMesh->GetComponentLocation().Z + 6.f;
 	const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Muzzle, Muzzle + (Target - Muzzle) * 1.02f, GT_TRACE_WEAPON, Params);
-	DrawDebugLine(GetWorld(), Muzzle, bHit ? Hit.ImpactPoint : Target, FColor(255, 214, 140), false, 0.06f, 0, 1.2f);
+	Gun->Fire(Loaded <= 0, Shoulder);
 	if (!bHit) return;
 	if (AGTEnemy* Enemy = Cast<AGTEnemy>(Hit.GetActor()))
 	{
-		const bool bHead = Hit.BoneName == TEXT("head") || Hit.BoneName == TEXT("neck_01") || Hit.BoneName == TEXT("neck_02");
 		LastHitMarkerTime = Now;
-		Enemy->TakeHit(PistolDamage, bHead, Direction, 0.8f);
+		FGTBlow Blow;
+		Blow.Amount = PistolDamage;
+		Blow.Bone = Hit.BoneName;
+		Blow.Way = Direction;
+		Blow.At = Hit.ImpactPoint;
+		Blow.bBullet = true;
+		Enemy->TakeHit(Blow);
 	}
 	else if (AGTInteractable* Thing = Cast<AGTInteractable>(Hit.GetActor())) Thing->Shot(Hit.ImpactPoint, Direction, 1400.f);
-	else DrawDebugPoint(GetWorld(), Hit.ImpactPoint, 9.f, FColor(255, 190, 90), false, 4.f);
+	if (!Hit.GetActor() || !Hit.GetActor()->IsA<AGTEnemy>()) FGTImpact::Bullet(GetWorld(), Hit, Direction);
 }
 
 void AGTCharacter::Swing()
@@ -603,7 +620,8 @@ void AGTCharacter::Swing()
 	const FMeleeStats& Stats = StatsFor(Melee);
 	SwingLeft = Stats.Cooldown;
 	bSwingPending = true;
-	SetActorRotation(FRotator(0, GetControlRotation().Yaw, 0));
+	SwingWay = FRotator(0, GetControlRotation().Yaw, 0).Vector();
+	SetActorRotation(SwingWay.Rotation());
 	PlayMove(Melee == EGTMelee::Knife ? TEXT("/Game/Characters/Elias/Anims/Unarmed/Attack/MM_Attack_02") : TEXT("/Game/Characters/Elias/Anims/Unarmed/Attack/MM_Attack_01"), false, 1.5f);
 	FTimerHandle Handle;
 	GetWorldTimerManager().SetTimer(Handle, this, &AGTCharacter::FinishSwing, SwingHitDelay, false);
@@ -614,7 +632,7 @@ void AGTCharacter::FinishSwing()
 	if (!bSwingPending || IsBusy()) return;
 	bSwingPending = false;
 	const FMeleeStats& Stats = StatsFor(Melee);
-	const FVector Forward = GetActorForwardVector();
+	const FVector Forward = SwingWay;
 	// A swing sends loose things flying too.
 	TArray<FOverlapResult> Near;
 	FCollisionQueryParams Sweep(SCENE_QUERY_STAT(GTSwing), false, this);
@@ -638,7 +656,13 @@ void AGTCharacter::FinishSwing()
 	if (!Best) return;
 	LastHitMarkerTime = GetWorld()->GetTimeSeconds();
 	MakeNoise(Stats.Noise);
-	Best->TakeHit(Stats.Damage, false, Forward, Stats.Stagger);
+	FGTBlow Blow;
+	Blow.Amount = Stats.Damage;
+	Blow.Bone = TEXT("spine_04");
+	Blow.Way = Forward;
+	Blow.At = Best->GetActorLocation() + FVector(0, 0, 42.f) - Forward * 14.f;
+	Blow.Stagger = Stats.Stagger;
+	Best->TakeHit(Blow);
 	if (Melee != EGTMelee::Fists && --MeleeUses <= 0)
 	{
 		if (AGTHud* Hud = AGTHud::Get(this)) Hud->Notify(Melee == EGTMelee::Pipe ? TEXT("PIPE BROKE") : TEXT("KNIFE BROKE"));
@@ -652,7 +676,17 @@ void AGTCharacter::TakeHit(float Amount, AActor* From)
 	Health = FMath::Max(0.f, Health - Amount);
 	LastHurtTime = GetWorld()->GetTimeSeconds();
 	ReloadLeft = 0.f;
-	if (From) LaunchCharacter((GetActorLocation() - From->GetActorLocation()).GetSafeNormal2D() * 260.f, true, false);
+	GTSound::Play(this, TEXT("HurtHim"), GetPawnViewLocation(), IsDead() ? 1.f : 0.85f);
+	if (From)
+	{
+		// The blow turns his head and the view with it.
+		const FVector Way = GetActorLocation() - From->GetActorLocation();
+		Climb += FVector2D(FVector::DotProduct(GetActorRightVector(), Way.GetSafeNormal2D()) * 5.f + FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-3.f, -1.5f));
+		Jolt = FMath::Max(Jolt, 0.5f);
+		Act.Stop(this, 0.15f);
+		FGTImpact::Blood(GetWorld(), GetActorLocation() + FVector(0, 0, 40.f) - Way.GetSafeNormal2D() * 12.f, Way.GetSafeNormal2D(), 0.5f);
+		LaunchCharacter((GetActorLocation() - From->GetActorLocation()).GetSafeNormal2D() * 260.f, true, false);
+	}
 	if (!IsDead()) return;
 	Vault.Stop(this);
 	Act.Stop(this);
@@ -1084,6 +1118,8 @@ void AGTCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& Out)
 	}
 }
 
+bool AGTCharacter::HasMagazineInHand() const { return Gun->HasFresh(); }
+
 bool AGTCharacter::IsPressing() const
 {
 	const APlayerController* PC = Cast<APlayerController>(GetController());
@@ -1267,7 +1303,9 @@ void AGTCharacter::Tick(float DeltaTime)
 	UCharacterMovementComponent* Move = GetCharacterMovement();
 	Move->MaxWalkSpeed = (bAiming ? AimSpeed : bSprinting ? SprintSpeed : WalkSpeed) * (bLimb ? 0.55f : 1.f) * (Gripped.IsValid() ? 0.5f : 1.f - FMath::Min(0.4f, Load * 0.05f));
 	Move->MaxWalkSpeedCrouched = (bAiming ? AimSpeed * 0.7f : CrouchSpeed) * (bLimb ? 0.6f : 1.f);
-	Move->bOrientRotationToMovement = !bAiming;
+	// Whoever strikes while he steps back still faces what he strikes at. Otherwise he turns away first, and hits nothing.
+	const bool bStriking = SwingLeft > StatsFor(Melee).Cooldown * 0.35f;
+	Move->bOrientRotationToMovement = !bAiming && !bStriking;
 	if (bAiming) SetActorRotation(FMath::RInterpTo(GetActorRotation(), FRotator(0, GetControlRotation().Yaw, 0), DeltaTime, 16.f));
 	if (bAiming != bWasAiming) UpdateWeaponMeshes();
 
@@ -1277,9 +1315,21 @@ void AGTCharacter::Tick(float DeltaTime)
 	TickCamera(DeltaTime);
 }
 
+float AGTCharacter::GunKick() const { return Gun->Recoil(); }
+float AGTCharacter::GunTwist() const { return Gun->Twist(); }
+void AGTCharacter::LeadLeftHand(FTransform& At, float& Much, FVector& Aside) const { Gun->LeadLeft(At, Much, Aside); }
+
 void AGTCharacter::TickHeldWeapon(float DeltaTime)
 {
-	Flash->SetIntensity(GetWorld()->GetTimeSeconds() - LastShotTime < 0.05f ? 9000.f : 0.f);
+	if (!IsReloading()) Gun->StopReload();
+	const FVector2D Up = Climb * FMath::Min(1.f, DeltaTime * 26.f), Down = Settle * FMath::Min(1.f, DeltaTime * 5.f);
+	Climb -= Up;
+	Settle += Up * 0.72f - Down;
+	if (!Controller || (Up - Down).IsNearlyZero(0.0001f)) return;
+	FRotator View = GetControlRotation();
+	View.Pitch += Up.Y - Down.Y;
+	View.Yaw += Up.X - Down.X;
+	Controller->SetControlRotation(View);
 }
 
 void AGTCharacter::TickCamera(float DeltaTime)

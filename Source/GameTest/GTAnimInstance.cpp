@@ -51,6 +51,7 @@ void FAnimNode_GTUpperBody::CacheBones_AnyThread(const FAnimationCacheBonesConte
 	static const TCHAR* const ArmNames[2][3] = { { TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l") }, { TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r") } };
 	for (int32 s = 0; s < 2; ++s) for (int32 i = 0; i < 3; ++i) Arm[s][i] = Find(ArmNames[s][i]);
 	IsUpper.Init(false, Bones.GetCompactPoseNumBones());
+	Grasp.Cache(Bones);
 	Fingers.Reset();
 	if (const FCompactPoseBoneIndex Hand = Arm[1][2]; Hand != INDEX_NONE)
 	{
@@ -168,6 +169,51 @@ void FAnimNode_GTUpperBody::ReachWith(FCompactPose& Pose, int32 Side) const
 	if (Side == 1 && Turned != 0.f) Pose[Hand].SetRotation((LowerNow.Inverse() * HandNow).GetNormalized());
 }
 
+// His left hand as seen from the right one at the end of the recorded reload, where both are closed around the pistol. The recorded aim was made on another
+// body, and on his the left hand ends up a few centimetres under the grip.
+static const FTransform LeftOnGun(FQuat(0.1477f, -0.9153f, 0.3631f, -0.0924f).GetNormalized(), FVector(-0.74f, 3.05f, -1.41f));
+
+static TAutoConsoleVariable<float> CVarClasp(TEXT("gt.Clasp"), 1.f, TEXT("How far his left hand is led from the recorded aim to the recorded reload's hold."));
+
+/** Both hands stay on the gun: the left one is closed around it, a shot throws it back and up around the right wrist, and the elbows give. */
+void FAnimNode_GTUpperBody::HoldGun(FCompactPose& Pose) const
+{
+	const bool bLeads = LeftLeadAlpha > 0.005f || !LeftAside.IsNearlyZero(0.01f);
+	if ((AimAlpha < 0.01f && !bLeads) || Arm[0][2] == INDEX_NONE || Arm[1][2] == INDEX_NONE) return;
+	const float Much = Recoil * AimAlpha, Clasp = AimAlpha * (1.f - Weight.SlotNodeWeight) * CVarClasp.GetValueOnAnyThread();
+	const FTransform Right = MeshPlace(Pose, Arm[1][2]);
+	const FVector Pivot = Right.GetLocation();
+	const bool bBoth = Clasp > 0.01f || bLeads;
+	const FTransform Gun = FGTFingers::GunInHand() * Right;
+	// In the mesh, forward is +Y and right is -X.
+	const FVector Ahead(0, FMath::Cos(FMath::DegreesToRadians(AimPitch)), FMath::Sin(FMath::DegreesToRadians(AimPitch)));
+	const FQuat Up = FQuat(FVector::XAxisVector, FMath::DegreesToRadians(9.5f * Much)) * FQuat(Ahead, FMath::DegreesToRadians(3.5f * Twist * AimAlpha));
+	const FVector Shift = -Ahead * 2.6f * Much + FVector(0, 0, 1.3f * Much);
+	for (int32 Side = bBoth ? 0 : 1; Side < 2; ++Side)
+	{
+		const FCompactPoseBoneIndex Upper = Arm[Side][0], Lower = Arm[Side][1], Hand = Arm[Side][2];
+		const FTransform Shoulder = MeshPlace(Pose, Upper), Elbow = MeshPlace(Pose, Lower);
+		const FTransform Was = MeshPlace(Pose, Hand);
+		FTransform Wrist = Was;
+		if (Side == 0)
+		{
+			Wrist.Blend(Was, LeftOnGun * Right, Clasp);
+			if (LeftLeadAlpha > 0.005f) Wrist.BlendWith(LeftLead * Gun, LeftLeadAlpha);
+			Wrist.AddToTranslation(Gun.TransformVectorNoScale(LeftAside));
+		}
+		const FVector Goal = Pivot + Up.RotateVector(Wrist.GetLocation() - Pivot) + Shift;
+		FVector NewElbow, NewWrist;
+		AnimationCore::SolveTwoBoneIK(Shoulder.GetLocation(), Elbow.GetLocation(), Was.GetLocation(), Elbow.GetLocation(), Goal, NewElbow, NewWrist, false, 1.0, 1.0);
+		const FQuat Swing = FQuat::FindBetweenVectors(Elbow.GetLocation() - Shoulder.GetLocation(), NewElbow - Shoulder.GetLocation());
+		const FQuat UpperNow = Swing * Shoulder.GetRotation();
+		const FQuat LowerNow = FQuat::FindBetweenVectors(Swing.RotateVector(Was.GetLocation() - Elbow.GetLocation()), NewWrist - NewElbow) * Swing * Elbow.GetRotation();
+		const FQuat Above = MeshRotation(Pose, Pose.GetParentBoneIndex(Upper));
+		Pose[Upper].SetRotation((Above.Inverse() * UpperNow).GetNormalized());
+		Pose[Lower].SetRotation((UpperNow.Inverse() * LowerNow).GetNormalized());
+		Pose[Hand].SetRotation((LowerNow.Inverse() * Up * Wrist.GetRotation()).GetNormalized());
+	}
+}
+
 void FAnimNode_GTUpperBody::Evaluate_AnyThread(FPoseContext& Output)
 {
 	Legs.Evaluate(Output);
@@ -193,6 +239,8 @@ void FAnimNode_GTUpperBody::Evaluate_AnyThread(FPoseContext& Output)
 		Aim.Evaluate(AimPose);
 		for (const FCompactPoseBoneIndex Bone : Fingers) Output.Pose[Bone].BlendWith(AimPose.Pose[Bone], Close);
 	}
+	HoldGun(Output.Pose);
+	if (Pistol > 0.01f) Grasp.Close(Output.Pose, Arm[0][2], Arm[1][2], Pistol, AimAlpha * (1.f - Weight.SlotNodeWeight), Magazine);
 	LookAround(Output.Pose);
 	if (Arm[1][2] != INDEX_NONE)
 	{
@@ -260,6 +308,13 @@ void FGTAnimProxy::PreUpdate(UAnimInstance* Instance, float DeltaSeconds)
 	Upper.HoldTurn = Owner->HoldTurn;
 	Upper.LookYaw = Owner->LookYaw + Owner->Nod.X;
 	Upper.GripAlpha = Owner->GripAlpha;
+	Upper.Recoil = Owner->Recoil;
+	Upper.Twist = Owner->Twist;
+	Upper.Pistol = Owner->Pistol;
+	Upper.Magazine = Owner->Magazine;
+	Upper.LeftLead = Owner->LeftLead;
+	Upper.LeftLeadAlpha = Owner->LeftLeadAlpha;
+	Upper.LeftAside = Owner->LeftAside;
 	Upper.LookPitch = Owner->LookPitch + Owner->Nod.Y;
 	Upper.LookRoll = Owner->Nod.Z;
 	Upper.SlotLegs = (1.f - Owner->MoveAlpha) * (1.f - Owner->CrouchAlpha);
@@ -331,6 +386,11 @@ void UGTAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		const FTransform& Body3D = GetOwningComponent()->GetComponentTransform();
 		for (int32 i = 0; i < 2; ++i) { HandAt[i] = Body3D.InverseTransformPosition(Player->bHandRides ? Player->GetActorTransform().TransformPosition(Player->HandFrom.InverseTransformPosition(Player->HandAt[i])) : Player->HandAt[i]); HandAlpha[i] = Player->HandAlpha[i]; }
 		bGripPoint = Player->bGripPoint;
+		Recoil = Player->GunKick();
+		Twist = Player->GunTwist();
+		Player->LeadLeftHand(LeftLead, LeftLeadAlpha, LeftAside);
+		Pistol = FMath::FInterpTo(Pistol, Player->IsHoldingPistol() ? 1.f : 0.f, DeltaSeconds, 12.f);
+		Magazine = FMath::FInterpTo(Magazine, Player->HasMagazineInHand() ? 1.f : 0.f, DeltaSeconds, 16.f);
 		bGripBoth = Player->bGripBoth;
 		// The graph was filled in just before this, so it gets the hands again: a frame late, a thing slips out of a moving hand.
 		FAnimNode_GTUpperBody& Now = GetProxyOnGameThread<FGTAnimProxy>().Upper;

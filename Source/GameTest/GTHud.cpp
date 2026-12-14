@@ -120,6 +120,7 @@ void AGTHud::DrawHUD()
 		return;
 	}
 
+	if (const AGTGameMode* Mode = GetWorld()->GetAuthGameMode<AGTGameMode>(); Mode && Mode->FinishedAt >= 0.f) { DrawFinish(Mode); return; }
 	DrawMessages();
 	// At home, unhurt and with nothing hunting him, the display keeps out of the way.
 	const bool bCalm = GetWorld()->GetSubsystem<UGTHiveSubsystem>()->GetEnemies().IsEmpty() && Player->Health >= 100.f && Player->Strain <= 0.f && !Player->bHasPistol;
@@ -275,6 +276,16 @@ void AGTHud::DrawPause(const AGTCharacter* Player)
 		const bool bOn = i == Player->PauseRow;
 		Text((bOn ? TEXT("> ") : TEXT("  ")) + Rows[i], 160, 480 + i * 44, 22, bOn ? (Player->bSureToQuit ? Alarm : Ink) : Dim, 0.f, false);
 	}
+}
+
+void AGTHud::DrawFinish(const AGTGameMode* Mode)
+{
+	const float T = Now - Mode->FinishedAt;
+	DrawRect(FLinearColor(0, 0, 0, 0.94f * FMath::SmoothStep(0.f, 1.6f, T)), 0, 0, Canvas->SizeX, Canvas->SizeY);
+	const int32 Took = FMath::RoundToInt(Mode->FinishedAt);
+	const FString Rows[] = { TEXT("METRO REACHED"), FString::Printf(TEXT("TIME ........ %d:%02d"), Took / 60, Took % 60), FString::Printf(TEXT("DEATHS ...... %d"), Mode->Deaths), FString::Printf(TEXT("ROUNDS ...... %d"), Mode->Fired), FString::Printf(TEXT("TAKEN DOWN .. %d"), Mode->Killed()), TEXT("[F5] AGAIN") };
+	for (int32 i = 0; i < int32(UE_ARRAY_COUNT(Rows)); ++i)
+		if (T > 1.4f + i * 0.35f) Text(Rows[i], 160, 400 + i * 44 + (i > 0 ? 24 : 0) + (i == 5 ? 30 : 0), i == 0 ? 34 : 22, i == 5 ? Dim : Ink, 0.f, false);
 }
 
 void AGTHud::DrawMessages()

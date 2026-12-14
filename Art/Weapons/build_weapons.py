@@ -25,6 +25,7 @@ MATS = {
     "White":    ((0.62, 0.62, 0.58), 0.0, 0.55),
     "Red":      ((0.42, 0.018, 0.015), 0.0, 0.5),
     "Green":    ((0.02, 0.20, 0.07), 0.0, 0.5),
+    "Worn":     ((0.30, 0.295, 0.285), 1.0, 0.36),   # bare steel where the finish has rubbed off the edges
 }
 for name, (c, m, r) in MATS.items():
     mat = bpy.data.materials.new(name)
@@ -41,6 +42,7 @@ def finish(o, mat, bevel=0.0, segments=2):
         mod = o.modifiers.new("Bevel", "BEVEL")
         mod.width, mod.segments, mod.limit_method, mod.angle_limit = bevel, segments, "ANGLE", math.radians(35)
         mod.harden_normals = True
+        if mat == "Gunmetal" and bevel > 0.0008: o.data.materials.append(bpy.data.materials["Worn"]); mod.material = 1
     for p in o.data.polygons: p.use_smooth = True
     return o
 
@@ -121,35 +123,56 @@ def join(name):
     return o
 
 
-def pistol():
-    # A compact service pistol. Grip centre at the origin.
+def pistol(part="all"):
+    """A compact service pistol. Grip centre at the origin. The slide and the magazine also come by themselves: in his hand they move."""
     w = 0.027
-    slide = prism([(-0.048, 0.052), (0.128, 0.052), (0.131, 0.056), (0.131, 0.074), (0.126, 0.080), (-0.045, 0.080), (-0.050, 0.074), (-0.050, 0.056)], w, "Gunmetal", 0.0022)
-    for i in range(7):
-        for side in (-1, 1): cut(slide, box((0.0022, 0.004, 0.022), (-0.042 + i * 0.0052, side * w / 2, 0.067), "Gunmetal", rot=(0, 0.2, 0)))
-    cut(slide, box((0.034, 0.014, 0.012), (0.034, 0.010, 0.077), "Gunmetal"))      # ejection port
-    cut(slide, tube((0.10, 0, 0.066), (0.15, 0, 0.066), 0.0078, "Gunmetal"))
-    tube((0.02, 0, 0.066), (0.134, 0, 0.066), 0.0070, "Steel", inner=0.0046, bevel=0.0005)
-    box((0.032, 0.012, 0.009), (0.034, 0.0075, 0.0745), "Steel", 0.001)            # chamber, seen through the port
-    prism([(-0.050, 0.030), (0.020, 0.030), (0.034, 0.036), (0.122, 0.036), (0.124, 0.051), (-0.050, 0.051), (-0.058, 0.047), (-0.056, 0.041)], 0.025, "Polymer", 0.002)  # frame
-    for i in range(3): box((0.006, 0.027, 0.003), (0.084 + i * 0.011, 0, 0.0365), "Polymer", 0.0006)                    # rail
-    grip = prism([(-0.050, 0.036), (0.006, 0.036), (0.003, 0.018), (-0.004, -0.010), (-0.014, -0.066), (-0.064, -0.066), (-0.060, -0.040), (-0.054, -0.014), (-0.053, 0.014)], 0.029, "Polymer", 0.0058, segments=4)
-    for r in range(9):
-        for side in (-1, 1):
-            z = 0.012 - r * 0.0082
-            cut(grip, box((0.032, 0.0022, 0.0026), (-0.027 - r * 0.0017, side * 0.0146, z), "Polymer"))
-    prism([(-0.066, -0.074), (-0.012, -0.074), (-0.013, -0.066), (-0.065, -0.066)], 0.030, "Polymer", 0.002)             # magazine base
-    # Trigger guard, swept along a curve.
-    path = [(0.004, 0.033), (0.004, 0.012), (0.012, 0.004), (0.030, 0.002), (0.046, 0.006), (0.051, 0.018), (0.050, 0.036)]
-    for a, b in zip(path, path[1:]): tube((a[0], 0, a[1]), (b[0], 0, b[1]), 0.0034, "Polymer", 12)
-    for a in path[1:-1]:
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.0034, location=(a[0], 0, a[1])); finish(bpy.context.object, "Polymer")
-    prism([(0.020, 0.034), (0.027, 0.034), (0.026, 0.024), (0.030, 0.012), (0.026, 0.011), (0.020, 0.022)], 0.008, "Steel", 0.0012)  # trigger
-    box((0.007, 0.004, 0.006), (0.122, 0, 0.0825), "Gunmetal", 0.0006)                                                   # sights
-    for side in (-1, 1): box((0.007, 0.005, 0.006), (-0.042, side * 0.0055, 0.0825), "Gunmetal", 0.0006)
-    prism([(-0.052, 0.054), (-0.046, 0.054), (-0.048, 0.070), (-0.056, 0.074), (-0.059, 0.070)], 0.007, "Steel", 0.001)   # hammer
-    for side in (-1, 1): box((0.022, 0.003, 0.005), (-0.020, side * 0.0135, 0.044), "Steel", 0.0008)                      # slide stop
-    return join("SM_GT_Pistol")
+    if part in ("all", "slide"):
+        slide = prism([(-0.048, 0.052), (0.128, 0.052), (0.131, 0.056), (0.131, 0.071), (0.124, 0.080), (-0.045, 0.080), (-0.050, 0.074), (-0.050, 0.056)], w, "Gunmetal", 0.0016, segments=2)
+        for i in range(7):
+            for side in (-1, 1): cut(slide, box((0.0022, 0.004, 0.022), (-0.042 + i * 0.0052, side * w / 2, 0.067), "Gunmetal", rot=(0, 0.2, 0)))
+        for i in range(4):
+            for side in (-1, 1): cut(slide, box((0.0022, 0.004, 0.018), (0.104 + i * 0.0052, side * w / 2, 0.066), "Gunmetal", rot=(0, 0.2, 0)))
+        cut(slide, box((0.034, 0.014, 0.012), (0.034, -0.010, 0.077), "Gunmetal"))      # ejection port, on his right
+        cut(slide, tube((0.10, 0, 0.066), (0.15, 0, 0.066), 0.0078, "Gunmetal"))
+        cut(slide, box((0.0022, 0.0008, 0.010), (0.060, w / 2, 0.066), "Gunmetal"))
+        box((0.0055, 0.0034, 0.0062), (0.119, 0, 0.0828), "Gunmetal", 0.0006); tube((0.1158, 0, 0.0842), (0.1163, 0, 0.0842), 0.0011, "White", 12)      # front sight, with its dot
+        for side in (-1, 1): box((0.008, 0.0062, 0.0062), (-0.041, side * 0.0062, 0.0828), "Gunmetal", 0.0006); tube((-0.0453, side * 0.0062, 0.0838), (-0.0449, side * 0.0062, 0.0838), 0.0010, "White", 12)
+        box((0.010, 0.0022, 0.0030), (0.013, -0.0126, 0.0725), "Steel", 0.0005)         # extractor
+    if part in ("all", "frame"):
+        tube((0.02, 0, 0.066), (0.1335, 0, 0.066), 0.0070, "Steel", inner=0.0046, bevel=0.0005)
+        tube((0.06, 0, 0.0555), (0.1295, 0, 0.0555), 0.0032, "Steel", 14, bevel=0.0004)   # the rod under the barrel
+        box((0.032, 0.012, 0.009), (0.034, -0.0075, 0.0745), "Steel", 0.001)            # chamber, seen through the port
+        prism([(-0.050, 0.030), (0.020, 0.030), (0.034, 0.036), (0.122, 0.036), (0.124, 0.051), (-0.050, 0.051), (-0.058, 0.047), (-0.056, 0.041)], 0.025, "Polymer", 0.002, segments=3)  # frame
+        for i in range(3): box((0.006, 0.027, 0.003), (0.084 + i * 0.011, 0, 0.0365), "Polymer", 0.0006)                    # rail
+        grip = prism([(-0.050, 0.036), (0.006, 0.036), (0.003, 0.018), (-0.004, -0.010), (-0.014, -0.066), (-0.064, -0.066), (-0.060, -0.040), (-0.054, -0.014), (-0.053, 0.014)], 0.029, "Polymer", 0.0058, segments=4)
+        for r in range(9):
+            for side in (-1, 1):
+                z = 0.012 - r * 0.0082
+                cut(grip, box((0.032, 0.0022, 0.0026), (-0.027 - r * 0.0017, side * 0.0146, z), "Polymer"))
+        for r in range(6): cut(grip, box((0.0030, 0.016, 0.0026), (-0.0545 - r * 0.0012, 0, 0.004 - r * 0.0105), "Polymer"))       # ribs down the back
+        if part == "frame": cut(grip, box((0.036, 0.020, 0.10), (-0.030, 0, -0.045), "Polymer", rot=(0, 0.21, 0)))                  # the well, empty while he reloads
+        # Trigger guard, swept along a curve.
+        path = [(0.004, 0.033), (0.004, 0.012), (0.012, 0.004), (0.030, 0.002), (0.046, 0.006), (0.051, 0.018), (0.050, 0.036)]
+        for a, b in zip(path, path[1:]): tube((a[0], 0, a[1]), (b[0], 0, b[1]), 0.0034, "Polymer", 12)
+        for a in path[1:-1]:
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.0034, location=(a[0], 0, a[1])); finish(bpy.context.object, "Polymer")
+        prism([(0.020, 0.034), (0.027, 0.034), (0.026, 0.024), (0.030, 0.012), (0.026, 0.011), (0.020, 0.022)], 0.008, "Steel", 0.0012)  # trigger
+        prism([(-0.052, 0.054), (-0.046, 0.054), (-0.048, 0.070), (-0.056, 0.074), (-0.059, 0.070)], 0.007, "Steel", 0.001)   # hammer
+        for side in (-1, 1): box((0.022, 0.003, 0.005), (-0.020, side * 0.0135, 0.044), "Steel", 0.0008)                      # slide stop
+        for side in (-1, 1): tube((0.004, side * 0.0128, 0.0415), (0.004, side * 0.0136, 0.0415), 0.0021, "Steel", 12); tube((0.030, side * 0.0122, 0.043), (0.030, side * 0.0131, 0.043), 0.0017, "Steel", 12)   # pins
+        tube((-0.004, -0.0150, 0.0245), (-0.004, 0.0150, 0.0245), 0.0036, "Gunmetal", 14, bevel=0.0005)                      # magazine release
+    if part in ("all", "mag"):
+        prism([(-0.066, -0.074), (-0.012, -0.074), (-0.013, -0.066), (-0.065, -0.066)], 0.030, "Polymer", 0.002)             # magazine base
+        if part == "mag":
+            prism([(-0.062, -0.067), (-0.017, -0.067), (0.000, 0.030), (-0.044, 0.030)], 0.0205, "Gunmetal", 0.0012)
+            tube((-0.037, 0, 0.0335), (-0.024, 0, 0.0345), 0.0047, "Brass", 16, bevel=0.0004); tube((-0.024, 0, 0.0345), (-0.012, 0, 0.0358), 0.0044, "Brass", 16, radius2=0.0018)
+    return join({"all": "SM_GT_Pistol", "frame": "SM_GT_PistolFrame", "slide": "SM_GT_PistolSlide", "mag": "SM_GT_PistolMag"}[part])
+
+
+def casing():
+    """A spent 9 mm case, open at the front."""
+    tube((-0.0095, 0, 0), (0.0095, 0, 0), 0.0049, "Brass", 20, inner=0.0042, bevel=0.0003); tube((-0.0096, 0, 0), (-0.0082, 0, 0), 0.0050, "Brass", 20, bevel=0.0003); tube((-0.0097, 0, 0), (-0.0095, 0, 0), 0.0021, "Steel", 12)
+    return join("SM_Casing")
 
 
 def pipe():
@@ -213,8 +236,8 @@ def medkit():
     return join("SM_GT_Medkit")
 
 
-made = [pistol(), pipe(), knife(), ammo(), medkit()]
-for o in made:
+made = [pistol(), pipe(), knife(), ammo(), medkit()]; parts = [pistol("frame"), pistol("slide"), pistol("mag"), casing()]
+for o in made + parts:
     bpy.ops.object.select_all(action="DESELECT")
     o.select_set(True); bpy.context.view_layer.objects.active = o
     bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, o.name + ".fbx"), use_selection=True, object_types={"MESH"}, mesh_smooth_type="FACE", use_tspace=True, add_leaf_bones=False)
@@ -222,6 +245,7 @@ for o in made:
     print(f"MADE {o.name}: {sum(len(p.vertices) - 2 for p in o.data.polygons)} tris, {d.x*100:.1f} x {d.y*100:.1f} x {d.z*100:.1f} cm, slots {[m.name for m in o.data.materials]}")
 
 # Preview sheet.
+for o in parts: o.hide_render = True
 scene = bpy.context.scene
 for o, at, rot, k in zip(made, [(-0.26, 0, 0.10), (0.06, 0, -0.02), (0.22, 0, 0.0), (-0.27, 0, -0.14), (0.40, 0, -0.12)],
                          [(0, 0, 0.35), (0, math.radians(62), 0.3), (0, math.radians(20), 0.35), (0.35, 0, 0.5), (0.5, 0, 0.5)], [1.5, 0.75, 1.1, 1.5, 0.8]):

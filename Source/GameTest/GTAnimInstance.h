@@ -7,6 +7,7 @@
 #include "AnimNodes/AnimNode_BlendSpacePlayer.h"
 #include "AnimNodes/AnimNode_Slot.h"
 #include "AnimNodes/AnimNode_TwoWayBlend.h"
+#include "GTGrip.h"
 #include "GTAnimInstance.generated.h"
 
 class UAnimSequence;
@@ -40,6 +41,14 @@ struct FAnimNode_GTUpperBody : public FAnimNode_Base
 	float LookYaw = 0.f, LookPitch = 0.f, LookRoll = 0.f;
 	/** Closes the right hand around a weapon. The fingers come from the aiming pose. */
 	float GripAlpha = 0.f;
+	/** The gun jumps in his hands: 0 at rest, 1 at the top of a shot. Twist turns it sideways with that. */
+	float Recoil = 0.f, Twist = 0.f;
+	/** Whether it is the pistol he holds, and whether his left hand has a magazine in it. */
+	float Pistol = 0.f, Magazine = 0.f;
+	/** Reloading: where his left hand belongs, as seen from the pistol, how much that counts, and how far it keeps clear of the grip. */
+	FTransform LeftLead = FTransform::Identity;
+	float LeftLeadAlpha = 0.f;
+	FVector LeftAside = FVector::ZeroVector;
 
 	virtual void Initialize_AnyThread(const FAnimationInitializeContext& Context) override;
 	virtual void CacheBones_AnyThread(const FAnimationCacheBonesContext& Context) override;
@@ -51,8 +60,10 @@ private:
 	void Pitch(FCompactPose& Pose, float Degrees) const;
 	void LookAround(FCompactPose& Pose) const;
 	void ReachWith(FCompactPose& Pose, int32 Side) const;
+	void HoldGun(FCompactPose& Pose) const;
 
 	FSlotNodeWeightInfo Weight;
+	FGTFingers Grasp;
 	TArray<bool> IsUpper;
 	TArray<FCompactPoseBoneIndex> Fingers;
 	FCompactPoseBoneIndex Spine{ INDEX_NONE };
@@ -122,6 +133,12 @@ public:
 	/** Added by what the face is saying: yaw, pitch, roll. */
 	FVector3f Nod = FVector3f::ZeroVector;
 	float GripAlpha = 0.f;
+	float Pistol = 0.f, Magazine = 0.f;
+	/** Reloading: where his left hand belongs, as seen from the pistol, how much that counts, and how far it keeps clear of the grip. */
+	FTransform LeftLead = FTransform::Identity;
+	float LeftLeadAlpha = 0.f;
+	FVector LeftAside = FVector::ZeroVector;
+	float Recoil = 0.f, Twist = 0.f;
 
 protected:
 	virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override { return new FGTAnimProxy(this); }

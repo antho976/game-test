@@ -31,6 +31,7 @@ private:
 	void DrawEnemies(const AGTCharacter* Player);
 	void DrawPrompt(const AGTCharacter* Player);
 	void DrawMessages();
+	void DrawFinish(const class AGTGameMode* Mode);
 	void DrawPause(const AGTCharacter* Player);
 	void DrawCorruption(const AGTCharacter* Player);
 	void DrawBoot();

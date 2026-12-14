@@ -1,0 +1,61 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/SceneComponent.h"
+#include "GTGun.generated.h"
+
+class UMaterialInstanceDynamic;
+class UPointLightComponent;
+class USkeletalMeshComponent;
+class UStaticMeshComponent;
+
+/** The pistol in his hand: what moves on it, the fire and smoke, the brass, its sounds, and how hard it kicks. */
+UCLASS()
+class UGTGun : public USceneComponent
+{
+	GENERATED_BODY()
+public:
+	UGTGun();
+	/** Frame is what he holds; Hands is the body whose left hand changes the magazine. */
+	void Fit(UStaticMeshComponent* Frame, USkeletalMeshComponent* Hands);
+	void Fire(bool bLast, float Side);
+	void Dry();
+	void Raise();
+	void StartReload(float Seconds);
+	void StopReload();
+	/** Every weapon part on or off. */
+	void Show(bool bOn);
+	void Empty(bool bIs) { bLocked = bIs; }
+	/** The full magazine is in his left hand. */
+	bool HasFresh() const;
+	FVector Muzzle() const;
+	/** Along the barrel. */
+	FVector Along() const;
+	/** 0 at rest, about 1 at the top of a shot. A little below 0 as it settles. */
+	float Recoil() const { return Kick; }
+	/** Sideways, for the wrist: not every shot goes up the same way. */
+	float Twist() const { return Roll; }
+
+	/** Where his left hand has to be while it brings the magazine, as seen from the pistol, how much that counts, and how far it keeps clear of the grip after. */
+	void LeadLeft(FTransform& At, float& Much, FVector& Aside) const;
+
+	virtual void TickComponent(float DeltaTime, ELevelTick Type, FActorComponentTickFunction* This) override;
+
+private:
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Frame;
+	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Hands;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Slide;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Magazine;
+	/** The full one, in his left hand. */
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Fresh;
+	UPROPERTY() TObjectPtr<UPointLightComponent> Light;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Fire3;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> FireLook;
+	float Kick = 0.f, KickSpeed = 0.f, Roll = 0.f, RollTo = 0.f;
+	float Since = 10.f, Back = 0.f;
+	int32 Frames = 0;
+	bool bLocked = false, bShown = false, bCase = false;
+	float Reload = -1.f, ReloadSeconds = 1.f;
+	int32 Step = 0;
+	UStaticMeshComponent* Part(const TCHAR* Mesh, USceneComponent* On);
+};

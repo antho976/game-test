@@ -3,12 +3,12 @@
 #include "Engine/World.h"
 #include "TimerManager.h"
 
-void UGTHiveSubsystem::ReportNoise(FVector Location, float Radius)
+void UGTHiveSubsystem::ReportNoise(FVector Location, float Radius, bool bHole)
 {
 	// Copied: hearing something can change the list.
 	for (AGTEnemy* Enemy : TArray<TObjectPtr<AGTEnemy>>(Enemies))
 	{
-		if (!IsValid(Enemy) || !Enemy->CanSense()) continue;
+		if (!IsValid(Enemy) || !Enemy->CanSense() || (bHole && Enemy->Awareness == EGTAwareness::Hunting)) continue;
 		float Reach = Radius * Enemy->Tuning.Hearing;
 		const float Distance = FVector::Dist(Location, Enemy->GetActorLocation());
 		if (Distance > Reach) continue;
@@ -38,7 +38,7 @@ void UGTHiveSubsystem::SpreadAlert(TWeakObjectPtr<AGTEnemy> Source, FVector Play
 		if (!IsValid(Enemy) || Enemy == Source.Get() || !Enemy->CanSense() || Enemy->Awareness == EGTAwareness::Hunting) continue;
 		if (FVector::Dist(Enemy->GetActorLocation(), Source->GetActorLocation()) <= Source->Tuning.AlertRadius)
 		{
-			Enemy->BeginHunt(PlayerLocation);
+			Enemy->BeginHunt(PlayerLocation, true);
 		}
 	}
 }
@@ -47,4 +47,13 @@ void UGTHiveSubsystem::ClearAlerts()
 {
 	for (FTimerHandle& Handle : Pending) GetWorld()->GetTimerManager().ClearTimer(Handle);
 	Pending.Reset();
+	NextStrike = 0.f;
+}
+
+bool UGTHiveSubsystem::MayStrike()
+{
+	const float Now = GetWorld()->GetTimeSeconds();
+	if (Now < NextStrike) return false;
+	NextStrike = Now + 0.85f;
+	return true;
 }
