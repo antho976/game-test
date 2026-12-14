@@ -63,6 +63,9 @@ namespace
 	FVector JointAt(const ACharacter* Who, const TCHAR* Name) { return Who->GetMesh()->GetSocketLocation(Name); }
 	FVector Between(const ACharacter* Who, const TCHAR* A, const TCHAR* B) { return (JointAt(Who, A) + JointAt(Who, B)) * 0.5f; }
 
+	/** From the locket to his face, before the hand starts to move away. */
+	constexpr float LocketCut = 4.94f;
+
 	/** The talk at dinner: who it is said to, how long after the line before, and who is in the picture. */
 	struct FTalk { const TCHAR* Id; TCHAR To; float Gap; TCHAR See; };
 	const FTalk Talk[] = {
@@ -438,7 +441,7 @@ void AGTScene::Tick(float DeltaTime)
 	// Lightning is never one flash: it stutters.
 	// In its place before the cut to it, or the first picture is black.
 	if (Beat == EGTBeat::Dugout && Necklace.Num()) Lightning->SetWorldLocation(Necklace[0]->GetActorLocation() + Necklace[0]->GetActorRightVector() * 17.f + Necklace[0]->GetActorUpVector() * 13.f + Necklace[0]->GetActorForwardVector() * 16.f);
-	if (Beat == EGTBeat::Dugout) { Lightning->SetLightColor(FLinearColor(1.f, 0.72f, 0.42f)); Lightning->SetIntensity(Time > 2.38f && Time < 5.f ? 105.f : 0.f); }
+	if (Beat == EGTBeat::Dugout) { Lightning->SetLightColor(FLinearColor(1.f, 0.72f, 0.42f)); /* as late as the picture: a frame more and it flashes in his face after the cut */ Lightning->SetIntensity(Time > 2.38f && Time + DeltaTime < LocketCut ? 105.f : 0.f); }
 	else { Lightning->SetLightColor(FLinearColor(0.72f, 0.84f, 1.f)); Lightning->SetWorldLocation(In(8.6f, 1.6f, 3.2f)); }
 	if (Beat != EGTBeat::Dugout) Lightning->SetIntensity(BoltPower > 0.f ? 260000.f * BoltPower * (0.55f + 0.45f * FMath::Sin(GetWorld()->GetTimeSeconds() * 47.f)) : 0.f);
 	if (Beat == EGTBeat::Off) return;
@@ -668,8 +671,8 @@ void AGTScene::StartDugout()
 	}; };
 	Shots = {
 		{ 0.f, 2.4f, InWar(-1.15f, 31.15f, 1.35f), InWar(-1.05f, 31.0f, 1.30f), InWar(0.75f, 29.95f, 0.93f), InWar(0.75f, 29.95f, 0.96f), 46.f, 43.f, 1.f, 0.4f },
-		{ 2.4f, 5.0f, InWar(0, 30, 1.2f), InWar(0, 30, 1.2f), InWar(0, 30, 1), InWar(0, 30, 1), 30.f, 28.f, 1.f, 0.10f, 0.f, 5.6f, OnLocket(17.f) },
-		{ 5.0f, 99.f, InWar(-0.45f, 29.45f, 1.02f), InWar(-0.38f, 29.50f, 1.03f), InWar(0.42f, 30.f, 1.16f), InWar(0.42f, 30.f, 1.17f), 37.f, 34.f, 1.f, 0.35f, 0.f, 2.8f },
+		{ 2.4f, LocketCut, InWar(0, 30, 1.2f), InWar(0, 30, 1.2f), InWar(0, 30, 1), InWar(0, 30, 1), 30.f, 28.f, 1.f, 0.10f, 0.f, 5.6f, OnLocket(17.f) },
+		{ LocketCut, 99.f, InWar(-0.45f, 29.45f, 1.02f), InWar(-0.38f, 29.50f, 1.03f), InWar(0.42f, 30.f, 1.16f), InWar(0.42f, 30.f, 1.17f), 37.f, 34.f, 1.f, 0.35f, 0.f, 2.8f },
 	};
 }
 

@@ -72,7 +72,7 @@ How it works: a text-to-motion model (Kimodo, `~/tools/kimodo`) acts a sentence.
 - **Fixed.** Streamed places were silent and dead because their actors never got `BeginPlay`. Scenes that call `Act` before it are remembered.
 - **Fixed.** Sounds loaded by name were thrown away while playing and crashed the game. `GTKeep` holds them.
 - **Fixed.** Sound drifted from the picture. Record with `-usefixedtimestep`, not `-benchmark`.
-- **Fixed.** The locket's light went out before the cut. A light made for one shot goes out after it, not towards its end (`GTScene.cpp`).
+- **Fixed.** The locket's light went out before the cut. A light made for one shot goes out exactly on the cut: earlier gives dark frames, one frame later flashes in the next shot. Look at the two frames on each side of every cut (`LocketCut`).
 - **Fixed.** Glass faded as soon as the camera moved, and a bottle was only a cap over a label. See-through materials on things that are held or filmed need `output_translucent_velocity`.
 - **Rule.** Skin close to a warm lamp runs out of red and looks like wax. Close-ups at dinner are 0.5 to 0.7 stops darker than the room (`FShot::Stops`).
 - **Open.** White specks on the crew's coats, and white glints in Maria's parting. Twelve settings tried, none of them is the cause.
