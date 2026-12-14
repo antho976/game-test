@@ -419,7 +419,7 @@ void AGTScene::Tick(float DeltaTime)
 	{
 		const APlayerController* PC = GetWorld()->GetFirstPlayerController();
 		const AGTCharacter* Him = Player();
-		SkipHeld = PC && Him && Him->IsDirected() && PC->IsInputKeyDown(EKeys::SpaceBar) ? SkipHeld + DeltaTime : 0.f;
+		SkipHeld = PC && Him && Him->IsDirected() && (PC->IsInputKeyDown(EKeys::SpaceBar) || PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Bottom)) ? SkipHeld + DeltaTime : 0.f;
 		if (SkipHeld > 0.8f)
 		{
 			SkipHeld = 0.f;
