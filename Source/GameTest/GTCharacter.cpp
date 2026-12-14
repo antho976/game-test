@@ -130,7 +130,8 @@ AGTCharacter::AGTCharacter()
 	Edge->LightingChannels.bChannel0 = false;
 	Edge->LightingChannels.bChannel1 = true;
 	GetMesh()->LightingChannels.bChannel1 = true;
-	for (UPrimitiveComponent* Part : BodyParts) Part->LightingChannels.bChannel1 = true;
+	// Not his hair: the light casts no shadow, so it would shine through his head and leave blue specks in it.
+	for (UPrimitiveComponent* Part : BodyParts) Part->LightingChannels.bChannel1 = !Part->GetClass()->GetName().Contains(TEXT("Groom"));
 
 	Grip = CreateDefaultSubobject<UPhysicsHandleComponent>(TEXT("Grip"));
 	Grip->LinearStiffness = 750.f;
@@ -853,10 +854,91 @@ void AGTCharacter::PickUp(AGTProp* Prop)
 	Prop->SetHeld(true, this);
 	// It keeps the way it was standing, turned with him.
 	HeldTurn = FRotator(0, GetControlRotation().Yaw, 0).Quaternion().Inverse() * Prop->Mesh->GetComponentQuat();
+	if (Prop->Mesh->Bounds.SphereRadius <= 24.f && Prop->Mass <= 2.2f)
+	{
+		TakeInHand(Prop);
+		GTSound::Play(this, TEXT("Cloth"), Prop->Mesh->Bounds.Origin, 0.25f, 1.3f);
+		UpdateWeaponMeshes();
+		return;
+	}
 	Grip->InterpolationSpeed = FMath::GetMappedRangeValueClamped(FVector2D(0.5f, 6.f), FVector2D(22.f, 8.f), Prop->Mass);
 	Grip->GrabComponentAtLocationWithRotation(Prop->Mesh, NAME_None, Prop->Mesh->Bounds.Origin, Prop->Mesh->GetComponentRotation());
 	GTSound::Play(this, TEXT("Cloth"), Prop->Mesh->Bounds.Origin, 0.25f, 1.3f);
 	UpdateWeaponMeshes();
+}
+
+void AGTCharacter::TakeInHand(AGTProp* Prop)
+{
+	bInHand = true;
+	HeldFor = CarryAlpha = 0.f;
+	HeldSize = Prop->Mesh->Bounds.BoxExtent;
+	HeldWas = Prop->Mesh->Bounds.Origin;
+	HeldMiddle = Prop->Mesh->GetComponentTransform().InverseTransformPositionNoScale(HeldWas);
+	HeldTurn = FRotator(0, GetActorRotation().Yaw, 0).Quaternion().Inverse() * Prop->Mesh->GetComponentQuat();
+	Prop->Mesh->SetSimulatePhysics(false);
+	Prop->Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Prop->Mesh->AttachToComponent(GetMesh(), FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_r"));
+}
+
+void AGTCharacter::KeepInHand()
+{
+	AGTProp* Prop = Held.Get();
+	if (!Prop || bInHand) return;
+	if (Grip->GetGrabbedComponent()) Grip->ReleaseComponent();
+	TakeInHand(Prop);
+}
+
+void AGTCharacter::LeaveHand(AGTProp* Prop)
+{
+	Prop->Mesh->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
+	if (Prop->IsBroken()) return;
+	Prop->Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	Prop->Mesh->SetSimulatePhysics(true);
+}
+
+void AGTCharacter::TickInHand(AGTProp* Prop, float DeltaTime)
+{
+	HeldFor += DeltaTime;
+	Prop->bCareful = true;
+	const FVector Ahead = GetActorForwardVector();
+	// A glass is held round its middle. A plate by its rim, level, with the palm turned up under it.
+	const float Rim = FGTAct::EdgeOf(HeldSize);
+	const bool bFlat = Rim > 5.f && HeldSize.Z < 6.f;
+	bGripPoint = bHandRides = true;
+	HandFrom = GetActorTransform();
+	// Elbow bent, the hand in front of his right hip.
+	const FVector Beside = HandFrom.TransformPositionNoScale(bFlat ? FVector(29.f, 14.f, 13.f) : FVector(31.f, 17.f, 11.f)) - FVector(0, 0, IsCrouched() ? 22.f : 0.f);
+	if (Act.IsActive())
+	{
+		CarryAlpha = Act.Carried();
+		FVector Shelf;
+		if (const float Way = Act.Straight(); Way >= 0.f) { HandAt[1] = FMath::Lerp(Beside, Act.HandPlace(), Way); HandAlpha[1] = 1.f; }
+		else if (Act.FromShelf(Shelf)) { HandAt[1] = FMath::Lerp(Shelf - Act.InHand(), Beside, CarryAlpha); HandAlpha[1] = 1.f; }
+		else
+		{
+			// The clip leads the hand between the touch and the place beside him.
+			const float Touch = Act.HandAlpha(), Sum = Touch + CarryAlpha;
+			if (Sum > 0.001f) HandAt[1] = (Act.HandPlace() * Touch + Beside * CarryAlpha) / Sum;
+			HandAlpha[1] = FMath::Min(1.f, Sum);
+		}
+	}
+	else
+	{
+		// A scene that moves his whole body moves the hand too.
+		CarryAlpha = FMath::FInterpConstantTo(CarryAlpha, bDirected ? 0.f : 1.f, DeltaTime, 5.f);
+		HandAt[1] = Beside;
+		HandAlpha[1] = FMath::SmoothStep(0.f, 1.f, CarryAlpha);
+		if (!bDirected && GetVelocity().Size2D() < 20.f) SetActorRotation(FMath::RInterpTo(GetActorRotation(), FRotator(0, GetControlRotation().Yaw, 0), DeltaTime, 7.f));
+	}
+	HandAlpha[0] = FMath::FInterpTo(HandAlpha[0], 0.f, DeltaTime, 8.f);
+	HoldClose = FMath::FInterpTo(HoldClose, bFlat ? 0.55f : FMath::GetMappedRangeValueClamped(FVector2D(1.5f, 6.f), FVector2D(0.95f, 0.5f), float(FMath::Min(HeldSize.X, HeldSize.Y))), DeltaTime, 14.f);
+	HoldTurn = FMath::FInterpTo(HoldTurn, bFlat ? -55.f : 0.f, DeltaTime, 9.f);
+
+	// Fixed to the bone, so it cannot trail behind. It stays upright whatever the wrist does.
+	const FTransform Hand = GetMesh()->GetSocketTransform(TEXT("hand_r"));
+	const FQuat Turn = FRotator(0, GetActorRotation().Yaw + HeldSpin, 0).Quaternion() * HeldTurn;
+	const FVector Middle = FMath::Lerp(HeldWas, Hand.TransformPositionNoScale(FGTAct::Grip) + Ahead * Rim, FMath::SmoothStep(0.f, 0.12f, HeldFor));
+	Prop->Mesh->SetWorldLocationAndRotation(Middle - Turn.RotateVector(HeldMiddle), Turn);
 }
 
 void AGTCharacter::DropHeld(bool bThrow)
@@ -864,7 +946,10 @@ void AGTCharacter::DropHeld(bool bThrow)
 	AGTProp* Prop = Held.Get();
 	Held.Reset();
 	if (Grip->GetGrabbedComponent()) Grip->ReleaseComponent();
+	const bool bWasInHand = bInHand;
+	bInHand = false;
 	if (!Prop) return;
+	if (bWasInHand) LeaveHand(Prop);
 	Prop->SetHeld(false, this);
 	if (bThrow)
 	{
@@ -1012,7 +1097,10 @@ void AGTCharacter::TickHands(float DeltaTime)
 	const FVector Right = FRotationMatrix(FRotator(0, GetControlRotation().Yaw, 0)).GetUnitAxis(EAxis::Y);
 	FVector Want[2] = { HandAt[0], HandAt[1] };
 	bool bUse[2] = { false, false };
-	bGripPoint = bGripBoth = false;
+	bGripPoint = bGripBoth = bHandRides = false;
+	if (AGTProp* Prop = Held.Get(); Prop && bInHand) { TickInHand(Prop, DeltaTime); return; }
+	HoldClose = FMath::FInterpTo(HoldClose, 0.f, DeltaTime, 10.f);
+	HoldTurn = FMath::FInterpTo(HoldTurn, 0.f, DeltaTime, 10.f);
 
 	if (HoldFirm[0] > 0.f || HoldFirm[1] > 0.f)
 	{

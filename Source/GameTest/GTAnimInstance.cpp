@@ -78,7 +78,7 @@ void FAnimNode_GTUpperBody::Update_AnyThread(const FAnimationUpdateContext& Cont
 	Proxy->GetSlotWeight(SlotName, Weight.SlotNodeWeight, Weight.SourceWeight, Weight.TotalNodeWeight);
 	Proxy->UpdateSlotNodeWeight(SlotName, Weight.SlotNodeWeight, Context.GetFinalBlendWeight());
 	Legs.Update(Context);
-	if (const float Used = FMath::Max(AimAlpha, GripAlpha); Used > ZERO_ANIMWEIGHT_THRESH) Aim.Update(Context.FractionalWeight(Used));
+	if (const float Used = FMath::Max3(AimAlpha, GripAlpha, HoldClose); Used > ZERO_ANIMWEIGHT_THRESH) Aim.Update(Context.FractionalWeight(Used));
 }
 
 static FQuat MeshRotation(const FCompactPose& Pose, FCompactPoseBoneIndex Bone)
@@ -145,6 +145,7 @@ void FAnimNode_GTUpperBody::ReachWith(FCompactPose& Pose, int32 Side) const
 	const FVector Reach = HandAt[Side] - Shoulder.GetLocation();
 	const FVector Pole = Elbow.GetLocation() + FVector(Side == 1 ? -22.f : 22.f, -18.f, -40.f);
 	const bool bGrip = bGripPoint && (Side == 1 || bGripBoth);
+	const float Turned = HoldTurn * Alpha;
 	FQuat UpperNow = Shoulder.GetRotation(), LowerNow = Elbow.GetRotation(), HandNow = Wrist.GetRotation();
 	// The hand turns with the arm, which moves the point it closes on, so that is worked out again a few times.
 	for (int32 Pass = 0; Pass < (bGrip ? 5 : 1); ++Pass)
@@ -159,10 +160,12 @@ void FAnimNode_GTUpperBody::ReachWith(FCompactPose& Pose, int32 Side) const
 		const FVector Fore = SwingUpper.RotateVector(Wrist.GetLocation() - Elbow.GetLocation());
 		LowerNow = FQuat::FindBetweenVectors(Fore, NewWrist - NewElbow) * SwingUpper * Elbow.GetRotation();
 		HandNow = LowerNow * Elbow.GetRotation().Inverse() * Wrist.GetRotation();
+		if (Side == 1 && Turned != 0.f) HandNow = FQuat((NewWrist - NewElbow).GetSafeNormal(), FMath::DegreesToRadians(Turned)) * HandNow;
 	}
 	const FQuat AboveShoulder = MeshRotation(Pose, Pose.GetParentBoneIndex(Upper));
 	Pose[Upper].SetRotation((AboveShoulder.Inverse() * UpperNow).GetNormalized());
 	Pose[Lower].SetRotation((UpperNow.Inverse() * LowerNow).GetNormalized());
+	if (Side == 1 && Turned != 0.f) Pose[Hand].SetRotation((LowerNow.Inverse() * HandNow).GetNormalized());
 }
 
 void FAnimNode_GTUpperBody::Evaluate_AnyThread(FPoseContext& Output)
@@ -184,11 +187,11 @@ void FAnimNode_GTUpperBody::Evaluate_AnyThread(FPoseContext& Output)
 		Output.AnimInstanceProxy->SlotEvaluatePose(SlotName, SourceData, Weight.SourceWeight, MoveData, Weight.SlotNodeWeight, Weight.TotalNodeWeight);
 		BlendUpper(Output.Pose, Move.Pose, 1.f, SlotLegs);
 	}
-	if (GripAlpha > ZERO_ANIMWEIGHT_THRESH)
+	if (const float Close = FMath::Max(GripAlpha, HoldClose); Close > ZERO_ANIMWEIGHT_THRESH)
 	{
 		FPoseContext AimPose(Output);
 		Aim.Evaluate(AimPose);
-		for (const FCompactPoseBoneIndex Bone : Fingers) Output.Pose[Bone].BlendWith(AimPose.Pose[Bone], GripAlpha);
+		for (const FCompactPoseBoneIndex Bone : Fingers) Output.Pose[Bone].BlendWith(AimPose.Pose[Bone], Close);
 	}
 	LookAround(Output.Pose);
 	if (Arm[1][2] != INDEX_NONE)
@@ -253,6 +256,8 @@ void FGTAnimProxy::PreUpdate(UAnimInstance* Instance, float DeltaSeconds)
 	for (int32 i = 0; i < 2; ++i) { Upper.HandAt[i] = Owner->HandAt[i]; Upper.HandAlpha[i] = Owner->HandAlpha[i]; }
 	Upper.bGripPoint = Owner->bGripPoint;
 	Upper.bGripBoth = Owner->bGripBoth;
+	Upper.HoldClose = Owner->HoldClose;
+	Upper.HoldTurn = Owner->HoldTurn;
 	Upper.LookYaw = Owner->LookYaw + Owner->Nod.X;
 	Upper.GripAlpha = Owner->GripAlpha;
 	Upper.LookPitch = Owner->LookPitch + Owner->Nod.Y;
@@ -324,7 +329,7 @@ void UGTAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	if (Player)
 	{
 		const FTransform& Body3D = GetOwningComponent()->GetComponentTransform();
-		for (int32 i = 0; i < 2; ++i) { HandAt[i] = Body3D.InverseTransformPosition(Player->HandAt[i]); HandAlpha[i] = Player->HandAlpha[i]; }
+		for (int32 i = 0; i < 2; ++i) { HandAt[i] = Body3D.InverseTransformPosition(Player->bHandRides ? Player->GetActorTransform().TransformPosition(Player->HandFrom.InverseTransformPosition(Player->HandAt[i])) : Player->HandAt[i]); HandAlpha[i] = Player->HandAlpha[i]; }
 		bGripPoint = Player->bGripPoint;
 		bGripBoth = Player->bGripBoth;
 		// The graph was filled in just before this, so it gets the hands again: a frame late, a thing slips out of a moving hand.
@@ -332,6 +337,8 @@ void UGTAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		for (int32 i = 0; i < 2; ++i) { Now.HandAt[i] = HandAt[i]; Now.HandAlpha[i] = HandAlpha[i]; }
 		Now.bGripPoint = bGripPoint;
 		Now.bGripBoth = bGripBoth;
+		Now.HoldClose = HoldClose = Player->HoldClose;
+		Now.HoldTurn = HoldTurn = Player->HoldTurn;
 		// The head follows the eyes, as far as a neck goes, and rests when he would have to look behind him.
 		GripAlpha = FMath::FInterpTo(GripAlpha, Player->IsHoldingWeapon() ? 1.f : 0.f, DeltaSeconds, 12.f);
 		const FRotator Off = (Player->GetControlRotation() - Player->GetActorRotation()).GetNormalized();

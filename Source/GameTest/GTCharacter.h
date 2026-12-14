@@ -154,6 +154,8 @@ public:
 	void PickUp(AGTProp* Prop);
 	/** Sets down what he carries, or throws it. */
 	UFUNCTION(BlueprintCallable, Category = "GT") void DropHeld(bool bThrow);
+	/** Also what needs two hands goes with the right one, for a move that a scene plays. */
+	void KeepInHand();
 	UFUNCTION(BlueprintCallable, Category = "GT") AGTProp* GetHeld() const { return Held.Get(); }
 	/** What the prompt is on right now. */
 	UFUNCTION(BlueprintCallable, Category = "GT") AGTInteractable* GetLookedAt() const { return FindInteractable(); }
@@ -165,6 +167,11 @@ public:
 	FVector HandAt[2] = { FVector::ZeroVector, FVector::ZeroVector };
 	float HandAlpha[2] = { 0.f, 0.f };
 	bool bGripPoint = false;
+	/** Where he stood when HandAt was worked out. With bHandRides the hand keeps its place beside him while he moves on. */
+	FTransform HandFrom;
+	bool bHandRides = false;
+	/** How far the fingers of the right hand close round what it holds, and how far the palm turns up under it, in degrees. */
+	float HoldClose = 0.f, HoldTurn = 0.f;
 	/** The left hand closes on its point too, as on the lever. */
 	bool bGripBoth = false;
 	/** For this frame: the hands hold something the scene moves, at these points and this firmly. 0 is left, 1 is right. */
@@ -242,7 +249,16 @@ private:
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UPointLightComponent> Edge;
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UPhysicsHandleComponent> Grip;
 
+	/** One hand is enough for it: it sits in that hand, and the hand has its own place beside him. */
+	void TakeInHand(AGTProp* Prop);
+	void LeaveHand(AGTProp* Prop);
+	void TickInHand(AGTProp* Prop, float DeltaTime);
+
 	TWeakObjectPtr<AGTProp> Held;
+	bool bInHand = false;
+	/** Its size as it stood when he took it, its middle in its own space, and where that was. */
+	FVector HeldSize = FVector::ZeroVector, HeldMiddle = FVector::ZeroVector, HeldWas = FVector::ZeroVector;
+	float HeldFor = 0.f, CarryAlpha = 0.f;
 	FGTAct Act;
 	TWeakObjectPtr<AGTProp> Book;
 	float ReadAlpha = 0.f;
