@@ -118,7 +118,7 @@ public:
 	/** In a scene: who or what he looks at. */
 	TWeakObjectPtr<AActor> EyesOn;
 	/** Plays one of his clips with the whole body, for a scene. No name stops at once. Without a blend out, the clip holds to its last frame. */
-	UFUNCTION(BlueprintCallable, Category = "GT") void Perform(const FString& Clip, bool bLoop, float BlendIn, float BlendOut = 0.3f);
+	UFUNCTION(BlueprintCallable, Category = "GT") void Perform(const FString& Clip, bool bLoop, float BlendIn, float BlendOut = 0.3f, bool bLedHands = false);
 	/** Stops: darker or lighter than the room is usually seen. */
 	void SetShot(const FVector& At, const FRotator& Turn, float Fov, float Alpha, float Stops = 0.f);
 	/** How dark or light the place he is in is shown. Set with the place. */
@@ -158,6 +158,12 @@ public:
 	FVector HandAt[2] = { FVector::ZeroVector, FVector::ZeroVector };
 	float HandAlpha[2] = { 0.f, 0.f };
 	bool bGripPoint = false;
+	/** The left hand closes on its point too, as on the lever. */
+	bool bGripBoth = false;
+	/** For this frame: the hands hold something the scene moves, at these points and this firmly. 0 is left, 1 is right. */
+	void Hold(const FVector& Left, const FVector& Right, float LeftFirm, float RightFirm) { HoldAt[0] = Left; HoldAt[1] = Right; HoldFirm[0] = LeftFirm; HoldFirm[1] = RightFirm; }
+	FVector HoldAt[2] = { FVector::ZeroVector, FVector::ZeroVector };
+	float HoldFirm[2] = { 0.f, 0.f };
 
 	FGTPlayerSnapshot TakeSnapshot() const;
 	void RestoreSnapshot(const FGTPlayerSnapshot& Snapshot);

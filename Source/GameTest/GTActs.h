@@ -24,6 +24,8 @@ struct FGTAct
 
 	bool IsActive() const { return bActive; }
 	bool IsPutting() const { return bActive && bPutting; }
+	/** Onto a table he sets it straight down from where he carries it: how far along, 0 to 1. Below 0 when the clip leads the hand there. */
+	float Straight() const { return bActive && bPutting && bTable ? FMath::SmoothStep(0.f, Contact, Time) : -1.f; }
 	/** The middle of the closing right hand, in the space of its bone. */
 	static const FVector Grip;
 	/** 0 while the thing goes with the hand of the clip, 1 where he carries it. */
@@ -49,5 +51,5 @@ private:
 	TWeakObjectPtr<AGTInteractable> Item;
 	FVector At = FVector::ZeroVector, Stand = FVector::ZeroVector, From = FVector::ZeroVector;
 	float Edge = 0.f, Yaw = 0.f, Time = 0.f, Contact = 0.f, Length = 0.f;
-	bool bHigh = false, bActive = false, bPutting = false, bTouched = false;
+	bool bHigh = false, bTable = false, bActive = false, bPutting = false, bTouched = false;
 };

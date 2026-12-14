@@ -144,13 +144,13 @@ void FAnimNode_GTUpperBody::ReachWith(FCompactPose& Pose, int32 Side) const
 	const FTransform Shoulder = MeshPlace(Pose, Upper), Elbow = MeshPlace(Pose, Lower), Wrist = MeshPlace(Pose, Hand);
 	const FVector Reach = HandAt[Side] - Shoulder.GetLocation();
 	const FVector Pole = Elbow.GetLocation() + FVector(Side == 1 ? -22.f : 22.f, -18.f, -40.f);
-	const bool bGrip = bGripPoint && Side == 1;
+	const bool bGrip = bGripPoint && (Side == 1 || bGripBoth);
 	FQuat UpperNow = Shoulder.GetRotation(), LowerNow = Elbow.GetRotation(), HandNow = Wrist.GetRotation();
 	// The hand turns with the arm, which moves the point it closes on, so that is worked out again a few times.
 	for (int32 Pass = 0; Pass < (bGrip ? 5 : 1); ++Pass)
 	{
 		// Otherwise the fingers get there, so the wrist stops a little short.
-		const FVector Short = bGrip ? HandNow.RotateVector(FGTAct::Grip) : Reach.GetSafeNormal() * 9.f;
+		const FVector Short = bGrip ? HandNow.RotateVector(Side == 1 ? FGTAct::Grip : -FGTAct::Grip) : Reach.GetSafeNormal() * 9.f;
 		const FVector Goal = FMath::Lerp(Wrist.GetLocation(), HandAt[Side] - Short, Alpha);
 		FVector NewElbow, NewWrist;
 		AnimationCore::SolveTwoBoneIK(Shoulder.GetLocation(), Elbow.GetLocation(), Wrist.GetLocation(), Pole, Goal, NewElbow, NewWrist, false, 1.0, 1.0);
@@ -252,6 +252,7 @@ void FGTAnimProxy::PreUpdate(UAnimInstance* Instance, float DeltaSeconds)
 	Upper.AimPitch = Owner->AimPitch;
 	for (int32 i = 0; i < 2; ++i) { Upper.HandAt[i] = Owner->HandAt[i]; Upper.HandAlpha[i] = Owner->HandAlpha[i]; }
 	Upper.bGripPoint = Owner->bGripPoint;
+	Upper.bGripBoth = Owner->bGripBoth;
 	Upper.LookYaw = Owner->LookYaw + Owner->Nod.X;
 	Upper.GripAlpha = Owner->GripAlpha;
 	Upper.LookPitch = Owner->LookPitch + Owner->Nod.Y;
@@ -325,6 +326,12 @@ void UGTAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		const FTransform& Body3D = GetOwningComponent()->GetComponentTransform();
 		for (int32 i = 0; i < 2; ++i) { HandAt[i] = Body3D.InverseTransformPosition(Player->HandAt[i]); HandAlpha[i] = Player->HandAlpha[i]; }
 		bGripPoint = Player->bGripPoint;
+		bGripBoth = Player->bGripBoth;
+		// The graph was filled in just before this, so it gets the hands again: a frame late, a thing slips out of a moving hand.
+		FAnimNode_GTUpperBody& Now = GetProxyOnGameThread<FGTAnimProxy>().Upper;
+		for (int32 i = 0; i < 2; ++i) { Now.HandAt[i] = HandAt[i]; Now.HandAlpha[i] = HandAlpha[i]; }
+		Now.bGripPoint = bGripPoint;
+		Now.bGripBoth = bGripBoth;
 		// The head follows the eyes, as far as a neck goes, and rests when he would have to look behind him.
 		GripAlpha = FMath::FInterpTo(GripAlpha, Player->IsHoldingWeapon() ? 1.f : 0.f, DeltaSeconds, 12.f);
 		const FRotator Off = (Player->GetControlRotation() - Player->GetActorRotation()).GetNormalized();

@@ -31,6 +31,7 @@ struct FAnimNode_GTUpperBody : public FAnimNode_Base
 	float HandAlpha[2] = { 0.f, 0.f };
 	/** HandAt is the middle of the closing right hand, as in the clips for taking things, and not its fingertips. */
 	bool bGripPoint = false;
+	bool bGripBoth = false;
 	/** Where the clips alone put the middle of the closing right hand, before it is led anywhere. In the space of the body. */
 	FVector ClipGrip = FVector::ZeroVector;
 	/** Degrees the head turns from the chest. */
@@ -112,6 +113,7 @@ public:
 	FVector HandAt[2] = { FVector::ZeroVector, FVector::ZeroVector };
 	float HandAlpha[2] = { 0.f, 0.f };
 	bool bGripPoint = false;
+	bool bGripBoth = false;
 	float LookYaw = 0.f, LookPitch = 0.f;
 	/** Added by what the face is saying: yaw, pitch, roll. */
 	FVector3f Nod = FVector3f::ZeroVector;

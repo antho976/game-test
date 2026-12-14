@@ -288,6 +288,7 @@ void AGTScene::Go(EGTBeat Next)
 	Cues.Reset();
 	Shots.Reset();
 	Walk.Reset();
+	Gaze.Reset();
 	ShotFrom = -1.f;
 	BreachAt = PulledAt = DroppedAt = RadioAt = BookFrom = BookHis = LocketShut = -1.f;
 	bRun = false;
@@ -385,7 +386,13 @@ void AGTScene::TickShots()
 void AGTScene::TickWalk(float DeltaTime)
 {
 	AGTCharacter* Him = Player();
-	if (!Him || Walk.IsEmpty()) return;
+	if (!Him) return;
+	if (Walk.IsEmpty())
+	{
+		// Standing, he turns to what he is about to do.
+		if (AController* C = Him->GetController(); C && Gaze.IsSet()) C->SetControlRotation(FMath::RInterpTo(C->GetControlRotation(), (Gaze.GetValue() - Him->GetPawnViewLocation()).Rotation(), DeltaTime, 6.f));
+		return;
+	}
 	const FVector Way = (Walk[0] - Him->GetActorLocation()) * FVector(1, 1, 0);
 	if (Way.Size() < (bRun ? 45.f : 14.f)) { Walk.RemoveAt(0); return; }
 	Him->AddMovementInput(Way.GetSafeNormal(), bRun ? 1.f : Walk.Num() == 1 ? FMath::Clamp(Way.Size() / 60.f, 0.35f, 0.75f) : 0.75f);
@@ -630,7 +637,13 @@ void AGTScene::StartGate()
 	if (!Gate) { Gate = Named(TEXT("WarGate"), EGTPlace::War); if (Gate) GateOpen = Gate->GetActorTransform(); }
 	if (!Lever) { Lever = Named(TEXT("WarLever"), EGTPlace::War); if (Lever) LeverUp = Lever->GetActorTransform(); }
 	if (Gate) Gate->SetActorTransform(GateOpen);
-	if (Lever) Lever->SetActorTransform(LeverUp);
+	if (Lever)
+	{
+		Lever->SetActorTransform(LeverUp);
+		// He stands right up against it: it must not push him away when it comes down.
+		Lever->SetActorEnableCollision(false);
+		for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It) if (FVector::Dist(It->GetActorLocation(), LeverUp.GetLocation()) < 2.f) It->GetStaticMeshComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	}
 	for (TActorIterator<AGTWeather> It(GetWorld()); It; ++It) It->Cover = 1;
 	Put(InWar(42.0f, -1.25f, 0.f), 180.f, true);
 	AGTCharacter* Him = Player();
@@ -673,7 +686,9 @@ void AGTScene::PullLever()
 	Him->EyesOn.Reset();
 	// Facing the wall, the lever 62 cm in front of him.
 	Put(InWar(41.6f + 0.06f, -2.42f + 0.62f, 0.f), 90.f, true);
-	Him->Perform(TEXT("LeverPull"), false, 0.15f, 0.f);
+	Him->Perform(TEXT("LeverPull"), false, 0.15f, 0.f, true);
+	// The handle moves first, then his hands.
+	Him->AddTickPrerequisiteActor(this);
 	// The ones who are still outside.
 	for (int32 i = 0; i < 3; ++i) { AGTExtra* Late = Extra(InWar(24.5f - i * 2.6f, (i - 1) * 0.5f, 0.f), 0.f, true); Late->Follow({ InWar(34.f, (i - 1) * 0.6f, 0), InWar(39.7f, (i - 1) * 0.75f, 0) }, i == 1 ? 360.f : 320.f); }
 	Sound(T + 1.15f, TEXT("LeverBig_0"), 1.f);
@@ -706,6 +721,12 @@ void AGTScene::TickGate(float DeltaTime)
 	const int32 Key = FMath::Min(int32(At), int32(UE_ARRAY_COUNT(Hand)) - 2);
 	const float Down = FMath::Lerp(Hand[Key], Hand[Key + 1], At - Key), Shut = FMath::InterpEaseInOut(0.f, 1.f, FMath::Clamp((T - 1.6f) / 5.6f, 0.f, 1.f), 1.25f);
 	if (Lever) Lever->SetActorRotation(FQuat(FVector(1, 0, 0), FMath::DegreesToRadians(110.f * Down)) * LeverUp.GetRotation());
+	// Both hands stay on the rubber of the handle, which leans 35 degrees out from the wall when it is up.
+	if (AGTCharacter* Him = Player(); Him && Lever && T > 0.45f)
+	{
+		auto On = [this](float Along) { return Lever->GetActorTransform().TransformPositionNoScale(FVector(0, -Along * FMath::Sin(FMath::DegreesToRadians(35.f)), Along * FMath::Cos(FMath::DegreesToRadians(35.f)))); };
+		Him->Hold(On(41.f), On(50.f), FMath::SmoothStep(0.72f, 0.92f, T), FMath::SmoothStep(0.45f, 0.62f, T));
+	}
 	if (Gate) Gate->SetActorLocation(GateOpen.GetLocation() + FVector(0, 355.f * Shut + (Shut < 1.f ? 0.4f * FMath::Sin(T * 60.f) : 0.f), 0));
 }
 
@@ -776,14 +797,16 @@ void AGTScene::StartTable()
 	Cue(0.25f, [this, Him, Find, Look] { if (AGTProp* Plate = Find(TEXT("PLATE"), In(1.98f, 0.12f, 1.6f))) { Look(Plate->Mesh->Bounds.Origin); if (Him) Him->TakeNow(Plate); } });
 	Cue(1.35f, [this] { Walk = { In(1.35f, 1.35f, 0), In(1.38f, 2.22f, 0) }; });
 	Line(1.6f, TEXT("D04"));
-	Cue(3.75f, [this, Him, Look] { Walk.Empty(); Look(In(2.02f, 2.36f, 0.76f)); if (Him) { Him->SetActorRotation(FRotator(0, 0, 0)); Him->PutNow(In(2.02f, 2.36f, 0.77f)); } });
+	Cue(2.95f, [this] { Walk.Empty(); Gaze = In(2.02f, 2.36f, 0.76f); });
+	Cue(3.85f, [this, Him] { if (Him) Him->PutNow(In(2.02f, 2.36f, 0.77f)); });
 	Cue(5.4f, [this] { Count(); });
 	// The glasses, with a cut in between.
-	Cue(9.9f, [this] { Put(In(2.50f, 0.98f, 0.f), 90.f, false); });
+	Cue(9.9f, [this] { Gaze.Reset(); Put(In(2.50f, 0.98f, 0.f), 90.f, false); });
 	Cue(10.f, [this, Him, Find, Look] { if (AGTProp* Glass = Find(TEXT("GLASS"), In(2.5f, 0.12f, 1.6f))) { Look(Glass->Mesh->Bounds.Origin); if (Him) Him->TakeNow(Glass); } });
 	// Round the chairs to the free corner: there is no way through between them.
 	Cue(11.f, [this] { Walk = { In(1.66f, 1.20f, 0), In(1.60f, 1.58f, 0) }; });
-	Cue(12.9f, [this, Him, Look] { Walk.Empty(); Look(In(2.02f, 2.08f, 0.76f)); if (Him) Him->PutNow(In(2.02f, 2.08f, 0.77f)); });
+	Cue(12.2f, [this] { Walk.Empty(); Gaze = In(2.02f, 2.08f, 0.76f); });
+	Cue(12.95f, [this, Him] { if (Him) Him->PutNow(In(2.02f, 2.08f, 0.77f)); });
 	Shots = {
 		{ 0.f, 2.3f, In(3.55f, 1.95f, 1.48f), In(3.45f, 2.00f, 1.48f), In(2.05f, 0.75f, 1.50f), In(1.95f, 0.85f, 1.48f), 46.f, 44.f, 1.f, 0.35f },
 		{ 2.3f, 5.2f, In(3.30f, 3.15f, 1.18f), In(3.22f, 3.18f, 1.17f), In(1.60f, 2.10f, 1.22f), In(1.60f, 2.10f, 1.20f), 54.f, 52.f, 1.f, 0.3f },

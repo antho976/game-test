@@ -195,6 +195,8 @@ private:
 	float ShotFrom = -1.f;
 	/** Where he walks or runs in a scene, one point after the other. */
 	TArray<FVector> Walk;
+	/** What he turns to when he stands still in the film. */
+	TOptional<FVector> Gaze;
 	bool bRun = false, bTurnView = true;
 	const FGTLine* Speaking = nullptr;
 	AActor* Speaker = nullptr;

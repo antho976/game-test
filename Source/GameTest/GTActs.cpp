@@ -31,6 +31,7 @@ void FGTAct::Begin(AGTCharacter* Who, const FVector& Where, const FVector& Exten
 	const FClip& Clip = ClipFor(Where.Z - Feet, bPut);
 	At = Where;
 	bHigh = Where.Z - Feet > 130.f;
+	bTable = !bHigh && Where.Z - Feet > 55.f;
 	From = Who->GetActorLocation();
 	const FVector Way = (At - From).GetSafeNormal2D();
 	Yaw = Way.IsNearlyZero() ? Who->GetActorRotation().Yaw : Way.Rotation().Yaw;

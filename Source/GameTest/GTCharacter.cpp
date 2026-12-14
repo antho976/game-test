@@ -849,14 +849,14 @@ void AGTCharacter::Direct(bool bOn)
 	GetCharacterMovement()->StopMovementImmediately();
 }
 
-void AGTCharacter::Perform(const FString& Clip, bool bLoop, float BlendIn, float BlendOut)
+void AGTCharacter::Perform(const FString& Clip, bool bLoop, float BlendIn, float BlendOut, bool bLedHands)
 {
 	if (Clip.IsEmpty()) { if (UAnimInstance* Anim = GetMesh()->GetAnimInstance()) Anim->StopAllMontages(0.f); return; }
 	const FString Path = FString::Printf(TEXT("/Game/Characters/Elias/Anims/Acts/%s.%s"), *Clip, *Clip);
 	UAnimSequence* Move = LoadObject<UAnimSequence>(nullptr, *Path, nullptr, LOAD_Quiet | LOAD_NoWarn);
 	if (UAnimInstance* Anim = GetMesh()->GetAnimInstance(); Anim && Move)
 		// Without a blend at the end he holds the last pose until he is told something else.
-		if (UAnimMontage* Doing = Anim->PlaySlotAnimationAsDynamicMontage(Move, TEXT("DefaultSlot"), BlendIn, BlendOut, 1.f, bLoop ? 10000 : 1); Doing && !bLoop && BlendOut <= 0.f) if (FAnimMontageInstance* Now = Anim->GetActiveInstanceForMontage(Doing)) Now->bEnableAutoBlendOut = false;
+		if (UAnimMontage* Doing = Anim->PlaySlotAnimationAsDynamicMontage(Move, bLedHands ? TEXT("Upper") : TEXT("DefaultSlot"), BlendIn, BlendOut, 1.f, bLoop ? 10000 : 1); Doing && !bLoop && BlendOut <= 0.f) if (FAnimMontageInstance* Now = Anim->GetActiveInstanceForMontage(Doing)) Now->bEnableAutoBlendOut = false;
 }
 
 void AGTCharacter::SetShot(const FVector& At, const FRotator& Turn, float Fov, float Alpha, float Stops) { ShotStops = Stops; ShotAt = At; ShotTurn = Turn; ShotFov = Fov; ShotAlpha = Alpha; }
@@ -914,8 +914,14 @@ void AGTCharacter::TickHands(float DeltaTime)
 	const FVector Right = FRotationMatrix(FRotator(0, GetControlRotation().Yaw, 0)).GetUnitAxis(EAxis::Y);
 	FVector Want[2] = { HandAt[0], HandAt[1] };
 	bool bUse[2] = { false, false };
-	bGripPoint = false;
+	bGripPoint = bGripBoth = false;
 
+	if (HoldFirm[0] > 0.f || HoldFirm[1] > 0.f)
+	{
+		bGripPoint = bGripBoth = true;
+		for (int32 i = 0; i < 2; ++i) { HandAt[i] = HoldAt[i]; HandAlpha[i] = HoldFirm[i]; HoldFirm[i] = 0.f; }
+		return;
+	}
 	if (AGTProp* Prop = Held.Get())
 	{
 		const FRotator View(FMath::Clamp(FRotator::NormalizeAxis(GetControlRotation().Pitch), -68.f, 45.f), GetControlRotation().Yaw, 0);
@@ -935,7 +941,16 @@ void AGTCharacter::TickHands(float DeltaTime)
 			UGTAnimInstance* Anim = Cast<UGTAnimInstance>(GetMesh()->GetAnimInstance());
 			const float Carry = Act.Carried();
 			FVector Along;
-			if (Act.FromShelf(Along)) At = FMath::Lerp(Along, At, Carry);
+			if (const float Way = Act.Straight(); Way >= 0.f)
+			{
+				At = FMath::Lerp(At, Act.HandPlace() + Act.InHand(), Way);
+				// It goes no further than his arm until he has leaned in.
+				const FVector UpperArm = GetMesh()->GetSocketLocation(TEXT("upperarm_r")), Elbow = GetMesh()->GetSocketLocation(TEXT("lowerarm_r"));
+				const float Arm = FVector::Dist(UpperArm, Elbow) + FVector::Dist(Elbow, GetMesh()->GetSocketLocation(TEXT("hand_r"))) + 5.f;
+				const FVector Off = At - Act.InHand() - UpperArm;
+				At += (Off.GetClampedToMaxSize(Arm) - Off) * (1.f - FMath::SmoothStep(0.85f, 1.f, Way));
+			}
+			else if (Act.FromShelf(Along)) At = FMath::Lerp(Along, At, Carry);
 			else
 			{
 				if (Anim) At = FMath::Lerp(Anim->ClipGrip() + Act.InHand(), At, Carry);
