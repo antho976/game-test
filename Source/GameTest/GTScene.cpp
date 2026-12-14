@@ -520,7 +520,7 @@ void AGTScene::StartTrench()
 	Cue(6.9f, [this] { AGTBlast::Land(GetWorld(), InWar(-2.5f, 3.2f, 2.4f), 0.9f); });
 	const float Told = Line(5.55f, TEXT("W02"));
 	const float Start = Told + 0.1f;
-	Cue(Start - 0.9f, [Asks] { Asks->Follow({ InWar(10.f, 0.35f, 0), InWar(13.f, 1.9f, 0), InWar(22.f, 1.9f, 0), InWar(25.f, 0.4f, 0), InWar(37.f, 0.4f, 0), InWar(46.f, 0.6f, 0) }, 480.f); });
+	Cue(Start - 0.9f, [Asks] { Asks->Follow({ InWar(10.f, 0.35f, 0), InWar(13.f, 1.9f, 0), InWar(22.f, 1.9f, 0), InWar(25.f, 0.66f, 0), InWar(37.f, 0.66f, 0), InWar(46.f, 0.6f, 0) }, 480.f); });
 	Cue(Start, [this, Him]
 	{
 		if (!Him) return;
@@ -549,8 +549,10 @@ void AGTScene::TickTrench()
 		const FHit H = Hits[Reached++];
 		AGTBlast::Land(GetWorld(), InWar(H.X, H.Y, H.X > 34.f ? 0.1f : 2.4f), H.Size);
 		// One of them doesn't make it.
-		if (Reached == 3) for (int32 i = Extras.Num() - 1; i >= 0; --i) if (Extras[i]->GetActorLocation().X > Him->GetActorLocation().X + 150.f) { Extras[i]->Fall(); break; }
+		if (Reached == 4 && Extras.Num()) Extras[0]->Fall();
 	}
+	// It is the one who asked. He stays a few steps ahead until then, close enough to be seen.
+	if (Reached < 4 && Extras.Num()) Extras[0]->Hurry(FMath::Clamp(500.f - 1.2f * (float(Extras[0]->GetActorLocation().X - Him->GetActorLocation().X) - 680.f), 200.f, 580.f));
 	if (X < 37.2f || Reached > 90) return;
 	Reached = 99;
 	AGTBlast::Land(GetWorld(), InWar(39.5f, 2.6f, 0.3f), 1.2f);
@@ -677,7 +679,7 @@ void AGTScene::PullLever()
 	Sound(T + 1.15f, TEXT("LeverBig_0"), 1.f);
 	Sound(T + 1.6f, TEXT("GateRun_0"), 0.85f);
 	Cue(T + 1.7f, [this] { AGTBlast::Land(GetWorld(), InWar(30.f, -3.6f, 2.4f), 1.f); });
-	if (Extras.Num()) { AGTExtra* Briggs = Extras[0]; Cue(T + 2.f, [Briggs] { Briggs->Face(120.f); Briggs->Play(TEXT("Unarmed/MM_Idle")); }); }
+	if (Extras.Num()) { AGTExtra* Briggs = Extras[0]; Cue(T + 2.f, [Briggs] { Briggs->Face(120.f); Briggs->Stay(true); }); }
 	Line(T + 2.1f, TEXT("W07"));
 	Sound(T + 7.2f, TEXT("GateShut_0"), 1.f);
 	Cue(T + 7.2f, [this] { Shake(0.7f); });
@@ -698,7 +700,11 @@ void AGTScene::TickGate(float DeltaTime)
 {
 	if (PulledAt < 0.f) return;
 	const float T = Time - PulledAt;
-	const float Down = FMath::SmoothStep(0.9f, 1.5f, T), Shut = FMath::InterpEaseInOut(0.f, 1.f, FMath::Clamp((T - 1.6f) / 5.6f, 0.f, 1.f), 1.25f);
+	// How far down his hand is in LeverPull, 30 times a second from 25/30 s on. The scene runs before his body does, so it looks one frame ahead.
+	static const float Hand[] = { 0.f, 0.008f, 0.026f, 0.056f, 0.094f, 0.136f, 0.18f, 0.225f, 0.277f, 0.337f, 0.4f, 0.463f, 0.528f, 0.598f, 0.673f, 0.747f, 0.812f, 0.87f, 0.924f, 0.968f, 0.992f, 1.f };
+	const float At = FMath::Clamp((T + DeltaTime) * 30.f - 25.f, 0.f, float(UE_ARRAY_COUNT(Hand) - 1));
+	const int32 Key = FMath::Min(int32(At), int32(UE_ARRAY_COUNT(Hand)) - 2);
+	const float Down = FMath::Lerp(Hand[Key], Hand[Key + 1], At - Key), Shut = FMath::InterpEaseInOut(0.f, 1.f, FMath::Clamp((T - 1.6f) / 5.6f, 0.f, 1.f), 1.25f);
 	if (Lever) Lever->SetActorRotation(FQuat(FVector(1, 0, 0), FMath::DegreesToRadians(110.f * Down)) * LeverUp.GetRotation());
 	if (Gate) Gate->SetActorLocation(GateOpen.GetLocation() + FVector(0, 355.f * Shut + (Shut < 1.f ? 0.4f * FMath::Sin(T * 60.f) : 0.f), 0));
 }
@@ -770,19 +776,20 @@ void AGTScene::StartTable()
 	Cue(0.25f, [this, Him, Find, Look] { if (AGTProp* Plate = Find(TEXT("PLATE"), In(1.98f, 0.12f, 1.6f))) { Look(Plate->Mesh->Bounds.Origin); if (Him) Him->TakeNow(Plate); } });
 	Cue(1.35f, [this] { Walk = { In(1.35f, 1.35f, 0), In(1.38f, 2.22f, 0) }; });
 	Line(1.6f, TEXT("D04"));
-	Cue(3.75f, [this, Him, Look] { Look(In(2.02f, 2.36f, 0.76f)); if (Him) { Him->SetActorRotation(FRotator(0, 0, 0)); Him->PutNow(); } });
+	Cue(3.75f, [this, Him, Look] { Walk.Empty(); Look(In(2.02f, 2.36f, 0.76f)); if (Him) { Him->SetActorRotation(FRotator(0, 0, 0)); Him->PutNow(In(2.02f, 2.36f, 0.77f)); } });
 	Cue(5.4f, [this] { Count(); });
 	// The glasses, with a cut in between.
 	Cue(9.9f, [this] { Put(In(2.50f, 0.98f, 0.f), 90.f, false); });
 	Cue(10.f, [this, Him, Find, Look] { if (AGTProp* Glass = Find(TEXT("GLASS"), In(2.5f, 0.12f, 1.6f))) { Look(Glass->Mesh->Bounds.Origin); if (Him) Him->TakeNow(Glass); } });
-	Cue(11.1f, [this] { Walk = { In(2.62f, 1.40f, 0) }; });
-	Cue(12.4f, [this, Him, Look] { Look(In(2.62f, 2.02f, 0.76f)); if (Him) { Him->SetActorRotation(FRotator(0, -90.f, 0)); Him->PutNow(); } });
+	// Round the chairs to the free corner: there is no way through between them.
+	Cue(11.f, [this] { Walk = { In(1.66f, 1.20f, 0), In(1.60f, 1.58f, 0) }; });
+	Cue(12.9f, [this, Him, Look] { Walk.Empty(); Look(In(2.02f, 2.08f, 0.76f)); if (Him) Him->PutNow(In(2.02f, 2.08f, 0.77f)); });
 	Shots = {
 		{ 0.f, 2.3f, In(3.55f, 1.95f, 1.48f), In(3.45f, 2.00f, 1.48f), In(2.05f, 0.75f, 1.50f), In(1.95f, 0.85f, 1.48f), 46.f, 44.f, 1.f, 0.35f },
 		{ 2.3f, 5.2f, In(3.30f, 3.15f, 1.18f), In(3.22f, 3.18f, 1.17f), In(1.60f, 2.10f, 1.22f), In(1.60f, 2.10f, 1.20f), 54.f, 52.f, 1.f, 0.3f },
 		{ 5.2f, 9.9f, In(4.05f, 2.75f, 1.42f), In(4.18f, 2.55f, 1.40f), In(5.05f, 0.f, 1.36f), In(5.05f, 0.f, 1.36f), 50.f, 44.f, 1.f, 0.3f },
-		{ 9.9f, 14.2f, In(1.10f, 2.35f, 1.50f), In(1.20f, 2.40f, 1.48f), In(2.70f, 0.95f, 1.38f), In(2.75f, 1.25f, 1.30f), 52.f, 50.f, 1.f, 0.35f },
-		{ 14.2f, 17.2f, In(3.10f, 2.05f, 1.24f), In(3.05f, 2.10f, 1.23f), In(2.47f, 2.98f, 1.12f), In(2.47f, 2.98f, 1.12f), 38.f, 36.f, 1.f, 0.3f, 0.f, 2.8f },
+		{ 9.9f, 14.4f, In(0.98f, 2.78f, 1.50f), In(0.98f, 2.80f, 1.48f), In(2.65f, 1.15f, 1.36f), In(2.10f, 1.60f, 1.08f), 54.f, 50.f, 1.f, 0.35f },
+		{ 14.4f, 17.2f, In(3.10f, 2.05f, 1.24f), In(3.05f, 2.10f, 1.23f), In(2.47f, 2.98f, 1.12f), In(2.47f, 2.98f, 1.12f), 38.f, 36.f, 1.f, 0.3f, 0.f, 2.8f },
 		{ 17.2f, 99.f, In(5.35f, 3.35f, 1.50f), In(5.75f, 3.15f, 1.52f), In(8.2f, 2.4f, 1.75f), In(12.f, 2.1f, 2.0f), 44.f, 38.f, 1.f, 0.25f },
 	};
 }
@@ -1180,7 +1187,7 @@ void AGTScene::StartWake()
 	AGTExtra* Briggs = Extra(InAfter(3.1f, 2.35f, 0.f), 0.f, false, true);
 	AGTExtra* Second = Extra(InAfter(4.4f, 4.6f, 0.f), -90.f, false);
 	AGTExtra* Third = Extra(InAfter(6.9f, 4.6f, 0.f), 0.f, false);
-	Third->Play(TEXT("Unarmed/MM_Idle"));
+	Third->Stay();
 	Cue(0.4f, [Briggs] { Briggs->Follow({ InAfter(2.55f, 2.05f, 0) }, 120.f); });
 	Cue(1.3f, [Briggs] { Briggs->Face(150.f); });
 	for (float At : { 0.5f, 2.6f, 5.1f, 7.4f }) Sound(At, At > 4.f ? TEXT("PackItem_2") : TEXT("PackItem_0"), 0.35f);
@@ -1249,7 +1256,7 @@ void AGTScene::StartPack()
 	AGTExtra* Briggs = Extra(InAfter(6.6f, 2.2f, 0.f), 0.f, false, true);
 	Briggs->Face(-120.f);
 	AGTExtra* Second = Extra(InAfter(7.2f, 4.9f, 0.f), 180.f, false, true);
-	Second->Play(TEXT("Unarmed/MM_Idle"));
+	Second->Stay();
 	Objective(TEXT("PACK WHAT YOU CAN CARRY    0/5"));
 	if (!bFilm) return;
 	auto Take = [this, Him](const TCHAR* Label) { for (TActorIterator<AGTProp> It(GetWorld()); It; ++It) if (It->Label == Label && !It->IsHidden()) { if (AController* C = Him->GetController()) C->SetControlRotation((It->Mesh->Bounds.Origin - Him->GetPawnViewLocation()).Rotation()); Him->TakeNow(*It); return; } };

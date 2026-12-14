@@ -63,7 +63,7 @@ bool FGTAct::Take(AGTCharacter* Who, AGTInteractable* What)
 	return true;
 }
 
-bool FGTAct::Put(AGTCharacter* Who, AGTProp* Prop)
+bool FGTAct::Put(AGTCharacter* Who, AGTProp* Prop, const FVector* Where)
 {
 	if (bActive || !Prop || Who->IsCrouched() || Who->GetCharacterMovement()->IsFalling()) return false;
 	UWorld* World = Who->GetWorld();
@@ -77,16 +77,16 @@ bool FGTAct::Put(AGTCharacter* Who, AGTProp* Prop)
 	const float Feet = Me.Z - Who->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	TArray<FVector, TInlineAllocator<48>> Tries;
 	FHitResult Hit;
-	if (World->LineTraceSingleByChannel(Hit, Eye->GetComponentLocation(), Eye->GetComponentLocation() + Eye->GetForwardVector() * 420.f, ECC_Visibility, Ignore))
+	if (Where || World->LineTraceSingleByChannel(Hit, Eye->GetComponentLocation(), Eye->GetComponentLocation() + Eye->GetForwardVector() * 420.f, ECC_Visibility, Ignore))
 	{
-		const FVector Spot = Hit.ImpactPoint + Hit.ImpactNormal * 2.f;
+		const FVector Spot = Where ? *Where : FVector(Hit.ImpactPoint + Hit.ImpactNormal * 2.f);
 		Tries.Add(Spot);
 		for (const float Away : { 8.f, 16.f, 25.f, 34.f })
 			for (int32 k = 0; k < 10; ++k) Tries.Add(Spot + FRotator(0, Who->GetControlRotation().Yaw + 180.f + (k % 2 ? 36.f : -36.f) * ((k + 1) / 2), 0).Vector() * Away);
 	}
 	const int32 Looked = Tries.Num();
 	float Surface = 0.f;
-	for (const float Far : { 62.f, 48.f, 75.f }) Tries.Add(Me + Ahead * Far);
+	for (const float Far : { 62.f, 75.f, 48.f }) Tries.Add(Me + Ahead * Far);
 	for (int32 i = 0; i < Tries.Num(); ++i)
 	{
 		const FVector Top = Tries[i] + FVector(0, 0, i < Looked ? 14.f : 22.f);

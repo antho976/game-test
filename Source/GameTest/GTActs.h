@@ -16,7 +16,7 @@ struct FGTAct
 	/** Starts taking Item. False when there is no room to do it properly, and the caller just grabs it. */
 	bool Take(AGTCharacter* Who, AGTInteractable* Item);
 	/** Starts setting Prop down where he is looking. False when nothing there can hold it. */
-	bool Put(AGTCharacter* Who, AGTProp* Prop);
+	bool Put(AGTCharacter* Who, AGTProp* Prop, const FVector* Where = nullptr);
 	void Tick(AGTCharacter* Who, float DeltaTime);
 	void Stop(AGTCharacter* Who, float BlendOut = 0.2f);
 	/** The player pushes the stick: he leaves as soon as the hand has done its job. */

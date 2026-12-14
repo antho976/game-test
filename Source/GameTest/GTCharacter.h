@@ -132,7 +132,7 @@ public:
 	/** For a scene that moves him: run, take this, put down what he holds. */
 	void Hurry(bool bOn) { bWantsSprint = bOn; }
 	bool TakeNow(AGTInteractable* Item) { return Act.Take(this, Item); }
-	bool PutNow() { AGTProp* Prop = Held.Get(); return Prop && Act.Put(this, Prop); }
+	bool PutNow(const FVector& Where) { AGTProp* Prop = Held.Get(); return Prop && Act.Put(this, Prop, &Where); }
 	/** Asked before he sets something down. True: somebody else has taken it from him. */
 	DECLARE_DELEGATE_RetVal_OneParam(bool, FGTStow, AGTProp*);
 	FGTStow OnStow;

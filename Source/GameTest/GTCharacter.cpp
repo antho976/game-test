@@ -926,7 +926,7 @@ void AGTCharacter::TickHands(float DeltaTime)
 		FVector At = GetActorLocation() + FVector(0, 0, IsCrouched() ? 14.f : 36.f) + View.Vector() * Far + Right * ShoulderNow * (Wide < 16.f ? 16.f : 5.f);
 		// Never further than his arm, measured to the side of the thing he holds.
 		const FVector ArmFrom = GetActorLocation() + FVector(0, 0, IsCrouched() ? 14.f : 50.f) + Right * (Wide > 24.f ? 0.f : ShoulderNow * 19.f);
-		At = ArmFrom + (At - ArmFrom).GetClampedToMaxSize(54.f + FMath::Min(Wide, 24.f));
+		At = ArmFrom + (At - ArmFrom).GetClampedToMaxSize(46.f + FMath::Min(Wide, 24.f));
 		const FQuat Turn = FRotator(0, GetControlRotation().Yaw + HeldSpin, 0).Quaternion() * HeldTurn;
 		Prop->bCareful = Act.IsActive();
 		if (Act.IsActive())
