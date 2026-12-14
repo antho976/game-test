@@ -76,6 +76,8 @@ public:
 	/** Shown through walls by the chip sweep until this time. */
 	float RevealedUntil = 0.f;
 
+	/** Its arms are on the way to him and have not landed yet. */
+	bool IsStriking() const { return Strike && !bStruck && Awareness == EGTAwareness::Hunting; }
 	bool CanSense() const { return Awareness != EGTAwareness::Dead && !bGrabbed && !bDormant; }
 	bool CanBeTakenDown(const AGTCharacter* Player) const;
 
@@ -159,6 +161,9 @@ private:
 	float AttackCooldown = 0.f;
 	/** How long it has wanted to move but couldn't. */
 	float StuckTime = 0.f;
+	/** Left to walk straight on, where no path leads. */
+	float StepDown = 0.f;
+	int32 Tries = 0;
 	FGTVault Vault;
 	bool bReturning = false;
 	bool bDeadAtCheckpoint = false;

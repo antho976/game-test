@@ -146,7 +146,7 @@ void UGTAreaRobot::Watch()
 		if (Mood != uint8(It->Awareness)) ROBOT("  %s %s at %.1f m", *Who, It->Awareness == EGTAwareness::Hunting ? TEXT("hunts him") : It->Awareness == EGTAwareness::Suspicious ? TEXT("has heard or seen something") : It->Awareness == EGTAwareness::Dead ? TEXT("is dead") : TEXT("has calmed down"), Far);
 		float& Still = Stood.FindOrAdd(*It);
 		Still = It->Awareness == EGTAwareness::Hunting && Far > 2.5f && It->GetVelocity().Size2D() < 15.f ? Still + Step : 0.f;
-		if (Still > 1.5f) { Still = -3.f; ROBOT("  %s hunts him but stands still at %.0f %.0f, he is at %.0f %.0f", *Who, It->GetActorLocation().X, It->GetActorLocation().Y, Him->GetActorLocation().X, Him->GetActorLocation().Y); }
+		if (Still > 1.5f) { Still = -3.f; ROBOT("  %s hunts him but stands still at %.0f %.0f %.0f, he is at %.0f %.0f", *Who, It->GetActorLocation().X, It->GetActorLocation().Y, It->GetActorLocation().Z, Him->GetActorLocation().X, Him->GetActorLocation().Y); }
 		Was1 = It->Health;
 		Mood = uint8(It->Awareness);
 	}

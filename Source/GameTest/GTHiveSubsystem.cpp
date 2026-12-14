@@ -54,6 +54,8 @@ bool UGTHiveSubsystem::MayStrike()
 {
 	const float Now = GetWorld()->GetTimeSeconds();
 	if (Now < NextStrike) return false;
+	// One at a time: the next waits until the arms of the last have come down.
+	for (const AGTEnemy* Enemy : Enemies) if (IsValid(Enemy) && Enemy->IsStriking()) return false;
 	NextStrike = Now + Breather;
 	return true;
 }

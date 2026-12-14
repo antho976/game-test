@@ -473,6 +473,8 @@ void AGTEnemy::RestoreCheckpoint()
 	Health = Tuning.Health;
 	Notice = 0.f;
 	bGrabbed = false;
+	StepDown = 0.f;
+	Tries = 0;
 	StaggerLeft = AttackCooldown = RevealedUntil = Startle = Stride = FallTime = 0.f;
 	Lame = 1.f;
 	RoundAt = 0;
@@ -716,13 +718,26 @@ void AGTEnemy::TickHunt(float DeltaTime, AGTCharacter* Player, bool bSees)
 	const FVector Goal = Type == EGTEnemyType::Pursuer ? Player->GetActorLocation() : LastStimulus;
 	if (Distance > AttackRange * 0.8f || !bSees)
 	{
+		if (StepDown > 0.f)
+		{
+			// Up on a car or a crate there is no walkable ground: straight towards him, and off the edge.
+			StepDown -= DeltaTime;
+			GetCharacterMovement()->MaxWalkSpeed = 220.f * Lame;
+			AddMovementInput((Goal - GetActorLocation()).GetSafeNormal2D());
+			Face(Goal, DeltaTime, 5.f);
+			return;
+		}
 		GoTo(Goal, Speed);
 		// The path ends at low walls, so being stopped short of him means there may be one to climb.
 		StuckTime = GetVelocity().Size2D() < 40.f && FVector::Dist2D(GetActorLocation(), Goal) > 120.f ? StuckTime + DeltaTime : 0.f;
+		if (GetVelocity().Size2D() > 40.f) Tries = 0;
 		if (StuckTime > 0.25f)
 		{
 			Halt();
-			StuckTime = Vault.TryStart(this, Goal - GetActorLocation(), 160.f) ? 0.f : -0.5f;
+			const bool bClimbs = Vault.TryStart(this, Goal - GetActorLocation(), 160.f);
+			StuckTime = bClimbs ? 0.f : -0.5f;
+			Tries = bClimbs ? 0 : Tries + 1;
+			if (Tries > 1) StepDown = 0.6f;
 		}
 	}
 	else { Halt(); Face(Player->GetActorLocation(), DeltaTime, 8.f); }
