@@ -1,5 +1,6 @@
 """Makes the sounds of the war, the street and the hideout with ElevenLabs sound effects, then cuts and levels them.
 Only what is missing is made. Give names to make those again: effects.py ShellNear. --finish only cuts and levels the takes already there
+What is in the game but was made in another checkout is left alone. --all makes it again
 Writes Saved/HomeSounds/S_<name>.wav (48 kHz mono). Import:  Tools/import-home.sh sounds
 Run:  set -a; . ./.env; set +a; python3 Tools/Voice/effects.py"""
 import concurrent.futures, json, os, pathlib, subprocess, sys, urllib.error, urllib.request
@@ -65,6 +66,8 @@ def finish(name, i, takes, loop, peak):
 if __name__ == "__main__":
     want = [a for a in sys.argv[1:] if a[0] != "-"]
     jobs = [(n, i, s, l, t) for n, (k, s, l, p, t) in SOUNDS.items() for i in range(k) if (n in want) or (not want and not (RAW / f"{n}_{i}.mp3").exists())]
+    made = lambda n, i, k, loop: (ROOT / "Content/Home/Sounds" / (f"S_{n}.uasset" if k == 1 and loop else f"S_{n}_{i}.uasset")).exists()
+    if not want and "--all" not in sys.argv: jobs = [j for j in jobs if not made(j[0], j[1], SOUNDS[j[0]][0], j[3])]
     if "--finish" not in sys.argv:
         with concurrent.futures.ThreadPoolExecutor(3) as pool:
             for r in pool.map(make, jobs):

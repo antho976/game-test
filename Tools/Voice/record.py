@@ -1,5 +1,6 @@
 """Records the spoken lines in Art/Voice/lines.json with Eleven v4, using the voices in Art/Voice/cast.json.
 Only lines whose text or voice changed are recorded again. Give line ids to force them: record.py M01 L03. --finish cuts and levels the takes already there
+The recordings are in Saved, so only the checkout that made them has them. Anywhere else this stops, unless told --all: record everything again.
 Writes Saved/Voice/lines/<id>.wav and Source/GameTest/GTLines.inl (text, length and loudness of each line, for subtitles and mouths).
 Speech goes through the official CLI: npm install --prefix Saved/Tools/elevenlabs @elevenlabs/cli
 Run:  set -a; . ./.env; set +a; python3 Tools/Voice/record.py"""
@@ -109,6 +110,9 @@ def curve(name):
 
 
 if __name__ == "__main__":
+    away = [n for n, who, _ in LINES if CAST[who] and n not in sys.argv[1:] and not (OUT / f"{n}.wav").exists() and (ROOT / f"Content/Voice/V_{n}.uasset").exists()]
+    if away and "--all" not in sys.argv: sys.exit(f"{len(away)} lines are in the game, but their recordings are not in this checkout: {' '.join(away)}\nCopy Saved/Voice/lines from the checkout that made them. "
+                                                  "--all records them again: that costs money and replaces takes that were picked by ear.")
     with concurrent.futures.ThreadPoolExecutor(3) as x:
         for done in x.map(record, LINES):
             if done: print(done, flush=True)

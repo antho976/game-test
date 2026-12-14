@@ -3,6 +3,8 @@
 import unreal, json, math, os
 WHICH = globals().get("WHICH", "War")
 SETS = {"War": ["War"], "After": ["Hide", "Street"]}[WHICH]; MAP, KIT = f"/Game/Maps/Lvl_{WHICH}", f"/Game/{WHICH}"
+for s in SETS:       # before anything is taken out of the map
+    if not os.path.exists(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()) + f"Saved/{s}Fbx/room.json"): raise RuntimeError(f"Saved/{s}Fbx/room.json is missing, and the map would be saved empty. Make it first: Art/{s}")
 text = open(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()) + "Tools/Editor/build_home_map.py").read()
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 levels, actors, lib = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem), unreal.get_editor_subsystem(unreal.EditorActorSubsystem), unreal.EditorAssetLibrary
@@ -17,7 +19,7 @@ def mesh(n):
     return found[n]
 
 
-room = [o for s in SETS if os.path.exists(f"{ROOT}Saved/{s}Fbx/room.json") for o in json.load(open(f"{ROOT}Saved/{s}Fbx/room.json"))]
+room = [o for s in SETS for o in json.load(open(f"{ROOT}Saved/{s}Fbx/room.json"))]
 for o in room:
     kind, name = o["kind"], o.get("id") or o["mesh"] or o["kind"]
     if kind == "Light":
