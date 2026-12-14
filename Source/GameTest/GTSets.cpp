@@ -142,7 +142,17 @@ void AGTExtra::Dress(bool bSoldier, bool bPack)
 		const FTransform On = FTransform(FRotator(0, -90.f, 0), FVector(0, Back.GetLocation().Y - 27.f, 98.f)).GetRelativeTransform(Back);
 		Put(TEXT("/Game/After/Meshes/SM_HideBackpack"), TEXT("spine_04"), On.GetLocation(), On.Rotator(), 0.92f);
 	}
-	Play(TEXT("Unarmed/MM_Idle"));
+	Stay();
+}
+
+static bool OwnMotion() { return IConsoleManager::Get().FindConsoleVariable(TEXT("gt.Motion"))->GetInt() != 0; }
+
+void AGTExtra::Stay(bool bAtEase)
+{
+	static int32 Given = 0;
+	if (OwnStand == INDEX_NONE) OwnStand = Given++ % 3;
+	static const TCHAR* const Stands[] = { TEXT("KIdleA"), TEXT("KIdleB"), TEXT("KIdleC") };
+	Play(Gear.Num() > 1 && !bAtEase ? TEXT("Rifle/MF_Rifle_Idle_ADS") : OwnMotion() ? Stands[OwnStand] : TEXT("Unarmed/MM_Idle"));
 }
 
 void AGTExtra::Play(const TCHAR* Clip, bool bLoop, float Rate)
@@ -165,7 +175,7 @@ void AGTExtra::Follow(const TArray<FVector>& Points, float Speed)
 	Ground = GetActorLocation().Z;
 	const bool bGun = !Gear.IsEmpty() && Gear.Num() > 1;
 	// Not with a rifle: those clips don't know what is in the hands, and the rifle ends up in the back.
-	if (!bGun && Speed <= 260.f && IConsoleManager::Get().FindConsoleVariable(TEXT("gt.Motion"))->GetInt())
+	if (!bGun && Speed <= 260.f && OwnMotion())
 	{
 		static int32 Given = 0;
 		if (OwnWalk == INDEX_NONE) OwnWalk = Given++ % 3;
@@ -181,8 +191,11 @@ void AGTExtra::Fall()
 {
 	if (bDown) return;
 	bDown = true;
+	// His legs carry him on a little.
+	Slide = Arrived() ? 0.f : Pace;
 	Next = Way.Num();
-	Play(TEXT("Death/MM_Death_Front_01"), false);
+	Play(OwnMotion() ? TEXT("KShot") : TEXT("Death/MM_Death_Front_01"), false);
+	if (OwnMotion()) Body->SetPosition(0.3f);
 }
 
 FVector AGTExtra::Mouth() const { return Body->GetSocketLocation(TEXT("head")); }
@@ -191,12 +204,13 @@ void AGTExtra::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	FVector At = GetActorLocation();
+	if (Slide > 5.f) { SetActorLocation(At += FRotator(0, Want, 0).Vector() * Slide * DeltaTime); Slide *= FMath::Exp(-4.5f * DeltaTime); }
 	if (!Arrived())
 	{
 		const FVector To = (Way[Next] - At) * FVector(1, 1, 0);
 		const float Step = Pace * DeltaTime;
 		Want = To.Rotation().Yaw;
-		if (To.Size() <= Step + 2.f) { if (++Next >= Way.Num()) Play(Gear.Num() > 1 ? TEXT("Rifle/MF_Rifle_Idle_ADS") : TEXT("Unarmed/MM_Idle")); }
+		if (To.Size() <= Step + 2.f) { if (++Next >= Way.Num()) Stay(); }
 		else At += To.GetSafeNormal() * Step;
 		// The feet follow the ground, but never far from the path: step by step he would climb the sandbags.
 		FHitResult Hit;

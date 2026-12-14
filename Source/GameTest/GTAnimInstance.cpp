@@ -12,8 +12,8 @@
 
 // The walk clips cover 300 cm a second at normal speed; the standing blend space goes on to a 600 cm/s jog.
 static constexpr float WalkClipSpeed = 300.f;
-static constexpr float SprintClipSpeed = 500.f;
-static TAutoConsoleVariable<int32> CVarMotion(TEXT("gt.Motion"), 0, TEXT("1: walks, runs and the wait at the window made from a description with Kimodo. 0: the older clips."));
+static constexpr float SprintClipSpeed = 500.f, StrollClipSpeed = 185.f;
+static TAutoConsoleVariable<int32> CVarMotion(TEXT("gt.Motion"), 1, TEXT("1: standing, walking and running as made from a description with Kimodo. 0: the older clips, to compare."));
 
 // ---------------------------------------------------------------- upper body
 
@@ -210,7 +210,13 @@ FGTAnimProxy::FGTAnimProxy(UAnimInstance* Instance) : FAnimInstanceProxy(Instanc
 	AimIdle.SetSequence(Owner->PistolIdle);
 	Run.SetSequence(Owner->Sprint);
 	Stride.A.SetLinkNode(&Stand);
-	Stride.B.SetLinkNode(&Run);
+	Rest.SetSequence(Owner->Idle);
+	Stroll.SetSequence(Owner->Walk);
+	OwnGait.A.SetLinkNode(&Stroll);
+	OwnGait.B.SetLinkNode(&Run);
+	Own.A.SetLinkNode(&Rest);
+	Own.B.SetLinkNode(&OwnGait);
+	Stride.B.SetLinkNode(&Own);
 	Stance.A.SetLinkNode(&Stride);
 	Stance.B.SetLinkNode(&Crouch);
 	Air.A.SetLinkNode(&Stance);
@@ -233,7 +239,10 @@ void FGTAnimProxy::PreUpdate(UAnimInstance* Instance, float DeltaSeconds)
 	const float Rate = FMath::Lerp(1.f, FMath::Clamp(Owner->Speed / Gait, 0.3f, 1.2f), Owner->MoveAlpha);
 	Stand.SetPosition(FVector(Owner->Direction, Gait * Owner->MoveAlpha, 0));
 	Stand.SetPlayRate(Rate);
-	Stride.Alpha = Owner->SprintAlpha;
+	Stride.Alpha = Owner->OwnAlpha;
+	Own.Alpha = Owner->MoveAlpha;
+	OwnGait.Alpha = Owner->SprintAlpha;
+	Stroll.SetPlayRate(FMath::Clamp(Owner->Speed / StrollClipSpeed, 0.5f, 1.4f));
 	Run.SetPlayRate(FMath::Clamp(Owner->Speed / SprintClipSpeed, 0.6f, 1.2f));
 	Crouch.SetPosition(FVector(Owner->Direction, 100.f * Owner->MoveAlpha, 0));
 	Crouch.SetPlayRate(FMath::Lerp(1.f, FMath::Clamp(Owner->Speed / WalkClipSpeed, 0.3f, 1.2f), Owner->MoveAlpha));
@@ -275,7 +284,11 @@ UGTEliasAnimInstance::UGTEliasAnimInstance()
 	CrouchMoves = CrouchAsset.Object;
 	FallLoop = FallAsset.Object;
 	static ConstructorHelpers::FObjectFinder<UAnimSequence> SprintAsset(TEXT("/Game/Characters/Elias/Anims/Acts/KSprint"));
+	static ConstructorHelpers::FObjectFinder<UAnimSequence> IdleAsset(TEXT("/Game/Characters/Elias/Anims/Acts/KIdle"));
+	static ConstructorHelpers::FObjectFinder<UAnimSequence> WalkAsset(TEXT("/Game/Characters/Elias/Anims/Acts/KWalk"));
 	Sprint = SprintAsset.Object;
+	Idle = IdleAsset.Object;
+	Walk = WalkAsset.Object;
 	PistolIdle = PistolAsset.Object;
 }
 
@@ -295,7 +308,8 @@ void UGTAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	Speed = Velocity.Size2D();
 	const bool bMoving = Speed > 12.f;
 	MoveAlpha = FMath::FInterpConstantTo(MoveAlpha, bMoving ? 1.f : 0.f, DeltaSeconds, bMoving ? 8.f : 6.f);
-	SprintAlpha = FMath::FInterpConstantTo(SprintAlpha, Sprint && Speed > 320.f && GripAlpha < 0.5f && !bAim && CVarMotion.GetValueOnGameThread() ? 1.f : 0.f, DeltaSeconds, 4.f);
+	OwnAlpha = FMath::FInterpConstantTo(OwnAlpha, Idle && Walk && Sprint && GripAlpha < 0.5f && !bAim && CVarMotion.GetValueOnGameThread() ? 1.f : 0.f, DeltaSeconds, 5.f);
+	SprintAlpha = FMath::FInterpConstantTo(SprintAlpha, Speed > 320.f ? 1.f : 0.f, DeltaSeconds, 4.f);
 	CrouchAlpha = FMath::FInterpTo(CrouchAlpha, Body->IsCrouched() ? 1.f : 0.f, DeltaSeconds, 12.f);
 	AirAlpha = FMath::FInterpConstantTo(AirAlpha, Body->GetCharacterMovement()->IsFalling() ? 1.f : 0.f, DeltaSeconds, 7.f);
 	AimAlpha = FMath::FInterpTo(AimAlpha, bAim ? 1.f : 0.f, DeltaSeconds, 14.f);

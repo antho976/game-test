@@ -5,7 +5,7 @@ Saved/AnimFbx/raw/<who>/<clip>.fbx      what Kimodo gave, before the feet, hands
 Saved/AnimFbx/clips.json                the list: lengths, loops, contact times, heights"""
 import json, os, subprocess, sys
 import numpy as np
-import clips, finish, make, rig, soma
+import clips, finish, make, rig, soma, wordclips
 from clips import CLIPS
 from rig import flip_p, flip_q, m2q
 
@@ -48,6 +48,7 @@ def run():
     for key, C in CLIPS.items():
         f = make.path("final", key)
         if not os.path.exists(f): print("not made yet:", key); continue
+        if C["who"] == "Elias" and C["name"] in wordclips.PICKS: print("comes from words.py --export:", key); continue
         r = make.rig_of(C["who"]); d = np.load(f); lr, lp = d["lr"], d["lp"]; gr, gp = r.fk(lr, lp); T = len(lr); hand = C.get("hand", "r")
         row = dict(who=C["who"], name=C["name"], asset=f"/Game/Characters/{C['who']}/Anims/Acts/{C['name']}", seconds=round((T - 1) / 30, 4), frames=T - 1, loop=C["loop"], starts_in=C["start"], ends_in=C["end"], contact_seconds=None, contact_hand=None, contact_point=None, reach_height_cm=None, note=C["note"])
         check = [0, (T - 1) // 2, T - 1]
@@ -63,7 +64,7 @@ def run():
         os.makedirs(os.path.dirname(make.path("tracks", key, "json")), exist_ok=True)
         json.dump(dict(who=C["who"], name=C["name"], fps=30, frames=T - 1, loop=C["loop"], made_on=row["made_on"], bones=bones(r, lr, lp), check=[dict(frame=int(k), **{b: np.round(flip_p(gp[k, r.ix[b]]), 2).tolist() for b in ("pelvis", "head", "hand_l", "hand_r", "foot_l", "foot_r")}) for k in check]), open(make.path("tracks", key, "json"), "w"))
         table.append(row); os.makedirs(f"{make.OUT}/{C['who']}", exist_ok=True); todo.append(job(r, key, "final", gr, gp, f"{make.OUT}/{key}.fbx")); raw = make.path("raw", key)
-        if C["kimodo"] and os.path.exists(raw): k = np.load(raw); todo.append(job(r, key, "raw", *r.fk(*soma.pose_from(r, dict(zip(finish.MAIN, k["R"])), k["P"])), make.path("raw", key, "fbx")))
+        if C["kimodo"] and os.path.exists(raw): k = np.load(raw); todo.append(job(r, key, "raw", *r.fk(*soma.pose_from(r, dict(zip(finish.MAIN, k["R"][0])), k["P"][0])), make.path("raw", key, "fbx")))
     json.dump(dict(space="Points are [left, forward, up] in cm from the character's root on the floor. The contact point is the middle of the closing hand; contact is the frame the hand gets there.", fps=30, clips=table), open(make.OUT + "/clips.json", "w"), indent=1)
     if "--no-fbx" in sys.argv: return
     jobs = make.OUT + "/final/fbx_jobs.json"; json.dump(todo, open(jobs, "w")); env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}

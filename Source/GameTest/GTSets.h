@@ -63,6 +63,10 @@ public:
 	bool Arrived() const { return Next >= Way.Num(); }
 	/** Goes down where it stands. */
 	void Fall();
+	/** Another speed, on the way he is going. */
+	void Hurry(float Speed) { Pace = Speed; }
+	/** Waits where he is, each in a way of his own. With a rifle he keeps aiming it, unless he is at ease. */
+	void Stay(bool bAtEase = false);
 	FVector Mouth() const;
 	virtual void Tick(float DeltaTime) override;
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Body;
@@ -72,7 +76,8 @@ private:
 	TArray<FVector> Way;
 	int32 Next = 0;
 	/** Which of the walks is theirs, so that people in a group don't walk alike. */
-	int32 OwnWalk = INDEX_NONE;
+	int32 OwnWalk = INDEX_NONE, OwnStand = INDEX_NONE;
+	float Slide = 0.f;
 	float Pace = 0.f, Want = 0.f, Ground = 0.f;
 	FString Doing;
 	bool bDown = false;

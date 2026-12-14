@@ -129,11 +129,21 @@ def facing(r, lr, lp):
 def save(name, n, lr, lp, down): os.makedirs(OUT, exist_ok=True); np.savez_compressed(f"{OUT}/{name}_{n}.npz", lr=lr, lp=lp, down=down)
 
 
+def arms_in(r, lr, lp, wide):
+    """Hands that swing out sideways come in towards `wide` cm from the middle of the body; the upper arm does it, so the swing itself stays."""
+    gr, gp = r.fk(lr, lp); i = r.ix; lr = lr.copy()
+    for s, side in (("l", 1), ("r", -1)):
+        a, h = gp[:, i["upperarm_" + s]], gp[:, i["hand_" + s]]; d = h - a; now = (h - gp[:, i["pelvis"]])[:, 0] * side; want = np.where(now > wide, wide + 4 * np.tanh((now - wide) / 16), now); flat = np.hypot(d[:, 0], d[:, 2])
+        was = np.arcsin(np.clip(d[:, 0] * side / flat, -1, 1)); turned = gaussian_filter1d(np.arcsin(np.clip((d[:, 0] * side + want - now) / flat, -1, 1)) - was, 2, mode="wrap")
+        R = rv2m(np.array([0., 1, 0]) * (-turned * side)[:, None]); b = i["upperarm_" + s]; up = gr[:, b] @ np.swapaxes(lr[:, b], -1, -2); lr[:, b] = np.swapaxes(up, -1, -2) @ R @ gr[:, b]
+    lr[-1] = lr[0]; return lr
+
+
 def export(r, picks):
     """The kept tries as bone tracks for Tools/Characters/import_anims.py."""
     import export as ex, json
-    for name, (clip, n, loops) in picks.items():
-        d = np.load(f"{OUT}/{clip}_{n}{'_loop' if loops else ''}.npz"); lr, lp = d["lr"], d["lp"]; T = len(lr); _, gp = r.fk(lr, lp); f = f"{rig.ROOT}/Saved/AnimFbx/tracks/Elias/{name}.json"; os.makedirs(os.path.dirname(f), exist_ok=True)
+    for name, (clip, n, loops, *wide) in picks.items():
+        d = np.load(f"{OUT}/{clip}_{n}{'_loop' if loops else ''}.npz"); lr, lp = d["lr"], d["lp"]; T = len(lr); lr = arms_in(r, lr, lp, *wide) if wide else lr; _, gp = r.fk(lr, lp); f = f"{rig.ROOT}/Saved/AnimFbx/tracks/Elias/{name}.json"; os.makedirs(os.path.dirname(f), exist_ok=True)
         check = [dict(frame=k, **{b: np.round(rig.flip_p(gp[k, r.ix[b]]), 2).tolist() for b in ("pelvis", "head", "hand_l", "hand_r", "foot_l", "foot_r")}) for k in (0, (T - 1) // 2, T - 1)]
         json.dump(dict(who="Elias", name=name, fps=FPS, frames=T - 1, loop=loops, made_on="own body", bones=ex.bones(r, lr, lp), check=check), open(f, "w")); print(name, clip, n, round((T - 1) / FPS, 2), "s")
 

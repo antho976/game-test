@@ -4,6 +4,7 @@ import hashlib, json, os, sys, time
 import numpy as np
 import finish, look, pose, rig, soma
 from clips import CLIPS
+from say import SAY
 from rig import m2q, m2rv, rv2m, slerp, turn, flip_p, flip_q, X, Y, Z
 
 OUT = rig.ROOT + "/Saved/AnimFbx"; FPS = 30; OVER = 12; RIGS = {}
@@ -54,46 +55,72 @@ def freeze(r):
     return lr, lp
 
 
+def in_boxes(r, gr, gp, boxes):
+    """How deep hands and forearms go into the furniture at the worst moment, in cm."""
+    deep = 0.
+    for x, y, z, w, d, h in boxes:
+        lo, hi = np.array([x - w / 2, -y - d / 2, z - h / 2]), np.array([x + w / 2, -y + d / 2, z + h / 2])
+        for n in ("hand_l", "hand_r", "middle_02_l", "middle_02_r", "lowerarm_l", "lowerarm_r"): p = gp[:, r.ix[n]]; deep = max(deep, float(np.minimum(p - lo, hi - p).min(-1).max()))
+    return max(deep, 0.)
+
+
+def alive(r, gr, gp):
+    """How much the body itself moves, in cm: head, chest and elbows around where they mostly are, without the hands."""
+    h = r.ix["head"]; nose = gp[:, h] + gr[:, h] @ r.rest[0][0, h].T @ np.array([0., -12, 0]); p = np.stack([nose] + [gp[:, r.ix[n]] for n in ("head", "spine_05", "lowerarm_l", "lowerarm_r")], 1); return float(np.sqrt(((p - p.mean(0)) ** 2).sum(-1).mean()))
+
+
+def sits(C): return "chair" in C or any(w in C["name"] for w in ("Dinner", "Table", "Laugh", "PassBook", "Sit"))
+
+
 def make(key, fresh=False):
-    C = CLIPS[key]; r = rig_of(C["who"]); r.who = C["who"]; n = round(C["length"] * FPS); t0 = time.time()
+    """Plan, Kimodo, then everything that has to be exact. With a sentence there are many tries; all are finished and the best one is kept."""
+    C = CLIPS[key]; r = rig_of(C["who"]); r.who = C["who"]; n = round(C["length"] * FPS); t0 = time.time(); S = SAY.get(key) if "--plain" not in sys.argv else None; size = r.lp[r.ix["calf_l"]].__abs__()[0] / 45.5
     if C.get("special") == "freeze":
-        lr, lp = freeze(r); c = {"foot_l": np.zeros((len(lr), 3)), "foot_r": np.zeros((len(lr), 3))}; info = {}; raw = None
+        lr, lp = freeze(r); done = [(lr, lp, {"foot_l": np.zeros((len(lr), 3)), "foot_r": np.zeros((len(lr), 3))}, {})]
     else:
         ext = OVER if C["loop"] else 0; f = np.arange(-ext, n + ext + 1); t = f / FPS; L = C["length"] if C["loop"] else 0; soft = C.get("soft", 1.2)
-        base = pose.sample(r, C["plan"], t, L, soft); plan = finish.solved(r, base); keys = [int(round(k * FPS)) + ext for k in C["keys"]]
-        if C["loop"]: keys = sorted(set(keys) | {0, len(f) - 1})
-        mix = C["kimodo"]; info = dict(short=plan[2])
+        base = pose.sample(r, C["plan"], t, L, soft); plan = finish.solved(r, base); keys = [int(round(k * FPS)) + ext for k in (S["keep"] if S else C["keys"])]
+        if C["loop"]: keys = sorted(({0, len(f) - 1} if S else set(keys) | {0, len(f) - 1}))
+        mix = S.get("mix", 1.0) if S else C["kimodo"]; tries = S.get("tries", 12) if S else 3; note = dict(short=plan[2]); kims = [(None, {})]
         if mix > 0:
-            con = sorted({min(max(k + d, 0), len(f) - 1) for k in keys for d in (0, 1)}); gl, gp = soma.pose_from(r, *plan[:2]); G, Q = r.fk(gl, gp); sig = hashlib.md5(G.astype(np.float32).tobytes() + str(con).encode() + r.lp.astype(np.float32).tobytes()).hexdigest(); cache = path("raw", key)
-            if not fresh and os.path.exists(cache) and str(np.load(cache)["sig"]) == sig: d = np.load(cache); main = dict(zip(finish.MAIN, d["R"])); kim = main, d["P"]
+            con = sorted({min(max(k + d, 0), len(f) - 1) for k in keys for d in (0, 1)}); gl, gp = soma.pose_from(r, *plan[:2]); G, Q = r.fk(gl, gp); sig = hashlib.md5(G.astype(np.float32).tobytes() + str(con).encode() + r.lp.astype(np.float32).tobytes() + (S["text"] + str(tries) if S else "").encode()).hexdigest(); cache = path("raw", key)
+            if not fresh and os.path.exists(cache) and str(np.load(cache)["sig"]) == sig: d = np.load(cache); res, err = [(dict(zip(finish.MAIN, x)), p.astype(float)) for x, p in zip(d["R"].astype(float), d["P"])], d["err"]
             else:
-                res, pj, pl = soma.fill(r, G, Q, con, samples=3, steps=50, seed=7); score = []
-                for s, (R, P) in enumerate(res): err = np.linalg.norm(pj[s][con] - pl[con], axis=-1).mean() * 100; jerk = np.linalg.norm(np.diff(pj[s], 3, axis=0), axis=-1).mean() * 100; score.append(err + 4 * jerk)
-                best = int(np.argmin(score)); kim = res[best]; info["key_error_cm"] = round(float(np.linalg.norm(pj[best][con] - pl[con], axis=-1).mean() * 100), 1)
-                np.savez_compressed(cache, R=np.stack([kim[0][b] for b in finish.MAIN]).astype(np.float32), P=kim[1].astype(np.float32), sig=sig, bones=finish.MAIN)
-            R, P = finish.marry(plan[:2], kim, keys, mix)
-        else: R, P = plan[:2]
-        c = base
-        if C["extra"]:                                  # the quick small things go on top: stirring, strokes, laughter, breath
-            c = {k: v.copy() for k, v in base.items()}; tl = np.mod(t, L) if L else t
-            if L: add = C["extra"](np.arange(n + 1) / FPS); idx = np.mod(f, n)
-            else: add = C["extra"](t); idx = np.arange(len(f))
-            for k, v in add.items(): v = pose.to_space(k, v)[idx]; c[k] = c[k] + (np.pad(v, ((0, 0), (0, c[k].shape[1] - v.shape[1]))) if v.shape[1] < c[k].shape[1] else v)
-            top = finish.solved(r, c); P = P + top[1] - plan[1]
-            for b in finish.MAIN: R[b] = top[0][b] @ np.swapaxes(plan[0][b], -1, -2) @ R[b]
-        pins = {s: weights(C["pin"].get(s), np.mod(t, L) if L else t) for s in "lr"}
-        if C["contact"] and C["reach"]:                 # the hand is exactly there at the moment of contact
-            s = "hand_" + C.get("hand", "r"); k = int(round(C["contact"] * FPS)); c = {**c, s: c[s] + (rig.P(*C["reach"]) - c[s][k]) * np.exp(-((t - k / FPS) / .09) ** 2)[:, None]}
-        lr, lp = finish.contacts(r, R, P, c, pins)
-        if not C["loop"]: finish.soften(r, lr, pins)
-        if C["loop"]: lr, lp = finish.close_loop(lr, lp, n, OVER); c = {k: v[OVER:OVER + n + 1] for k, v in c.items()}
-    for end, word in ((False, C["start"]), (True, C["end"])):
-        p = None if word in ("self", "own", "stand") else target(r, word)
-        if p is not None: info["bent_to_" + ("end" if end else "start")] = round(snap(lr, lp, p, end), 1)
-    res = finish.judge(r, lr, lp, c, C["loop"], r.lp[r.ix["calf_l"]].__abs__()[0] / 45.5); gr, gp = r.fk(lr, lp)
-    if C["contact"]:
-        s = C.get("hand", "r"); k = int(round(C["contact"] * FPS)); at = gp[k, r.ix["hand_" + s]] + gr[k, r.ix["hand_" + s]] @ r.grip[s]; want = rig.P(*C["reach"]); res["contact_error_cm"] = round(float(np.linalg.norm(at - want)), 2)
-    np.savez_compressed(path("final", key), lr=lr, lp=lp, names=r.names); res.update(info); res["seconds"] = round(time.time() - t0, 1); return r, gr, gp, res
+                res, pj, pl = soma.fill(r, G, Q, con, samples=tries, steps=100 if S else 50, seed=7, text=S["text"] if S else ""); err = np.array([np.linalg.norm(x[con] - pl[con], axis=-1).mean() * 100 for x in pj])
+                np.savez_compressed(cache, R=np.stack([np.stack([x[0][b] for b in finish.MAIN]) for x in res]).astype(np.float32), P=np.stack([x[1] for x in res]).astype(np.float32), err=err, sig=sig, bones=finish.MAIN)
+            kims = [(x, dict(key_error_cm=round(float(e), 1))) for x, e in zip(res, err)]
+        pins = {s: weights((S or {}).get("pin", C["pin"]).get(s), np.mod(t, L) if L else t) for s in "lr"}; done = []
+        for kim, info in kims:
+            R, P = finish.marry(plan[:2], kim, keys, mix) if kim else ({b: v.copy() for b, v in plan[0].items()}, plan[1].copy()); c = base; info = {**note, **info}
+            if S and sits(C) and key != "Mara/Rise" and key != "Elias/Sit": P = plan[1] + (P - plan[1]) * .3          # the seat holds them
+            if S and S.get("eyes"):                     # the eyes stay on the thing, as far as `eyes` says
+                for b, w in (("neck_01", .5), ("neck_02", .8), ("head", 1)): R[b] = slerp(R[b], plan[0][b], float(S["eyes"]) * w)
+            if S and S.get("turn"):                     # the game turns the head to whoever is spoken to, so the clip itself may only move it so many degrees
+                for b, w in (("neck_01", .6), ("neck_02", .8), ("head", 1)): v = m2rv(R[b] @ np.swapaxes(plan[0][b], -1, -2)); a = np.linalg.norm(v, axis=-1, keepdims=True) + 1e-9; m = np.radians(S["turn"] * w); R[b] = rv2m(v / a * m * np.tanh(a / m)) @ plan[0][b]
+            if C["extra"]:                              # the quick small things go on top: stirring, strokes, laughter, breath
+                c = {k: v.copy() for k, v in base.items()}; tl = np.mod(t, L) if L else t
+                if L: add = C["extra"](np.arange(n + 1) / FPS); idx = np.mod(f, n)
+                else: add = C["extra"](t); idx = np.arange(len(f))
+                for k, v in add.items(): v = pose.to_space(k, v)[idx]; c[k] = c[k] + (np.pad(v, ((0, 0), (0, c[k].shape[1] - v.shape[1]))) if v.shape[1] < c[k].shape[1] else v)
+                top = finish.solved(r, c); P = P + top[1] - plan[1]
+                for b in finish.MAIN: R[b] = top[0][b] @ np.swapaxes(plan[0][b], -1, -2) @ R[b]
+            if C["contact"] and C["reach"]:             # the hand is exactly there at the moment of contact
+                s = "hand_" + C.get("hand", "r"); k = int(round(C["contact"] * FPS)); c = {**c, s: c[s] + (rig.P(*C["reach"]) - c[s][k]) * np.exp(-((t - k / FPS) / .09) ** 2)[:, None]}
+            lr, lp = finish.contacts(r, R, P, c, pins)
+            if not C["loop"]: finish.soften(r, lr, pins)
+            if C["loop"]: lr, lp = finish.close_loop(lr, lp, n, OVER); c = {k: v[OVER:OVER + n + 1] for k, v in c.items()}
+            done.append((lr, lp, c, info))
+    out = []
+    for lr, lp, c, info in done:
+        for end, word in ((False, C["start"]), (True, C["end"])):
+            p = None if word in ("self", "own", "stand") else target(r, word)
+            if p is not None: info["bent_to_" + ("end" if end else "start")] = round(snap(lr, lp, p, end), 1)
+        res = finish.judge(r, lr, lp, c, C["loop"], size); gr, gp = r.fk(lr, lp); res["in_furniture_cm"] = round(in_boxes(r, gr, gp, C["boxes"]), 1)
+        if C["contact"]:
+            s = C.get("hand", "r"); k = int(round(C["contact"] * FPS)); at = gp[k, r.ix["hand_" + s]] + gr[k, r.ix["hand_" + s]] @ r.grip[s]; want = rig.P(*C["reach"]); res["contact_error_cm"] = round(float(np.linalg.norm(at - want)), 2)
+        res.update(info); res["alive_cm"] = round(alive(r, gr, gp), 2); res["bad"] = round(-6 * min(res["alive_cm"], S.get("calm", 2.5) if S else 0) + res.get("key_error_cm", 0) + 2 * res["hand_jerk_cm"] + 4 * res["body_jerk_cm"] + res["pop_deg"][0] / 4 - 2 * sum(v[0] for v in res["inside_body"].values()) + 3 * res["in_furniture_cm"] + 2 * res["foot_slide_cm"] + .1 * max(res.get("bent_to_start", 0), res.get("bent_to_end", 0)), 1); out.append((res["bad"], lr, lp, gr, gp, res))
+    order = np.argsort([x[0] for x in out]); best = S["pick"] if S and "pick" in S else int(order[0]); _, lr, lp, gr, gp, res = out[best]; res["try"] = best; r.others = [(int(k), out[k][3], out[k][4]) for k in order[:4]]
+    np.savez_compressed(path("final", key), lr=lr, lp=lp, names=r.names); res["seconds"] = round(time.time() - t0, 1); return r, gr, gp, res
 
 
 def picture(key, r, gr, gp, n=10, views=(-35, -90), **kw):

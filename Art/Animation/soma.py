@@ -1,6 +1,5 @@
 """The bridge to Kimodo. Moves poses between a MetaHuman Rig and Kimodo's 30-joint SOMA skeleton, and runs the model on
-the processor, or on the graphics card while nobody plays. Text prompts need Meta's gated Llama 3, so none are used: the model fills in between key poses, which its
-authors support and measure ("constraints without text")."""
+the processor, or on the graphics card while nobody plays. The model fills in between key poses; with a sentence (words.py, say.py) it also knows what the person is doing."""
 import glob, os, subprocess, sys, types
 import numpy as np
 from rig import *
@@ -100,8 +99,9 @@ def pose_from(rig, main, pelvis):
     lp[:, i["pelvis"]] = pelvis @ rig.idle[0][0]; return lr, lp
 
 
-def fill(rig, gr, gp, frames, samples=4, steps=60, seed=0, ends=None, weight=2.0, kind="full"):
+def fill(rig, gr, gp, frames, samples=4, steps=60, seed=0, ends=None, weight=2.0, kind="full", text=""):
     """Keeps the poses at `frames` and lets Kimodo invent the rest. ends = {joint group: frames} for hands and feet that stay put."""
+    if text: import words; words.model()
     k = kimodo(); torch = k["torch"]; m = k["model"]; G, root = to_soma(rig, gr, gp); T = len(gr); o = root[0] * [1, 0, 1]; root = root - o
     tt = lambda a: torch.tensor(np.asarray(a), dtype=torch.float32); lr = m.skeleton.global_rots_to_local_rots(tt(G)); g, j, _ = m.skeleton.fk(lr, tt(root)); con = []
     if len(frames): f = torch.tensor(list(frames)); con.append(k["Full"](m.skeleton, f, j[f], g[f]))
@@ -109,7 +109,7 @@ def fill(rig, gr, gp, frames, samples=4, steps=60, seed=0, ends=None, weight=2.0
         f = torch.tensor(list(fr)); con.append(k["End"](m.skeleton, f, j[f], g[f], None, joint_names=list(names)))
     dev = "cuda" if torch.cuda.is_available() and card_is_free() else "cpu"; m.to(dev); m.device = dev; con = [c.to(device=dev) for c in con]
     torch.manual_seed(seed); d = G[0, 0] @ [0, 0, 1]; head = float(np.arctan2(d[0], d[2]))
-    out = m("", T, steps, constraint_lst=[con] * samples, num_samples=samples, cfg_type="separated", cfg_weight=[0.0, weight], first_heading_angle=torch.tensor([head] * samples, device=dev), return_numpy=True, progress_bar=lambda x: x)
+    out = m(text, T, steps, constraint_lst=[con] * samples, num_samples=samples, cfg_type="separated", cfg_weight=[2.0 if text else 0.0, weight], first_heading_angle=torch.tensor([head] * samples, device=dev), return_numpy=True, progress_bar=lambda x: x)
     m.to("cpu"); m.device = "cpu"
     if dev == "cuda": torch.cuda.empty_cache()
     sel = [[b for b, _ in m.skeleton.somaskel77.bone_order_names_with_parents].index(n) for n in k["names"]]; res = []

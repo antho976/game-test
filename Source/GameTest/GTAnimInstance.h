@@ -63,11 +63,11 @@ struct FGTAnimProxy : public FAnimInstanceProxy
 
 	virtual void PreUpdate(UAnimInstance* Instance, float DeltaSeconds) override;
 	virtual FAnimNode_Base* GetCustomRootNode() override { return &Full; }
-	virtual void GetCustomNodes(TArray<FAnimNode_Base*>& Out) override { Out.Append({ &Full, &Upper, &Air, &Stance, &Stride, &Stand, &Run, &Crouch, &Fall, &AimIdle }); }
+	virtual void GetCustomNodes(TArray<FAnimNode_Base*>& Out) override { Out.Append({ &Full, &Upper, &Air, &Stance, &Stride, &Stand, &Own, &OwnGait, &Rest, &Stroll, &Run, &Crouch, &Fall, &AimIdle }); }
 
 	FAnimNode_BlendSpacePlayer_Standalone Stand, Crouch;
-	FAnimNode_SequencePlayer_Standalone Fall, AimIdle, Run;
-	FAnimNode_TwoWayBlend Stride, Stance, Air;
+	FAnimNode_SequencePlayer_Standalone Fall, AimIdle, Rest, Stroll, Run;
+	FAnimNode_TwoWayBlend OwnGait, Own, Stride, Stance, Air;
 	FAnimNode_GTUpperBody Upper;
 	/** Moves that take the whole body: takedown, vault. */
 	FAnimNode_Slot Full;
@@ -95,14 +95,16 @@ public:
 	UPROPERTY() TObjectPtr<UBlendSpace> CrouchMoves;
 	UPROPERTY() TObjectPtr<UAnimSequence> FallLoop;
 	UPROPERTY() TObjectPtr<UAnimSequence> PistolIdle;
-	/** Running flat out with empty hands. */
+	/** Standing, walking and running flat out with nothing heavy in the hands. Without them Moves does all of it. */
+	UPROPERTY() TObjectPtr<UAnimSequence> Idle;
+	UPROPERTY() TObjectPtr<UAnimSequence> Walk;
 	UPROPERTY() TObjectPtr<UAnimSequence> Sprint;
 
 	// Read by the proxy.
 	float Speed = 0.f;
 	float Direction = 0.f;
 	float MoveAlpha = 0.f;
-	float SprintAlpha = 0.f;
+	float SprintAlpha = 0.f, OwnAlpha = 0.f;
 	float CrouchAlpha = 0.f;
 	float AirAlpha = 0.f;
 	float AimAlpha = 0.f;
