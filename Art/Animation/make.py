@@ -27,6 +27,7 @@ def weights(keys, t):
 def target(r, word):
     """The exact pose a clip has to start or end in."""
     if word == "idle": return r.idle
+    if word == "KWindow": d = np.load(f"{rig.ROOT}/Saved/AnimFbx/words/Window_5.npz"); return d["lr"][0], d["lp"][0]
     if word == "idle turned 180":
         lr, lp = r.idle[0].copy(), r.idle[1].copy(); i = r.ix["pelvis"]; lr[i] = lr[0].T @ turn(180) @ lr[0] @ lr[i]; lp[i] = lr[0].T @ turn(180) @ lr[0] @ lp[i]; return lr, lp
     if word.endswith("Loop") or word in ("WindowStand", "SitIdle", "TableDraw"): d = np.load(path("final", f"{r.who}/{word}")); return d["lr"][0], d["lp"][0]
@@ -44,7 +45,7 @@ def snap(lr, lp, pose_, end, n=9):
 
 def freeze(r):
     """Mara after 21:00. Only her head, at one speed, too far."""
-    a, b = target(r, "TableTalk"); T = 121; lr, lp = np.repeat(a[None], T, 0), np.repeat(b[None], T, 0); t = np.arange(T) / FPS; gr, gp = r.fk(a[None], b[None]); g = gr[0]
+    a, b = target(r, "DinnerListen"); T = 121; lr, lp = np.repeat(a[None], T, 0), np.repeat(b[None], T, 0); t = np.arange(T) / FPS; gr, gp = r.fk(a[None], b[None]); g = gr[0]
     drop = np.interp(t, [.55, .62], [0, 1]); yaw = np.interp(t, [1.25, 2.50, 2.53, 2.63, 2.66, 3.85], [0, 42.5, 43.5, 43.5, 42.6, 88]); tip = np.interp(t, [2.63, 3.85], [0, 11])
     def add(bone, f, D): j = r.ix[bone]; p = r.parent[j]; G = np.array(GR[f][p]); lr[f, j] = G.T @ D @ G @ lr[f, j]
     for f in range(T):
