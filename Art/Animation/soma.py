@@ -10,21 +10,30 @@ LIMBS = {f"{a}_{s}": (f"{S}{b}", (1 if s == "l" else -1) * X, -Z * 0 + Y * 0 + (
 _k = {}
 
 
-def card_is_free():
-    """The card is shared. It is only used when no game runs and 3 GB more would still leave it under 11 GB."""
+def card_is_free(wait=600):
+    """The card is shared with games and other sessions. One run at a time, and it waits up to `wait` seconds for the 2.3 GB it takes: the processor needs twenty times as long.
+    Call card_done() as soon as the model is off the card again."""
     if os.environ.get("KIMODO_CPU"): return False
-    try:
-        for p in glob.glob("/proc/[0-9]*/cmdline"):
-            try: a = open(p, "rb").read().split(b"\0")
-            except OSError: continue
-            if b"Unreal" in a[0] and b"-game" in a: return False
-        return int(subprocess.check_output(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"])) + 3000 < 11000
-    except (OSError, ValueError, subprocess.CalledProcessError): return False
+    import fcntl, time
+    os.makedirs("/tmp/cradle-engine", exist_ok=True); end = time.time() + wait
+    if "turn" not in _k: f = open("/tmp/cradle-engine/kimodo", "a"); fcntl.flock(f, fcntl.LOCK_EX); _k["turn"] = f
+    while True:
+        try:
+            if int(subprocess.check_output(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"])) + 2300 < 11900: return True
+        except (OSError, ValueError, subprocess.CalledProcessError): return False
+        if time.time() > end: card_done(); return False
+        time.sleep(3)
+
+
+def card_done():
+    """Lets the next one on the card."""
+    f = _k.pop("turn", None)
+    if f: f.close()
 
 
 def kimodo():
     """The model, without its text encoder and without touching the network."""
-    if _k: return _k
+    if "model" in _k: return _k
     import torch
     sys.path.insert(0, KIMODO + "/repo"); stub = types.ModuleType("kimodo.model.llm2vec"); stub.LLM2VecEncoder = object; sys.modules["kimodo.model.llm2vec"] = stub
     os.environ.update(CHECKPOINT_DIR=KIMODO + "/weights", HF_HUB_OFFLINE="1")
@@ -112,6 +121,7 @@ def fill(rig, gr, gp, frames, samples=4, steps=60, seed=0, ends=None, weight=2.0
     out = m(text, T, steps, constraint_lst=[con] * samples, num_samples=samples, cfg_type="separated", cfg_weight=[2.0 if text else 0.0, weight], first_heading_angle=torch.tensor([head] * samples, device=dev), return_numpy=True, progress_bar=lambda x: x)
     m.to("cpu"); m.device = "cpu"
     if dev == "cuda": torch.cuda.empty_cache()
+    card_done()
     sel = [[b for b, _ in m.skeleton.somaskel77.bone_order_names_with_parents].index(n) for n in k["names"]]; res = []
     for s in range(samples): res.append(from_soma(rig, out["global_rot_mats"][s][:, sel].astype(float), out["root_positions"][s].astype(float) + o))
     return res, out["posed_joints"][:, :, sel], j.numpy()

@@ -66,6 +66,7 @@ def act(r, text, seconds, path=None, poses=None, tries=4, seed=1, steps=100, wei
     out = m(text, T, steps, constraint_lst=[con] * tries if con else [], num_samples=tries, cfg_type="separated", cfg_weight=list(weight), first_heading_angle=torch.tensor([head] * tries, device=dev), post_processing=True, return_numpy=True, progress_bar=lambda x: x)
     m.to("cpu"); m.device = "cpu"
     if dev == "cuda": torch.cuda.empty_cache()
+    soma.card_done()
     sel = [[b for b, _ in m.skeleton.somaskel77.bone_order_names_with_parents].index(n) for n in k["names"]]
     got = [(*soma.from_soma(r, out["global_rot_mats"][s][:, sel].astype(float), out["root_positions"][s].astype(float) + o), out["foot_contacts"][s].astype(bool)) for s in range(tries)]
     for R, P, _ in got:
