@@ -4,6 +4,9 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Misc/CommandLine.h"
+#include "Misc/App.h"
+#include "Engine/Engine.h"
 #include "EngineUtils.h"
 #include "GTEnemy.h"
 #include "GTHiveSubsystem.h"
@@ -206,6 +209,8 @@ void AGTGameMode::StartPlay()
 	Super::StartPlay();
 	// After a long stall the world goes on from where it was; it does not jump ahead.
 	GetWorldSettings()->MaxUndilatedFrameTime = 0.1f;
+	// An almost empty picture, like a fade or a white flash, would run at hundreds of frames a second for nothing. -nolimit measures without it.
+	if (!FApp::UseFixedTimeStep() && GEngine->GetMaxFPS() <= 0.f) GEngine->SetMaxFPS(FParse::Param(FCommandLine::Get(), TEXT("nolimit")) ? 0.f : 60.f);
 	GetWorldTimerManager().SetTimerForNextTick(this, &AGTGameMode::SaveCheckpoint);
 }
 
