@@ -13,7 +13,7 @@ PY
 )
 mkdir -p Saved; echo "$port" > Saved/mcp.port
 setsid nohup Tools/editor-headless.sh "$port" > Saved/headless-editor.log 2>&1 < /dev/null &
-sleep 4
+pid=$!; until grep -aq "engine-slot: go" Saved/headless-editor.log || ! kill -0 $pid 2>/dev/null; do sleep 2; done; sleep 4
 for _ in $(seq 1 100); do
   [ "$(echo 1+1 | python3 Tools/ue.py - 2>/dev/null)" = 2 ] && { echo ready; exit 0; }
   kill -0 "$(cat Saved/headless-editor.pid)" 2>/dev/null || { echo "editor died"; grep -E 'Fatal|Assert|error' Saved/headless-editor.log | tail -15; exit 1; }
