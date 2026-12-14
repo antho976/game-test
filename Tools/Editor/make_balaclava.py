@@ -22,7 +22,10 @@ def box(m):
 eyes = [box(part(s)) for s in (2, 3)]; say("eyes", eyes)
 mid = [sum((lo.to_tuple()[k] + hi.to_tuple()[k]) / 2 for lo, hi in eyes) / 2 for k in range(3)]; say("between the eyes", mid)
 EX, EY, EZ = mid
-wool = part(0); say("skin", wool.get_triangle_count())
+wool = part(0); loops = lambda: next(x for x in (lambda v: v if isinstance(v, (tuple, list)) else [v])(Q.get_num_open_border_loops(wool)) if isinstance(x, int) and not isinstance(x, bool)); say("skin", wool.get_triangle_count(), "open edges", Q.get_num_open_border_edges(wool), "in loops", loops())
+# The head as it is drawn is cut open along the seams of its texture. Sewn shut first, or smoothing pulls a slit open down the back of the wool.
+w = unreal.GeometryScriptWeldEdgesOptions(); w.set_editor_property("tolerance", .01); w.set_editor_property("only_unique_pairs", False)
+unreal.GeometryScript_MeshRepair.weld_mesh_edges(wool, w); say("sewn: open edges", Q.get_num_open_border_edges(wool), "in loops", loops())
 
 def smooth(a, b, times):
     got = S.select_mesh_elements_in_box(wool, unreal.Box(unreal.Vector(*a), unreal.Vector(*b)), unreal.GeometryScriptMeshSelectionType.VERTICES)

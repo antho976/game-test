@@ -754,7 +754,7 @@ void AGTScene::PullLever()
 	Cue(T + 5.6f, [this, Him] { if (!Him) return; Put(InWar(42.45f, -0.35f, 0.f), 180.f, true); Him->Perform(TEXT("GateAfter"), false, 0.f, 0.f); if (UGTFaceInstance* M = Him->Mien()) M->Mood = EGTMood::Sad; });
 	// Only as much light as it takes to see their faces.
 	Fill(InWar(42.55f, -2.55f, 1.95f), InWar(41.6f, -1.75f, 1.55f), 1.5f, 2700.f);
-	Cue(T + 2.05f, [this] { Fill(InWar(43.05f, -0.15f, 1.75f), InWar(42.1f, 1.05f, 1.66f), 2.2f, 3000.f); });
+	Cue(T + 2.05f, [this] { Fill(InWar(42.55f, 0.32f, 1.46f), InWar(42.13f, 1.05f, 1.68f), 2.4f, 3600.f); });
 	Cue(T + 5.6f, [this] { Fill(InWar(41.62f, -0.52f, 1.50f), InWar(42.42f, -0.35f, 1.68f), 5.5f, 4200.f); });
 	Sound(Shut, TEXT("GateShut_0"), 1.f);
 	Cue(Shut, [this] { Shake(0.8f); });

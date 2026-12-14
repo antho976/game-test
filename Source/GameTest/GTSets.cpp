@@ -139,7 +139,7 @@ void AGTExtra::Dress(bool bSoldier, bool bPack)
 	{
 		// As it sits on a man standing straight, said in the space of the bone that carries it.
 		const FTransform Head(Body->GetSkeletalMeshAsset() ? Body->GetSkeletalMeshAsset()->GetComposedRefPoseMatrix(FName(TEXT("head"))) : FMatrix::Identity);
-		const FTransform On = FTransform(FRotator(0, 90.f, -4.f), Head.GetLocation() + FVector(0, 2.f, 7.5f)).GetRelativeTransform(Head);
+		const FTransform On = FTransform(FRotator(0, 90.f, -4.f), Head.GetLocation() + FVector(0, 1.2f, 10.9f)).GetRelativeTransform(Head);
 		Put(TEXT("/Game/War/Meshes/SM_WarHelmet"), TEXT("head"), On.GetLocation(), On.Rotator(), 1.06f);
 		Put(TEXT("/Game/War/Meshes/SM_WarRifle"), TEXT("hand_r"), FVector(-21.9f, 5.f, 4.3f), FRotator(-15.8f, 168.5f, -1.9f));		// worked out from where both hands are when he aims: muzzle ahead, left hand under the wood
 	}
