@@ -10,6 +10,7 @@
 #include "GTScene.h"
 #include "GTWorld.h"
 #include "GTHome.h"
+#include "HAL/PlatformMisc.h"
 #include "InputKeyEventArgs.h"
 
 static TAutoConsoleVariable<int32> CVarRobot(TEXT("gt.Robot"), 0, TEXT("1: the opening is played by itself with real key presses, to check that it can be finished."));
@@ -154,11 +155,11 @@ void UGTRobot::Tick(float DeltaTime)
 		Beat = Scene->Beat;
 		InBeat = OnGoal = Stuck = Aside = 0.f;
 		Point = Tries = 0;
-		if (Beat == EGTBeat::End) { bDone = true; ROBOT("FINISHED THE OPENING"); return; }
+		if (Beat == EGTBeat::End) { bDone = true; ROBOT("FINISHED THE OPENING"); FPlatformMisc::RequestExit(false); return; }
 	}
 	InBeat += Step;
 	SinceUse += Step;
-	if (InBeat > 150.f) { bDone = true; const FVector At = Him->GetActorLocation(); ROBOT("GAVE UP in %s at %.0f %.0f %.0f", *UEnum::GetValueAsString(Beat), At.X, At.Y, At.Z); return; }
+	if (InBeat > 150.f) { bDone = true; const FVector At = Him->GetActorLocation(); ROBOT("GAVE UP in %s at %.0f %.0f %.0f", *UEnum::GetValueAsString(Beat), At.X, At.Y, At.Z); FPlatformMisc::RequestExit(false); return; }
 	// Let go of a short press, but hold on where it has to be held.
 	const bool bHolds = Beat == EGTBeat::Gate || Beat == EGTBeat::Nine;
 	if (!bHolds && SinceUse > 0.12f) Press(EKeys::E, false);

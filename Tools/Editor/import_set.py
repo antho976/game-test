@@ -39,7 +39,7 @@ def set_materials():
     master = lambda n: lib.load_asset(f"{HOME}/Materials/M_Home{n if n != 'Surface' else ''}"); kinds = {"Surface": master("Surface"), "Cloth": master("Cloth"), "Glass": master("Glass"), "Glow": master("Glow"), "Sheer": master("Sheer"), "Leaf": master("Leaf")}
     # A finished game cannot add these by itself: without them it draws the grey checkerboard.
     U = unreal.MaterialUsage
-    for n, uses in (("Surface", (U.MATUSAGE_NANITE, U.MATUSAGE_INSTANCED_STATIC_MESHES, U.MATUSAGE_SKELETAL_MESH)), ("Cloth", (U.MATUSAGE_NANITE, U.MATUSAGE_SKELETAL_MESH)), ("Glow", (U.MATUSAGE_NANITE, U.MATUSAGE_INSTANCED_STATIC_MESHES)), ("Tile", (U.MATUSAGE_NANITE,)), ("Print", (U.MATUSAGE_NANITE,)), ("Book", (U.MATUSAGE_NANITE,))):
+    for n, uses in (("Surface", (U.MATUSAGE_NANITE, U.MATUSAGE_INSTANCED_STATIC_MESHES, U.MATUSAGE_SKELETAL_MESH)), ("Cloth", (U.MATUSAGE_NANITE, U.MATUSAGE_SKELETAL_MESH)), ("Glow", (U.MATUSAGE_NANITE, U.MATUSAGE_INSTANCED_STATIC_MESHES)), ("Tile", (U.MATUSAGE_NANITE,)), ("Print", (U.MATUSAGE_NANITE,)), ("Book", (U.MATUSAGE_NANITE,)), ("Sheer", (U.MATUSAGE_NANITE,))):
         m = master(n)
         for u in uses: mel.set_material_usage(m, u)
         mel.recompile_material(m); lib.save_loaded_asset(m)

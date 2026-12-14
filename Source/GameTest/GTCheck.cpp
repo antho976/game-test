@@ -10,6 +10,7 @@
 #include "GTCharacter.h"
 #include "GTWorld.h"
 #include "HAL/IConsoleManager.h"
+#include "HAL/PlatformMisc.h"
 #include "InputKeyEventArgs.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -100,6 +101,7 @@ static FAutoConsoleCommandWithWorld CmdCheck(TEXT("gt.Check"), TEXT("Tries what 
 		if (C->Next > 0) C->Steps[C->Next - 1].Value();
 		if (C->Next < C->Steps.Num()) { C->Wait = C->Steps[C->Next++].Key; return true; }
 		UE_LOG(LogTemp, Display, TEXT("CHECK DONE, %d failed"), C->Failed);
+		FPlatformMisc::RequestExit(false);
 		return false;
 	}));
 }));
