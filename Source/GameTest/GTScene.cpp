@@ -7,6 +7,7 @@
 #include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/RectLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Canvas.h"
@@ -112,6 +113,19 @@ AGTScene::AGTScene()
 	Mist->SetUsingAbsoluteRotation(true);
 	Mist->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Mist->SetCastShadow(false);
+	Bounce = CreateDefaultSubobject<URectLightComponent>(TEXT("Bounce"));
+	Bounce->SetupAttachment(RootComponent);
+	Bounce->SetUsingAbsoluteLocation(true);
+	Bounce->SetUsingAbsoluteRotation(true);
+	Bounce->SetMobility(EComponentMobility::Movable);
+	Bounce->SetIntensityUnits(ELightUnits::Candelas);
+	Bounce->SetAttenuationRadius(150.f);
+	Bounce->SetSourceWidth(45.f);
+	Bounce->SetSourceHeight(30.f);
+	Bounce->SetBarnDoorAngle(88.f);
+	Bounce->SetUseTemperature(true);
+	Bounce->SetCastShadows(false);
+	Bounce->SetVisibility(false);
 	Mist->SetVisibility(false);
 }
 
@@ -201,6 +215,7 @@ void AGTScene::Place(EGTPlace Where)
 {
 	if (!Places.Has(Where)) return;
 	Places.Show(GetWorld(), Where);
+	Bounce->SetVisibility(false);
 	AGTCharacter* Him = Player();
 	for (TActorIterator<APostProcessVolume> It(GetWorld()); Him && It; ++It) if (It->bEnabled && It->Settings.bOverride_AutoExposureBias) Him->PlaceExposure = It->Settings.AutoExposureBias;
 }
@@ -293,6 +308,8 @@ void AGTScene::Go(EGTBeat Next)
 	BreachAt = PulledAt = DroppedAt = RadioAt = BookFrom = BookHis = LocketShut = -1.f;
 	bRun = false;
 	bTurnView = true;
+	StepAt = StowAt = MapAt = -1.f;
+	if (Stowing) { Stowing->SetActorHiddenInGame(true); Stowing = nullptr; }
 	Mist->SetVisibility(false);
 	Bed->Stop();
 	AGTCharacter* Him = Player();
@@ -300,7 +317,7 @@ void AGTScene::Go(EGTBeat Next)
 	{
 		for (AActor* One : Set) if (One) One->Destroy();
 		for (AGTExtra* One : Extras) if (One) One->Destroy();
-		Set.Reset(); Extras.Reset(); Spoons.Reset(); Bowls.Reset(); Necklace.Reset();
+		Set.Reset(); Extras.Reset(); Spoons.Reset(); Bowls.Reset(); Necklace.Reset(); Worn.Reset();
 		Knife = Page = nullptr;
 	}
 	if (Him)
@@ -376,8 +393,8 @@ void AGTScene::TickShots()
 	const float Far = FVector::Dist(Eye, To) / 100.f;
 	To += FVector(0.5f * FMath::PerlinNoise1D(Time * 0.5f + 17.f), FMath::PerlinNoise1D(Time * 0.45f + 3.f), FMath::PerlinNoise1D(Time * 0.55f + 9.f)) * Now->Hand * Far * 2.2f;
 	// Out of the kitchen the last shot becomes the player's own view, with no cut.
-	const bool bInto = Beat == EGTBeat::Kitchen && Now == &Shots.Last();
-	const float Alpha = bInto ? 1.f - FMath::SmoothStep(Now->To - 2.6f, Now->To - 0.1f, Time) : 1.f;
+	const bool bInto = !bFilm && Beat == EGTBeat::Kitchen && Now == &Shots.Last();
+	const float Alpha = bInto ? 1.f - FMath::SmoothStep(Now->To - 1.9f, Now->To - 0.1f, Time) : 1.f;
 	Him->ShotFocus = Now->Blur > 0.f ? FVector::Dist(Eye, FMath::Lerp(Now->LookA, Now->LookB, A)) : 0.f;
 	if (Now->Follow && Now->Blur > 0.f) Him->ShotFocus = FVector::Dist(Eye, To);
 	Him->ShotStop = Now->Blur;
@@ -445,6 +462,7 @@ void AGTScene::Tick(float DeltaTime)
 	if (Beat == EGTBeat::Table) TickTable();
 	if (Beat == EGTBeat::Nine) TickNine(DeltaTime);
 	if (Beat == EGTBeat::Street) TickStreet();
+	TickStep();
 	TickHands();
 	TickShots();
 	if (Beat == EGTBeat::Dinner) TickDinner();
@@ -517,31 +535,38 @@ void AGTScene::StartTrench()
 	AGTBlast::Land(GetWorld(), InWar(8.5f, -2.8f, 2.4f), 1.f);
 	Sound(0.2f, TEXT("CrowdRun_0"), 0.6f);
 	Sound(0.9f, TEXT("Burst_1"), 0.5f);
-	Sound(1.7f, TEXT("Whizz_0"), 0.6f);
-	Sound(3.4f, TEXT("ShellFar_0"), 0.6f);
-	Sound(4.6f, TEXT("Whizz_2"), 0.5f);
-	// The one who asks, and the ones who are already running.
-	AGTExtra* Asks = Extra(InWar(9.5f, 0.2f, 0.f), 180.f, true);
-	Asks->Follow({ InWar(4.75f, 0.12f, 0.f) }, 430.f);
-	for (int32 i = 0; i < 3; ++i) { AGTExtra* Runs = Extra(InWar(0.6f - i * 0.1f + i * 4.4f, i % 2 ? 0.45f : -0.5f, 0.f), 0.f, true); const float Y = i % 2 ? 0.4f : -0.45f; Cue(0.15f + i * 0.35f, [Runs, Y] { Runs->Follow({ InWar(10.f, Y, 0), InWar(13.f, 1.6f + Y, 0), InWar(22.f, 1.6f + Y, 0), InWar(25.f, Y, 0), InWar(37.f, Y, 0), InWar(46.f, Y, 0) }, 460.f); }); }
-	if (Him) Him->EyesOn = Asks;
-	Line(2.5f, TEXT("W01"));
-	Cue(6.9f, [this] { AGTBlast::Land(GetWorld(), InWar(-2.5f, 3.2f, 2.4f), 0.9f); });
-	const float Told = Line(5.55f, TEXT("W02"));
-	const float Start = Told + 0.1f;
-	Cue(Start - 0.9f, [Asks] { Asks->Follow({ InWar(10.f, 0.35f, 0), InWar(13.f, 1.9f, 0), InWar(22.f, 1.9f, 0), InWar(25.f, 0.66f, 0), InWar(37.f, 0.66f, 0), InWar(46.f, 0.6f, 0) }, 480.f); });
+	Sound(1.4f, TEXT("Whizz_0"), 0.6f);
+	Sound(1.6f, TEXT("Burst_0"), 0.7f);
+	Sound(3.1f, TEXT("Whizz_2"), 0.5f);
+	// They are already running, on his left; on his right is the camera. One stays close in front of him all the way.
+	AGTExtra* Near = Extra(InWar(-1.6f, 0.45f, 0.f), 0.f, true);
+	Cue(1.9f, [Near] { Near->Follow({ InWar(10.f, 0.35f, 0), InWar(13.f, 1.9f, 0), InWar(22.f, 1.9f, 0), InWar(25.f, 0.66f, 0), InWar(37.f, 0.66f, 0), InWar(46.f, 0.6f, 0) }, 480.f); });
+	for (int32 i = 0; i < 3; ++i)
+	{
+		AGTExtra* Runs = Extra(InWar(-4.4f + i * 2.6f, 0.46f + 0.07f * i, 0.f), 0.f, true);
+		const float Y = i % 2 ? 0.4f : -0.45f;
+		Cue(0.6f + i * 0.15f, [Runs, Y, i] { Runs->Follow({ InWar(4.8f, 0.46f + 0.07f * i, 0), InWar(10.f, Y, 0), InWar(13.f, 1.6f + Y, 0), InWar(22.f, 1.6f + Y, 0), InWar(25.f, Y, 0), InWar(37.f, Y, 0), InWar(46.f, Y, 0) }, 460.f); });
+	}
+	// The line is broken: light and fire from where they come.
+	Cue(1.5f, [this] { AGTBlast::Land(GetWorld(), InWar(-5.5f, 1.2f, 2.0f), 1.1f); });
+	Cue(1.9f, [this] { Fill(InWar(4.35f, -0.75f, 1.95f), InWar(3.5f, -0.1f, 1.58f), 1.6f, 2600.f); });
+	if (Him) Him->Perform(TEXT("TrenchShout"), false, 0.f, 0.f);
+	const float Told = Line(1.95f, TEXT("W02"));
+	const float Start = Told + 0.35f;
 	Cue(Start, [this, Him]
 	{
 		if (!Him) return;
+		Him->Perform(TEXT(""), false, 0.f);
 		Him->Direct(false);
 		Him->EyesOn.Reset();
+		Fill(FVector::ZeroVector, FVector::ForwardVector, 0.f);
 		Objective(TEXT("RUN TO THE GATE"));
 		if (bFilm) { bRun = true; Him->Hurry(true); Walk = { InWar(10.f, 0, 0), InWar(13.2f, 1.6f, 0), InWar(22.f, 1.6f, 0), InWar(25.2f, 0, 0), InWar(39.f, 0, 0) }; }
 	});
 	Shots = {
-		{ 0.f, 2.35f, InWar(0.9f, 0.42f, 0.85f), InWar(1.15f, 0.40f, 0.95f), InWar(7.f, -0.3f, 1.75f), InWar(7.f, 0.1f, 1.65f), 58.f, 54.f, 1.f, 0.9f },
-		{ 2.35f, 5.35f, InWar(2.85f, -0.48f, 1.68f), InWar(2.95f, -0.46f, 1.68f), InWar(4.9f, 0.18f, 1.56f), InWar(4.8f, 0.14f, 1.56f), 42.f, 40.f, 1.f, 0.8f, 0.f, 2.8f },
-		{ 5.35f, Start, InWar(4.45f, 0.42f, 1.60f), InWar(4.35f, 0.40f, 1.60f), InWar(3.42f, 0.f, 1.66f), InWar(3.42f, 0.f, 1.66f), 38.f, 36.f, 1.f, 0.9f, 0.f, 2.8f },
+		// Behind him, low, as the shell lands: he looks round to them and they run past. Then his face, with the fire coming down the trench behind him.
+		{ 0.f, 1.9f, InWar(1.0f, -0.42f, 0.95f), InWar(1.45f, -0.40f, 1.10f), InWar(7.f, 0.25f, 1.70f), InWar(6.f, 0.15f, 1.62f), 56.f, 50.f, 1.f, 1.1f },
+		{ 1.9f, Start, InWar(4.60f, -0.60f, 1.52f), InWar(4.45f, -0.56f, 1.54f), FVector(0, 0, 2.f), FVector(0, 0, 1.f), 46.f, 42.f, 1.f, 0.9f, 0.f, 2.8f, OnHim() },
 	};
 }
 
@@ -577,6 +602,7 @@ void AGTScene::StartBreath()
 	AGTCharacter* Him = Player();
 	if (Him) { Him->Perform(AtWindow(), true, 0.f); if (UGTFaceInstance* M = Him->Mien()) M->Mood = EGTMood::Sad; }
 	HisAct(1.7f, TEXT("WindowNecklace"), 99.f, TEXT(""), 0.3f);
+	WearNecklace();
 	// His breath on the cold glass.
 	if (UMaterialInterface* Look = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Home/Materials/MI_Steam.MI_Steam"), nullptr, LOAD_Quiet | LOAD_NoWarn))
 	{
@@ -588,11 +614,11 @@ void AGTScene::StartBreath()
 	}
 	Sound(0.4f, TEXT("Thunder_0"), 0.5f);
 	Sound(3.2f, TEXT("ChainClick_0"), 0.5f, 0.9f);
-	Wash(6.15f, FLinearColor(0, 0, 0), 0.5f);
-	Cue(6.2f, [this] { Go(EGTBeat::Dugout); });
+	Wash(5.45f, FLinearColor(0, 0, 0), 0.5f);
+	Cue(5.5f, [this] { Go(EGTBeat::Dugout); });
 	Shots = {
-		{ 0.f, 2.8f, In(6.93f, 2.22f, 1.63f), In(6.94f, 2.27f, 1.63f), In(6.71f, 2.88f, 1.655f), In(6.71f, 2.88f, 1.655f), 44.f, 41.f, 1.f, 0.35f, 0.f, 2.8f },
-		{ 2.8f, 99.f, In(6.96f, 2.16f, 1.46f), In(6.96f, 2.24f, 1.44f), In(6.66f, 2.92f, 1.38f), In(6.66f, 2.92f, 1.36f), 42.f, 38.f, 1.f, 0.35f, 0.f, 2.8f },
+		{ 0.f, 1.75f, In(6.93f, 2.22f, 1.63f), In(6.94f, 2.27f, 1.63f), FVector(6.f, 0.f, 3.f), FVector(6.f, 0.f, 3.f), 44.f, 41.f, 1.f, 0.35f, 0.f, 2.8f, OnHim() },
+		{ 1.75f, 99.f, In(6.96f, 1.96f, 1.56f), In(6.96f, 2.12f, 1.56f), FVector(9.f, 0.f, -15.f), FVector(8.f, 0.f, -13.f), 40.f, 37.f, 1.f, 0.35f, 0.f, 2.8f, OnHim() },
 	};
 }
 
@@ -632,6 +658,11 @@ void AGTScene::StartDugout()
 	};
 }
 
+/** Standing still, his right shoulder is back: his chest looks this many degrees to the right of where he faces. */
+static constexpr float Stance = 25.f;
+/** From the pull of the lever to the moment the gate is shut. */
+static constexpr float GateTakes = 7.6f;
+
 void AGTScene::StartGate()
 {
 	Place(EGTPlace::War);
@@ -649,7 +680,7 @@ void AGTScene::StartGate()
 	for (TActorIterator<AGTWeather> It(GetWorld()); It; ++It) It->Cover = 1;
 	Put(InWar(42.0f, -1.25f, 0.f), 180.f, true);
 	AGTCharacter* Him = Player();
-	if (Him) { Him->Perform(TEXT(""), false, 0.f); if (UGTFaceInstance* M = Him->Mien()) M->Mood = EGTMood::Tense; }
+	if (Him) { Him->Perform(TEXT("GateRadio"), false, 0.f, 0.f); if (UGTFaceInstance* M = Him->Mien()) M->Mood = EGTMood::Tense; }
 	AGTBlast::Land(GetWorld(), InWar(31.f, -5.5f, 0.6f), 1.2f);
 	AGTExtra* Briggs = Extra(InWar(42.15f, 1.05f, 0.f), 180.f, true);
 	Briggs->Play(TEXT("Rifle/MF_Rifle_Idle_ADS"));
@@ -668,10 +699,10 @@ void AGTScene::StartGate()
 	const float Mine = Told + 2.4f;
 	if (AGTSpot* S = Cast<AGTSpot>(Spot)) { S->bReady = true; S->HoldSeconds = 0.9f; }
 	if (bFilm) Cue(Mine, [this] { PullLever(); });
-	else Cue(Mine, [this, Him] { if (Him && PulledAt < 0.f) { Him->Direct(false); Him->EyesOn.Reset(); Objective(TEXT("SHUT THE GATE")); } });
+	else Cue(Mine, [this, Him] { if (Him && PulledAt < 0.f) { Him->Perform(TEXT(""), false, 0.f); Him->Direct(false); Him->EyesOn.Reset(); Objective(TEXT("SHUT THE GATE")); } });
 	Shots = {
 		{ 0.f, 4.25f, InWar(45.6f, 0.15f, 1.55f), InWar(45.0f, 0.05f, 1.55f), InWar(37.f, -0.2f, 1.45f), InWar(37.f, -0.2f, 1.45f), 48.f, 45.f, 1.f, 0.6f },
-		{ 4.25f, Heard + 0.2f, InWar(41.05f, -0.72f, 1.60f), InWar(41.10f, -0.74f, 1.60f), InWar(41.96f, -1.25f, 1.67f), InWar(41.96f, -1.25f, 1.67f), 38.f, 35.f, 1.f, 0.6f, 0.f, 2.8f },
+		{ 4.25f, Heard + 0.2f, InWar(41.05f, -0.72f, 1.60f), InWar(41.10f, -0.74f, 1.60f), FVector(0, 0, 1.f), FVector(0, 0, 1.f), 38.f, 35.f, 1.f, 0.6f, 0.f, 2.8f, OnHim() },
 		{ Heard + 0.2f, Told + 0.15f, InWar(43.15f, -0.35f, 1.52f), InWar(43.1f, -0.32f, 1.52f), InWar(41.9f, 1.02f, 1.56f), InWar(41.9f, 1.02f, 1.56f), 42.f, 40.f, 1.f, 0.6f, 0.f, 2.8f },
 		{ Told + 0.15f, Mine, InWar(43.0f, -1.02f, 1.58f), InWar(42.9f, -1.05f, 1.56f), InWar(41.75f, -1.95f, 1.45f), InWar(41.72f, -2.0f, 1.42f), 46.f, 42.f, 1.f, 0.4f, 0.f, 2.8f },
 	};
@@ -686,30 +717,60 @@ void AGTScene::PullLever()
 	Objective(TEXT(""));
 	if (AGTSpot* S = Cast<AGTSpot>(Named(TEXT("LeverSpot"), EGTPlace::War))) S->bReady = false;
 	Him->EyesOn.Reset();
-	// Facing the wall, the lever 62 cm in front of him.
-	Put(InWar(41.6f + 0.06f, -2.42f + 0.62f, 0.f), 90.f, true);
+	// Far enough away to hang his weight on it: 80 cm, and his chest to it.
+	Put(InWar(41.6f, -2.42f + 0.80f, 0.f), 90.f - Stance, true);
 	Him->Perform(TEXT("LeverPull"), false, 0.15f, 0.f, true);
 	// The handle moves first, then his hands.
 	Him->AddTickPrerequisiteActor(this);
-	// The ones who are still outside.
-	for (int32 i = 0; i < 3; ++i) { AGTExtra* Late = Extra(InWar(24.5f - i * 2.6f, (i - 1) * 0.5f, 0.f), 0.f, true); Late->Follow({ InWar(34.f, (i - 1) * 0.6f, 0), InWar(39.7f, (i - 1) * 0.75f, 0) }, i == 1 ? 360.f : 320.f); }
 	Sound(T + 1.15f, TEXT("LeverBig_0"), 1.f);
-	Sound(T + 1.6f, TEXT("GateRun_0"), 0.85f);
-	Cue(T + 1.7f, [this] { AGTBlast::Land(GetWorld(), InWar(30.f, -3.6f, 2.4f), 1.f); });
-	if (Extras.Num()) { AGTExtra* Briggs = Extras[0]; Cue(T + 2.f, [Briggs] { Briggs->Face(120.f); Briggs->Stay(true); }); }
-	Line(T + 2.1f, TEXT("W07"));
-	Sound(T + 7.2f, TEXT("GateShut_0"), 1.f);
-	Cue(T + 7.2f, [this] { Shake(0.7f); });
-	for (int32 i = 0; i < 2; ++i) { Sound(T + 8.6f + i * 0.95f, i ? TEXT("Fist_1") : TEXT("Fist_0"), 1.f); Cue(T + 8.6f + i * 0.95f, [this] { Shake(0.28f); }); }
+	Sound(T + 1.9f, TEXT("GateRun_0"), 0.85f);
+	Cue(T + 1.7f, [this] { AGTBlast::Land(GetWorld(), InWar(27.f, -3.6f, 2.4f), 1.f); });
+	if (Extras.Num()) { AGTExtra* Briggs = Extras[0]; Cue(T + 2.f, [Briggs] { Briggs->LoseRifle(); Briggs->Face(65.f); Briggs->Play(TEXT("KBriggsPoint"), false); }); Cue(T + 5.5f, [Briggs] { Briggs->Face(180.f); Briggs->Stay(true); }); }
+	Line(T + 2.2f, TEXT("W07"));
+	// Only now, with the gate already moving, they come out of the smoke. They have thrown away their rifles. The last one can't run.
+	const float Out = T + 3.1f, Shut = T + GateTakes;
+	struct FLate { float X, Y, Speed, At; const TCHAR* Then; float Rate, Tall; };
+	static const FLate Late[] = { { 27.5f, 0.55f, 430.f, 0.72f, TEXT("KPoundA"), 1.12f, 1.f }, { 25.9f, -0.45f, 415.f, -0.60f, TEXT("KPoundB"), 0.94f, 1.035f }, { 29.5f, 0.05f, 185.f, 0.05f, TEXT("KPoundA"), 0.78f, 0.96f } };
+	for (const FLate& One : Late)
+		Cue(Out, [this, One]
+		{
+			AGTExtra* Man = Extra(InWar(One.X, One.Y, 0.f), 0.f, true);
+			Man->LoseRifle();
+			if (One.Speed < 300.f) Man->Gait(TEXT("KLimp"), 127.f);
+			Man->Then(One.Then, One.Rate);
+			Man->SetActorScale3D(FVector(One.Tall));
+			Man->Follow({ InWar(34.f, One.Y * 0.8f, 0), InWar(40.12f, One.At, 0) }, One.Speed);
+		});
+	Cue(Out + 1.6f, [this] { AGTBlast::Land(GetWorld(), InWar(29.5f, 2.8f, 1.8f), 1.1f); });
+	// He has turned round to them, and stays where he is.
+	Cue(T + 5.6f, [this, Him] { if (!Him) return; Put(InWar(42.45f, -0.35f, 0.f), 180.f, true); Him->Perform(TEXT("GateAfter"), false, 0.f, 0.f); if (UGTFaceInstance* M = Him->Mien()) M->Mood = EGTMood::Sad; });
+	// Only as much light as it takes to see their faces.
+	Fill(InWar(42.55f, -2.55f, 1.95f), InWar(41.6f, -1.75f, 1.55f), 1.5f, 2700.f);
+	Cue(T + 2.05f, [this] { Fill(InWar(43.05f, -0.15f, 1.75f), InWar(42.1f, 1.05f, 1.66f), 2.2f, 3000.f); });
+	Cue(T + 5.6f, [this] { Fill(InWar(41.55f, -1.0f, 1.45f), InWar(42.4f, -0.35f, 1.66f), 1.5f, 4200.f); });
+	Sound(Shut, TEXT("GateShut_0"), 1.f);
+	Cue(Shut, [this] { Shake(0.8f); });
+	// Outside: all of them at once. Inside: what is left of it through the steel.
+	for (const float At : { 0.75f, 1.05f, 1.4f, 1.62f, 1.95f, 2.3f, 2.5f }) { Sound(Shut + At, At > 1.5f ? TEXT("Fist_3") : TEXT("Fist_0"), 0.75f, 1.12f); Cue(Shut + At, [this] { Shake(0.12f); }); }
+	Sound(Shut + 0.6f, TEXT("MenBehind_0"), 0.6f);
+	for (const float At : { 3.3f, 3.75f, 4.5f }) Sound(Shut + At, At > 4.f ? TEXT("Fist_1") : TEXT("Fist_3"), 0.55f, 0.92f);
+	const float Last = Shut + 5.9f;
+	for (int32 i = 0; i < 2; ++i) { Sound(Last + i * 0.95f, i ? TEXT("Fist_1") : TEXT("Fist_0"), 1.f); Cue(Last + i * 0.95f, [this] { Shake(0.28f); }); }
 	// The third one is a spoon.
-	Cue(T + 8.6f + 2 * 0.95f - 0.28f, [this] { Go(EGTBeat::Kitchen); });
+	Cue(Last + 2 * 0.95f - 0.28f, [this] { Go(EGTBeat::Kitchen); });
 	Shots.RemoveAll([T](const FShot& S) { return S.From >= T; });
 	for (FShot& S : Shots) S.To = FMath::Min(S.To, T);
 	Shots.Append({
-		{ T, T + 1.75f, InWar(42.85f, -2.05f, 1.45f), InWar(42.70f, -2.05f, 1.38f), InWar(41.6f, -2.08f, 1.42f), InWar(41.6f, -2.10f, 1.26f), 48.f, 46.f, 1.f, 0.4f },
-		{ T + 1.75f, T + 4.95f, InWar(45.4f, -0.2f, 1.50f), InWar(44.6f, -0.15f, 1.50f), InWar(37.f, 0.05f, 1.25f), InWar(37.f, -0.2f, 1.25f), 44.f, 40.f, 1.f, 0.5f },
-		{ T + 4.95f, T + 6.5f, InWar(42.30f, -2.22f, 1.60f), InWar(42.26f, -2.22f, 1.60f), InWar(41.66f, -1.78f, 1.62f), InWar(41.66f, -1.78f, 1.62f), 42.f, 40.f, 1.f, 0.4f, 0.f, 2.8f },
-		{ T + 6.5f, 999.f, InWar(44.4f, 0.05f, 1.50f), InWar(42.9f, 0.02f, 1.50f), InWar(40.7f, 0.f, 1.45f), InWar(40.7f, 0.f, 1.45f), 40.f, 34.f, 1.4f, 0.3f },
+		// The lever. The door begins to move and Briggs sees what he has done.
+		{ T, T + 2.05f, InWar(42.85f, -1.95f, 1.50f), InWar(42.72f, -2.0f, 1.38f), InWar(41.6f, -2.08f, 1.48f), InWar(41.6f, -2.12f, 1.22f), 50.f, 47.f, 1.f, 0.5f },
+		{ T + 2.05f, T + 3.75f, InWar(43.45f, -0.75f, 1.52f), InWar(43.35f, -0.65f, 1.54f), InWar(41.85f, 1.05f, 1.55f), InWar(41.75f, 1.0f, 1.57f), 52.f, 49.f, 1.f, 0.7f, 0.f, 2.8f },
+		// Through what is left of the gap.
+		{ T + 3.75f, T + 5.6f, InWar(43.6f, -0.75f, 1.45f), InWar(43.0f, -0.72f, 1.45f), InWar(30.f, -0.2f, 1.15f), InWar(31.f, -0.35f, 1.20f), 24.f, 22.f, 1.f, 0.7f },
+		// With them, running at the light. He stands in it.
+		{ T + 5.6f, Shut + 0.35f, InWar(33.6f, -0.35f, 1.35f), InWar(36.2f, -0.75f, 1.45f), InWar(42.f, -0.45f, 1.40f), InWar(42.f, -0.55f, 1.45f), 40.f, 38.f, 1.f, 1.3f },
+		{ Shut + 0.35f, Shut + 2.75f, InWar(38.75f, -1.75f, 1.62f), InWar(38.95f, -1.60f, 1.60f), InWar(40.35f, 0.15f, 1.50f), InWar(40.35f, 0.1f, 1.48f), 50.f, 47.f, 1.f, 1.1f },
+		{ Shut + 2.75f, Last - 0.55f, InWar(41.45f, -0.05f, 1.63f), InWar(41.52f, -0.08f, 1.64f), FVector(0, 0, 1.f), FVector(0, 0, 1.f), 38.f, 33.f, 1.f, 0.4f, 0.f, 2.8f, OnHim() },
+		{ Last - 0.55f, 999.f, InWar(44.4f, 0.35f, 1.50f), InWar(43.6f, 0.30f, 1.50f), InWar(40.7f, 0.05f, 1.45f), InWar(40.7f, 0.05f, 1.45f), 42.f, 36.f, 1.4f, 0.3f },
 	});
 }
 
@@ -717,17 +778,15 @@ void AGTScene::TickGate(float DeltaTime)
 {
 	if (PulledAt < 0.f) return;
 	const float T = Time - PulledAt;
-	// How far down his hand is in LeverPull, 30 times a second from 25/30 s on. The scene runs before his body does, so it looks one frame ahead.
-	static const float Hand[] = { 0.f, 0.008f, 0.026f, 0.056f, 0.094f, 0.136f, 0.18f, 0.225f, 0.277f, 0.337f, 0.4f, 0.463f, 0.528f, 0.598f, 0.673f, 0.747f, 0.812f, 0.87f, 0.924f, 0.968f, 0.992f, 1.f };
-	const float At = FMath::Clamp((T + DeltaTime) * 30.f - 25.f, 0.f, float(UE_ARRAY_COUNT(Hand) - 1));
-	const int32 Key = FMath::Min(int32(At), int32(UE_ARRAY_COUNT(Hand)) - 2);
-	const float Down = FMath::Lerp(Hand[Key], Hand[Key + 1], At - Key), Shut = FMath::InterpEaseInOut(0.f, 1.f, FMath::Clamp((T - 1.6f) / 5.6f, 0.f, 1.f), 1.25f);
+	// The same curve as lever_at() in Art/Animation/acted.py, where his hands follow it. The scene runs before his body does, so it looks one frame ahead.
+	const float Down = FMath::SmoothStep(0.95f, 1.85f, T + DeltaTime), Shut = FMath::InterpEaseInOut(0.f, 1.f, FMath::Clamp((T - 1.9f) / (GateTakes - 1.9f), 0.f, 1.f), 1.25f);
 	if (Lever) Lever->SetActorRotation(FQuat(FVector(1, 0, 0), FMath::DegreesToRadians(110.f * Down)) * LeverUp.GetRotation());
 	// Both hands stay on the rubber of the handle, which leans 35 degrees out from the wall when it is up.
-	if (AGTCharacter* Him = Player(); Him && Lever && T > 0.45f)
+	if (AGTCharacter* Him = Player(); Him && Lever && T > 0.45f && T < 5.5f)
 	{
 		auto On = [this](float Along) { return Lever->GetActorTransform().TransformPositionNoScale(FVector(0, -Along * FMath::Sin(FMath::DegreesToRadians(35.f)), Along * FMath::Cos(FMath::DegreesToRadians(35.f)))); };
-		Him->Hold(On(41.f), On(50.f), FMath::SmoothStep(0.72f, 0.92f, T), FMath::SmoothStep(0.45f, 0.62f, T));
+		const float Firm = FMath::SmoothStep(0.6f, 0.8f, T);
+		Him->Hold(On(40.f), On(50.f), Firm, Firm);
 	}
 	if (Gate) Gate->SetActorLocation(GateOpen.GetLocation() + FVector(0, 355.f * Shut + (Shut < 1.f ? 0.4f * FMath::Sin(T * 60.f) : 0.f), 0));
 }
@@ -743,6 +802,7 @@ void AGTScene::StartKitchen()
 	AGTPerson* Lily = Person(EGTWho::Lily);
 	AGTCharacter* Him = Player();
 	if (Him) { Him->Perform(TEXT("WindowNecklace"), false, 0.f, 0.f); if (UGTFaceInstance* M = Him->Mien()) M->Mood = EGTMood::Sad; }
+	WearNecklace();
 	if (Maria) { Maria->Act(TEXT("CookLoop"), true, 0.f); Maria->Act(TEXT("CookKnock"), false, 0.f); if (UGTFaceInstance* M = Maria->Mien()) M->Mood = EGTMood::Warm; }
 	if (Lily) { Lily->Act(TEXT("TableDraw"), true, 0.f); if (UGTFaceInstance* M = Lily->Mien()) M->Mood = EGTMood::Calm; }
 	Sound(0.27f, TEXT("SpoonPot_0"), 1.f, 0.8f);
@@ -765,11 +825,15 @@ void AGTScene::StartKitchen()
 	Cue(End, [this] { Go(EGTBeat::Table); });
 	Shots = {
 		{ 0.f, 1.9f, In(3.90f, 0.30f, 1.30f), In(3.92f, 0.29f, 1.34f), In(3.34f, 0.50f, 1.10f), In(3.34f, 0.49f, 1.12f), 34.f, 36.f, 1.f, 0.3f, 0.f, 2.8f },
-		{ 1.9f, A + 0.2f, In(2.25f, 1.42f, 1.52f), In(2.35f, 1.38f, 1.52f), In(3.75f, 0.95f, 1.40f), In(3.95f, 1.15f, 1.42f), 40.f, 38.f, 1.f, 0.35f },
-		{ A + 0.2f, B + 0.15f, In(6.98f, 2.02f, 1.69f), In(6.98f, 2.08f, 1.69f), In(6.62f, 2.87f, 1.73f), In(6.62f, 2.87f, 1.73f), 37.f, 34.f, 1.f, 0.3f, 0.f, 2.8f },
-		{ B + 0.15f, C - 0.1f, In(6.96f, 2.16f, 1.44f), In(6.96f, 2.18f, 1.40f), In(6.66f, 2.92f, 1.36f), In(6.64f, 2.94f, 1.30f), 42.f, 42.f, 1.f, 0.3f, 0.f, 2.8f },
-		{ C - 0.1f, End, In(4.35f, 3.75f, 1.50f), In(6.30f, 3.90f, 1.66f), In(5.4f, 2.0f, 1.42f), In(4.9f, 2.1f, 1.25f), 50.f, 66.f, 2.f, 0.4f },
+		// Past him to her: she has been watching him for a while.
+		{ 1.9f, A + 0.75f, In(6.97f, 2.70f, 1.62f), In(6.90f, 2.66f, 1.62f), In(3.45f, 0.95f, 1.36f), In(3.45f, 0.95f, 1.38f), 33.f, 30.f, 1.f, 0.35f, 0.f, 4.f },
+		{ A + 0.75f, B + 1.2f, In(6.98f, 2.02f, 1.69f), In(6.98f, 2.08f, 1.69f), In(6.62f, 2.87f, 1.73f), In(6.62f, 2.87f, 1.73f), 37.f, 34.f, 1.f, 0.3f, 0.f, 2.8f },
+		{ B + 1.2f, C - 0.1f, In(6.96f, 1.96f, 1.56f), In(6.96f, 2.00f, 1.56f), FVector(9.f, 0.f, -15.f), FVector(9.f, 0.f, -14.f), 40.f, 39.f, 1.f, 0.3f, 0.f, 2.8f, OnHim() },
+		{ C - 0.1f, C + 2.0f, In(4.75f, 1.75f, 1.52f), In(4.65f, 1.72f, 1.52f), In(3.38f, 0.92f, 1.47f), In(3.38f, 0.92f, 1.47f), 34.f, 32.f, 1.f, 0.35f, 0.f, 2.8f },
 	};
+	// He turns to the room and comes in. In the game this shot becomes the player's own view.
+	if (bFilm) Shots.Add({ C + 2.0f, End, In(4.45f, 2.05f, 1.46f), In(4.10f, 1.95f, 1.44f), In(6.45f, 2.88f, 1.42f), In(5.75f, 2.55f, 1.42f), 42.f, 44.f, 1.f, 0.4f });
+	else Shots.Add({ C + 2.0f, End, In(6.75f, 3.70f, 1.66f), In(6.30f, 3.90f, 1.66f), In(5.6f, 2.5f, 1.35f), In(4.9f, 2.1f, 1.25f), 56.f, 66.f, 2.f, 0.4f });
 }
 
 void AGTScene::StartTable()
@@ -810,12 +874,16 @@ void AGTScene::StartTable()
 	Cue(12.2f, [this] { Walk.Empty(); Gaze = In(2.02f, 2.08f, 0.76f); });
 	Cue(12.95f, [this, Him] { if (Him) Him->PutNow(In(2.02f, 2.08f, 0.77f)); });
 	Shots = {
-		{ 0.f, 2.3f, In(3.55f, 1.95f, 1.48f), In(3.45f, 2.00f, 1.48f), In(2.05f, 0.75f, 1.50f), In(1.95f, 0.85f, 1.48f), 46.f, 44.f, 1.f, 0.35f },
-		{ 2.3f, 5.2f, In(3.30f, 3.15f, 1.18f), In(3.22f, 3.18f, 1.17f), In(1.60f, 2.10f, 1.22f), In(1.60f, 2.10f, 1.20f), 54.f, 52.f, 1.f, 0.3f },
-		{ 5.2f, 9.9f, In(4.05f, 2.75f, 1.42f), In(4.18f, 2.55f, 1.40f), In(5.05f, 0.f, 1.36f), In(5.05f, 0.f, 1.36f), 50.f, 44.f, 1.f, 0.3f },
-		{ 9.9f, 14.4f, In(0.98f, 2.78f, 1.50f), In(0.98f, 2.80f, 1.48f), In(2.65f, 1.15f, 1.36f), In(2.10f, 1.60f, 1.08f), 54.f, 50.f, 1.f, 0.35f },
-		{ 14.4f, 17.2f, In(3.10f, 2.05f, 1.24f), In(3.05f, 2.10f, 1.23f), In(2.47f, 2.98f, 1.12f), In(2.47f, 2.98f, 1.12f), 38.f, 36.f, 1.f, 0.3f, 0.f, 2.8f },
-		{ 17.2f, 99.f, In(5.35f, 3.35f, 1.50f), In(5.75f, 3.15f, 1.52f), In(8.2f, 2.4f, 1.75f), In(12.f, 2.1f, 2.0f), 44.f, 38.f, 1.f, 0.25f },
+		{ 0.f, 1.55f, In(3.35f, 1.75f, 1.50f), In(3.28f, 1.78f, 1.50f), In(2.05f, 0.80f, 1.46f), In(2.00f, 0.85f, 1.46f), 46.f, 44.f, 1.f, 0.35f },
+		{ 1.55f, 5.2f, In(3.62f, 3.36f, 1.26f), In(3.54f, 3.34f, 1.26f), In(1.60f, 2.05f, 1.24f), In(1.62f, 2.10f, 1.22f), 52.f, 50.f, 1.f, 0.3f },
+		{ 5.2f, 8.6f, In(4.05f, 2.75f, 1.42f), In(4.18f, 2.55f, 1.40f), In(5.05f, 0.f, 1.36f), In(5.05f, 0.f, 1.36f), 50.f, 45.f, 1.f, 0.3f },
+		// She stops stirring to watch it.
+		{ 8.6f, 9.9f, In(2.35f, 1.25f, 1.50f), In(2.40f, 1.24f, 1.50f), In(3.40f, 0.90f, 1.47f), In(3.40f, 0.90f, 1.47f), 36.f, 35.f, 1.f, 0.35f, 0.f, 2.8f },
+		// "Some older models are no longer supported." That is him.
+		{ 9.9f, 11.7f, In(1.52f, 0.72f, 1.60f), In(1.50f, 0.78f, 1.60f), In(2.42f, 1.00f, 1.60f), In(2.36f, 1.04f, 1.60f), 48.f, 46.f, 1.f, 0.35f, 0.f, 4.f },
+		{ 11.7f, 14.4f, In(3.30f, 2.92f, 1.22f), In(3.24f, 2.90f, 1.22f), In(1.62f, 1.72f, 1.24f), In(1.64f, 1.76f, 1.22f), 50.f, 48.f, 1.f, 0.35f },
+		{ 14.4f, 16.9f, In(3.10f, 2.05f, 1.24f), In(3.05f, 2.10f, 1.23f), In(2.47f, 2.98f, 1.12f), In(2.47f, 2.98f, 1.12f), 38.f, 36.f, 1.f, 0.3f, 0.f, 2.8f },
+		{ 16.9f, 99.f, In(5.35f, 3.35f, 1.50f), In(5.75f, 3.15f, 1.52f), In(8.2f, 2.4f, 1.75f), In(12.f, 2.1f, 2.0f), 44.f, 38.f, 1.f, 0.25f },
 	};
 }
 
@@ -931,6 +999,8 @@ void AGTScene::SeatEveryone()
 		// Beside his right hand.
 		Knife = Thing(TEXT("SM_Knife"), From(Him, -20.f, -HisSeatBack + 43.f, 75.1f), 8.f);
 	}
+	// He sits with his back to the dark half of the room: the light the table throws back at him.
+	Fill(In(2.28f, 2.02f, 1.02f), In(1.72f, 2.35f, 1.30f), 1.6f, 3000.f);
 	// A lamp this close is too much for white wool.
 	for (TActorIterator<AGTDevice> It(GetWorld()); It; ++It) if (It->DeviceName == TEXT("Pendant")) { It->Dim = 0.36f; if (AGTPendant* Lamp = Cast<AGTPendant>(*It)) Lamp->Turned = 180.f; }
 	const FVector Middle = In(2.62f, 2.20f, 0.751f);
@@ -1120,7 +1190,7 @@ void AGTScene::LetGo()
 	const float Up = D + 0.7f;
 	Cue(Up, [Maria] { if (Maria) Maria->Act(TEXT("Rise"), false, 0.3f); });
 	const float Out = Up + 1.75f;
-	Cue(Out, [this] { for (const TCHAR* One : { TEXT("Pendant"), TEXT("KitchenStrip"), TEXT("SmallLamp"), TEXT("Screen"), TEXT("Hob3") }) AGTDevice::Set(this, One, false); });
+	Cue(Out, [this] { for (const TCHAR* One : { TEXT("Pendant"), TEXT("KitchenStrip"), TEXT("SmallLamp"), TEXT("Screen"), TEXT("Hob3") }) AGTDevice::Set(this, One, false); Bounce->SetVisibility(false); });
 	Sound(Out, TEXT("BulbPop_0"), 0.9f);
 	const float E = Line(Out + 0.35f, TEXT("N06"));
 	Cue(E - 0.15f, [this] { Black = BlackWant = 1.f; });
@@ -1133,11 +1203,61 @@ void AGTScene::LetGo()
 		{ A + 0.35f, B + 0.35f, In(2.10f, 2.62f, 1.28f), In(2.30f, 2.56f, 1.26f), In(3.40f, 2.34f, 1.17f), In(3.40f, 2.34f, 1.17f), 36.f, 32.f, 1.f, 0.2f, 0.f, 2.8f },
 		{ B + 0.35f, C + 0.15f, In(2.90f, 2.56f, 1.25f), In(2.84f, 2.54f, 1.25f), In(1.70f, 2.35f, 1.28f), In(1.70f, 2.35f, 1.28f), 37.f, 35.f, 1.f, 0.4f, 0.f, 2.8f },
 		{ C + 0.15f, Up - 0.1f, In(2.36f, 2.46f, 1.24f), In(2.62f, 2.42f, 1.22f), In(3.42f, 2.34f, 1.18f), In(3.42f, 2.34f, 1.18f), 32.f, 28.f, 1.f, 0.2f, 0.f, 2.8f },
-		{ Up - 0.1f, 999.f, In(1.36f, 2.00f, 1.34f), In(1.40f, 2.02f, 1.32f), In(3.35f, 2.36f, 1.12f), In(3.35f, 2.34f, 1.46f), 50.f, 47.f, 1.f, 0.3f },
+		{ Up - 0.1f, 999.f, In(1.52f, 1.96f, 0.98f), In(1.62f, 1.98f, 0.95f), In(3.35f, 2.36f, 1.14f), In(3.35f, 2.34f, 1.42f), 46.f, 42.f, 1.f, 0.3f },
 	});
 }
 
 // ---------------------------------------------------------------- what is in their hands
+
+void AGTScene::WearNecklace()
+{
+	const AGTCharacter* Him = Player();
+	if (Him) for (const TCHAR* What : { TEXT("SM_LocketChain"), TEXT("SM_Locket"), TEXT("SM_LocketLid") }) Worn.Add(Thing(What, Him->GetActorLocation(), 0.f, TEXT("War")));
+}
+
+TFunction<void(FVector&, FVector&)> AGTScene::OnHim(FName Bone) const
+{
+	// The look points of such a shot count from the bone. The camera is a moment behind him, as with someone holding it.
+	TSharedRef<TPair<float, FVector>> Was = MakeShared<TPair<float, FVector>>(-1.f, FVector::ZeroVector);
+	return [this, Bone, Was](FVector& Eye, FVector& To)
+	{
+		const AGTCharacter* Him = Player();
+		if (!Him) return;
+		const FVector Now = Him->GetMesh()->GetBoneLocation(Bone);
+		Was->Value = Was->Key < 0.f || Time < Was->Key ? Now : FMath::VInterpTo(Was->Value, Now, Time - Was->Key, 3.5f);
+		Was->Key = Time;
+		To += Was->Value;
+	};
+}
+
+void AGTScene::Fill(const FVector& From, const FVector& To, float Candela, float Kelvin)
+{
+	Bounce->SetWorldLocationAndRotation(From, (To - From).Rotation());
+	Bounce->SetIntensity(Candela);
+	Bounce->SetTemperature(Kelvin);
+	Bounce->SetVisibility(Candela > 0.f);
+}
+
+void AGTScene::StepTo(const FVector& What, float Ahead, TOptional<float> Facing)
+{
+	const AGTCharacter* Him = Player();
+	if (!Him) return;
+	StepFrom = Him->GetActorLocation();
+	StepYawFrom = Him->GetActorRotation().Yaw;
+	const FVector Way = Facing ? FRotator(0, *Facing, 0).Vector() : (What - StepFrom).GetSafeNormal2D();
+	StepEnd = FVector(What.X, What.Y, StepFrom.Z) - Way * Ahead;
+	StepYaw = Way.Rotation().Yaw - Stance;
+	StepAt = Time;
+}
+
+void AGTScene::TickStep()
+{
+	AGTCharacter* Him = Player();
+	if (StepAt < 0.f || !Him) return;
+	const float A = FMath::SmoothStep(0.f, 0.4f, Time - StepAt);
+	Him->SetActorLocationAndRotation(FMath::Lerp(StepFrom, StepEnd, A), FRotator(0, StepYawFrom + FMath::FindDeltaAngleDegrees(StepYawFrom, StepYaw) * A, 0));
+	if (A >= 1.f) StepAt = -1.f;
+}
 
 void AGTScene::TickHands()
 {
@@ -1166,6 +1286,40 @@ void AGTScene::TickHands()
 		const FQuat Low = FRotationMatrix::MakeFromZY((Who[2]->GetActorForwardVector() * -0.25f + FVector(0, 0, 0.96f)).GetSafeNormal(), -Ahead).ToQuat();
 		Page->SetActorHiddenInGame(T < 0.62f);
 		Page->SetActorLocationAndRotation(FMath::Lerp(Hers + Who[2]->GetActorForwardVector() * 9.f + FVector(0, 0, 1.5f), His + Ahead * 2.f + FVector(0, 0, 2.2f), K), FQuat::Slerp(Low, Up, FMath::SmoothStep(1.2f, 2.5f, T)));
+	}
+	if (Worn.Num() == 3 && Him)
+	{
+		// It hangs on his chest until his fingers are round it. The chain goes up to the nape of his neck.
+		const FVector Ahead = (JointAt(Him, TEXT("clavicle_l")) - JointAt(Him, TEXT("clavicle_r"))).GetSafeNormal() ^ FVector::UpVector;
+		const FVector Front = (Ahead | Him->GetActorForwardVector()) < 0.f ? -Ahead : Ahead;
+		const FVector Rest = FMath::Lerp(JointAt(Him, TEXT("spine_04")), JointAt(Him, TEXT("spine_05")), 0.55f) + Front * 13.6f, Pinch = Between(Him, TEXT("thumb_03_r"), TEXT("index_03_r"));
+		const FVector Bail = FMath::Lerp(Rest, Pinch, FMath::SmoothStep(8.f, 3.f, float(FVector::Dist(Rest, Pinch))));
+		const FVector Nape = JointAt(Him, TEXT("neck_01")) - Front * 5.f + FVector(0, 0, 3.f), Up = Nape - Bail;
+		const FQuat Turn = FRotationMatrix::MakeFromYZ(Front, FVector::UpVector).ToQuat();
+		Worn[0]->SetActorTransform(FTransform(Turn, Bail, FVector(1.f, FMath::Max(0.3, -(Up | Front) / 12.6), FMath::Max(0.3, Up.Z / 16.1))));
+		for (int32 i = 1; i < 3; ++i) Worn[i]->SetActorTransform(FTransform(Turn, Bail - FVector(0, 0, 0.6f)));
+	}
+	if (Stowing && Him && StowAt >= 0.f)
+	{
+		// In his hand down into the bag, and out of it without the thing.
+		const float T = Time - StowAt;
+		const FVector Palm = (JointAt(Him, TEXT("thumb_03_r")) + JointAt(Him, TEXT("index_03_r")) + JointAt(Him, TEXT("middle_03_r"))) / 3.f;
+		const FVector Off = Stowing->GetActorLocation() - Stowing->Mesh->Bounds.Origin;
+		if (T < 1.45f) Stowing->SetActorLocation(FMath::Lerp(StowFrom, Palm, FMath::SmoothStep(0.f, 0.35f, T)) + Off);
+		else { Stowing->SetActorHiddenInGame(true); Stowing = nullptr; StowAt = -1.f; GTSound::Play(this, TEXT("PackItem"), Him->GetActorLocation(), 0.8f); }
+	}
+	if (Map && Him && MapAt >= 0.f)
+	{
+		// Off the wall at 1.15 s with TakeMap, then as wide as his hands are apart, and folded over at 2.2.
+		const float T = Time - MapAt;
+		if (T > 1.1f)
+		{
+			const FVector L = JointAt(Him, TEXT("index_02_l")), R = JointAt(Him, TEXT("index_02_r")), Side = (R - L).GetSafeNormal();
+			const float Wide = FMath::Max(8.f, float(FVector::Dist(L, R)) + 5.f), Tall = FMath::Lerp(105.f * 0.6f, 15.f, FMath::SmoothStep(1.75f, 2.5f, T)), Tip = FMath::DegreesToRadians(35.f * FMath::SmoothStep(1.3f, 2.2f, T));
+			const FQuat Turn = FQuat(Side, Tip) * MapOnWall.GetRotation();
+			Map->SetActorTransform(FTransform(Turn, (L + R) * 0.5f - Turn.GetUpVector() * (Tall * 0.5f - 2.f), FVector(Wide / 150.f, 1.f, Tall / 105.f)));
+		}
+		if (T > 3.25f) { Map->SetActorHiddenInGame(true); MapAt = -1.f; }
 	}
 	if (Necklace.Num() == 3 && Him)
 	{
@@ -1233,13 +1387,20 @@ bool AGTScene::Stow(AGTProp* Prop)
 	const AGTCharacter* Him = Player();
 	if (Beat != EGTBeat::Pack || !Him || FVector::Dist2D(Him->GetActorLocation(), InAfter(3.5f, 5.15f, 0)) > 130.f) return false;
 	if (Packed >= 5) { if (AGTHud* Hud = AGTHud::Get(this)) Hud->Notify(TEXT("IT'S FULL")); return false; }
+	if (Stowing) return true;
 	AGTCharacter* Me = Player();
 	Me->DropHeld(false);
-	Prop->SetActorHiddenInGame(true);
 	Prop->SetActorEnableCollision(false);
 	Prop->Mesh->SetSimulatePhysics(false);
+	// Down to the bag with it.
+	Stowing = Prop;
+	StowAt = Time;
+	StowFrom = Prop->Mesh->Bounds.Origin;
+	Me->Direct(true);
+	StepTo(InAfter(3.5f, 5.15f, 0), 50.f);
+	Me->Perform(TEXT("PackBag"), false, 0.2f, 0.25f);
+	Cue(Time + 2.5f, [this, Me] { if (Beat == EGTBeat::Pack && !bFilm) Me->Direct(false); });
 	++Packed;
-	GTSound::Play(this, TEXT("PackItem"), Me->GetActorLocation(), 0.7f);
 	Objective(*(Packed < 5 ? FString::Printf(TEXT("PACK WHAT YOU CAN CARRY    %d/5"), Packed) : FString(TEXT("TAKE THE MAP"))));
 	if (Packed >= 5) if (AGTSpot* S = Cast<AGTSpot>(Named(TEXT("MapSpot"), EGTPlace::After))) S->bReady = true;
 	return true;
@@ -1253,12 +1414,20 @@ void AGTScene::Used(FName Spot)
 		// The last thing he takes.
 		bHasMap = true;
 		if (AGTSpot* S = Cast<AGTSpot>(Named(TEXT("MapSpot"), EGTPlace::After))) S->bReady = false;
-		if (AActor* Map = Named(TEXT("HideMap"), EGTPlace::After)) Map->SetActorHiddenInGame(true);
-		GTSound::Play(this, TEXT("Paper"), InAfter(6.2f, 5.9f, 1.5f), 0.9f);
+		MapAt = Time;
+		if (AGTCharacter* Him = Player())
+		{
+			Him->Direct(true);
+			StepTo(InAfter(6.2f, 5.985f, 0), 46.f, -90.f);
+			Him->Perform(TEXT("TakeMap"), false, 0.2f, 0.3f);
+			Cue(Time + 3.2f, [this, Him] { if (Beat == EGTBeat::Pack && !bFilm) Him->Direct(false); });
+		}
+		Cue(Time + 1.1f, [this] { GTSound::Play(this, TEXT("Paper"), InAfter(6.2f, 5.9f, 1.5f), 1.f); });
+		Cue(Time + 2.1f, [this] { GTSound::Play(this, TEXT("Paper"), InAfter(6.2f, 5.6f, 1.3f), 0.6f); });
 		Objective(TEXT(""));
 		AGTExtra* Briggs = Extras.Num() ? Extras[0].Get() : nullptr;
-		if (Briggs) Briggs->Follow({ InAfter(7.15f, 3.0f, 0) }, 150.f);
-		const float T = Line(Time + 1.4f, TEXT("A04"));
+		if (Briggs) Cue(Time + 1.2f, [Briggs] { Briggs->Follow({ InAfter(7.15f, 3.0f, 0) }, 150.f); });
+		const float T = Line(Time + 2.5f, TEXT("A04"));
 		Cue(T + 1.1f, [this] { GTSound::Play(this, TEXT("DoorSteel"), InAfter(8.f, 3.f, 1.f), 0.9f); if (AActor* Door = Named(TEXT("HideDoor"), EGTPlace::After)) Door->AddActorWorldRotation(FRotator(0, -100.f, 0)); });
 		Wash(T + 2.2f, FLinearColor::Black, 0.8f);
 		Cue(T + 2.25f, [this] { Go(EGTBeat::Street); });
@@ -1275,9 +1444,9 @@ void AGTScene::StartPack()
 	Him->Perform(TEXT(""), false, 0.f);
 	if (UGTFaceInstance* M = Him->Mien()) M->Mood = EGTMood::Calm;
 	Put(InAfter(2.3f, 2.9f, 0.f), -50.f, false);
-	if (AActor* Map = Named(TEXT("HideMap"), EGTPlace::After)) Map->SetActorHiddenInGame(false);
-	AGTSpot* MapAt = Cast<AGTSpot>(Named(TEXT("MapSpot"), EGTPlace::After));
-	if (MapAt) MapAt->bReady = false;
+	if (!Map) { Map = Named(TEXT("HideMap"), EGTPlace::After); if (Map) { MapOnWall = Map->GetActorTransform(); MapOnWall.SetScale3D(FVector(0.6f, 1.f, 0.6f)); if (UPrimitiveComponent* Sheet = Cast<UPrimitiveComponent>(Map->GetRootComponent())) Sheet->SetMobility(EComponentMobility::Movable); } }
+	if (Map) { Map->SetActorTransform(MapOnWall); Map->SetActorHiddenInGame(false); }
+	if (AGTSpot* Spot = Cast<AGTSpot>(Named(TEXT("MapSpot"), EGTPlace::After))) Spot->bReady = false;
 	AGTExtra* Briggs = Extra(InAfter(6.6f, 2.2f, 0.f), 0.f, false, true);
 	Briggs->Face(-120.f);
 	AGTExtra* Second = Extra(InAfter(7.2f, 4.9f, 0.f), 180.f, false, true);
@@ -1288,17 +1457,15 @@ void AGTScene::StartPack()
 	Put(InAfter(4.35f, 4.40f, 0.f), -90.f, false);
 	Cue(0.2f, [Take] { Take(TEXT("WATER")); });
 	Cue(1.35f, [this] { bTurnView = false; Walk = { InAfter(3.75f, 4.55f, 0) }; });
-	Cue(2.5f, [this, Him] { if (AGTProp* Prop = Him->GetHeld()) Stow(Prop); });
-	Cue(3.0f, [this] { Put(InAfter(4.45f, 4.36f, 0.f), -70.f, false); });
-	Cue(3.1f, [Take] { Take(TEXT("AMMO")); });
-	Cue(4.5f, [this, Him] { if (AGTProp* Prop = Him->GetHeld()) { Him->DropHeld(false); Prop->SetActorHiddenInGame(true); } GTSound::Play(this, TEXT("PackItem"), Him->GetActorLocation(), 0.7f); Objective(TEXT("TAKE THE MAP")); });
-	Cue(4.9f, [this] { Put(InAfter(6.2f, 4.75f, 0.f), -90.f, false); Walk = { InAfter(6.2f, 5.35f, 0) }; });
-	Cue(8.0f, [this] { Used(TEXT("Map")); });
+	Cue(2.2f, [this, Him] { Walk.Reset(); if (AGTProp* Prop = Him->GetHeld()) Stow(Prop); });
+	Cue(4.6f, [this, Him] { Him->Direct(false); Objective(TEXT("TAKE THE MAP")); Put(InAfter(6.2f, 4.55f, 0.f), -90.f, false); Walk = { InAfter(6.2f, 5.35f, 0) }; });
+	Cue(6.2f, [this] { Walk.Reset(); Used(TEXT("Map")); });
 	Shots = {
-		{ 0.f, 3.0f, InAfter(5.75f, 5.72f, 1.50f), InAfter(5.65f, 5.74f, 1.48f), InAfter(4.25f, 4.55f, 1.22f), InAfter(3.95f, 4.65f, 1.16f), 52.f, 50.f, 1.f, 0.35f },
-		{ 3.0f, 4.9f, InAfter(3.30f, 5.74f, 1.50f), InAfter(3.35f, 5.72f, 1.50f), InAfter(4.42f, 4.50f, 1.46f), InAfter(4.42f, 4.50f, 1.46f), 62.f, 60.f, 1.f, 0.35f },
-		{ 4.9f, 8.6f, InAfter(5.35f, 3.95f, 1.62f), InAfter(5.75f, 4.35f, 1.60f), InAfter(6.25f, 5.95f, 1.50f), InAfter(6.25f, 5.95f, 1.50f), 50.f, 42.f, 1.f, 0.3f },
-		{ 8.6f, 99.f, InAfter(4.9f, 5.2f, 1.55f), InAfter(5.0f, 5.0f, 1.55f), InAfter(7.6f, 3.1f, 1.25f), InAfter(7.8f, 3.0f, 1.25f), 50.f, 47.f, 1.f, 0.3f },
+		{ 0.f, 2.2f, InAfter(5.75f, 5.72f, 1.50f), InAfter(5.65f, 5.74f, 1.48f), InAfter(4.25f, 4.55f, 1.22f), InAfter(3.95f, 4.65f, 1.16f), 52.f, 50.f, 1.f, 0.35f },
+		{ 2.2f, 4.6f, InAfter(2.55f, 5.75f, 0.62f), InAfter(2.62f, 5.72f, 0.66f), InAfter(3.62f, 4.92f, 0.80f), InAfter(3.62f, 4.92f, 0.72f), 50.f, 47.f, 1.f, 0.35f },
+		{ 4.6f, 6.3f, InAfter(5.35f, 3.95f, 1.62f), InAfter(5.75f, 4.35f, 1.60f), InAfter(6.25f, 5.95f, 1.50f), InAfter(6.25f, 5.95f, 1.50f), 50.f, 46.f, 1.f, 0.3f },
+		{ 6.3f, 9.3f, InAfter(7.35f, 5.55f, 1.52f), InAfter(7.25f, 5.45f, 1.48f), InAfter(6.25f, 5.62f, 1.52f), InAfter(6.25f, 5.58f, 1.40f), 46.f, 44.f, 1.f, 0.35f },
+		{ 9.3f, 99.f, InAfter(4.9f, 5.2f, 1.55f), InAfter(5.0f, 5.0f, 1.55f), InAfter(7.6f, 3.1f, 1.25f), InAfter(7.8f, 3.0f, 1.25f), 50.f, 47.f, 1.f, 0.3f },
 	};
 }
 
@@ -1309,7 +1476,7 @@ void AGTScene::StartStreet()
 	BlackWant = 0.f;
 	BlackRate = 1.2f;
 	RadioAt = -1.f;
-	if (AActor* Door = Named(TEXT("HideDoor"), EGTPlace::After); Door && Beat != EGTBeat::Street) Door->SetActorHiddenInGame(true);
+	if (AActor* Door = Named(TEXT("HideDoor"), EGTPlace::After); Door) Door->SetActorHiddenInGame(true);
 	AGTCharacter* Him = Player();
 	if (!Him) return;
 	Put(InAfter(12.75f, 3.0f, 2.4f), 0.f, true);
@@ -1337,7 +1504,7 @@ void AGTScene::StartStreet()
 	};
 	if (bFilm) Shots.Append({
 		{ 11.0f, 15.2f, InAfter(33.5f, 1.0f, 3.1f), InAfter(34.2f, 1.1f, 3.1f), InAfter(22.f, 3.9f, 3.7f), InAfter(27.6f, 4.9f, 3.7f), 36.f, 34.f, 1.f, 0.2f },
-		{ 15.2f, 19.0f, InAfter(21.f, 4.6f, 4.0f), InAfter(22.f, 4.7f, 4.0f), InAfter(230.f, 10.f, 66.f), InAfter(230.f, 10.f, 70.f), 24.f, 22.f, 1.f, 0.08f },
+		{ 15.2f, 18.0f, InAfter(21.f, 4.6f, 4.0f), InAfter(22.f, 4.7f, 4.0f), InAfter(230.f, 10.f, 66.f), InAfter(230.f, 10.f, 70.f), 24.f, 22.f, 1.f, 0.08f },
 	});
 }
 

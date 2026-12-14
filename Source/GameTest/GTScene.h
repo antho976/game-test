@@ -157,6 +157,14 @@ private:
 	void TickStreet();
 	void TickWalk(float DeltaTime);
 	void TickHands();
+	void WearNecklace();
+	/** For a shot that keeps him in the picture: its look points count from this bone of his. */
+	TFunction<void(FVector&, FVector&)> OnHim(FName Bone = TEXT("head")) const;
+	/** A little soft light on a face, until the place changes. None with 0 candela. */
+	void Fill(const FVector& From, const FVector& To, float Candela, float Kelvin = 3000.f);
+	/** A last step, so that his hands meet what he works on: Ahead cm in front of his chest, which in his stance looks 25 degrees to the right. */
+	void StepTo(const FVector& What, float Ahead, TOptional<float> Facing = {});
+	void TickStep();
 	void SetDown(AGTProp* Prop);
 	bool Stow(AGTProp* Prop);
 	void Count();
@@ -187,7 +195,14 @@ private:
 	UPROPERTY() TArray<TObjectPtr<AActor>> Spoons;
 	UPROPERTY() TArray<TObjectPtr<AActor>> Bowls;
 	UPROPERTY() TArray<TObjectPtr<AActor>> Necklace;
+	/** The same one round his neck: chain, locket and lid. */
+	UPROPERTY() TArray<TObjectPtr<AActor>> Worn;
+	/** On its way from his hand into the bag. */
+	UPROPERTY() TObjectPtr<AGTProp> Stowing;
+	UPROPERTY() TObjectPtr<AActor> Map;
 	UPROPERTY() TObjectPtr<class UStaticMeshComponent> Mist;
+	/** See Fill. */
+	UPROPERTY() TObjectPtr<class URectLightComponent> Bounce;
 	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> MistLook;
 	FGTPlaces Places;
 	TArray<FCue> Cues;
@@ -209,7 +224,9 @@ private:
 	/** The trench: how far he has got. The gate: when the lever came down. Nine: how open the hand is. */
 	int32 Reached = 0;
 	float PulledAt = -1.f, Force = 0.f, DroppedAt = -1.f, RadioAt = -1.f;
-	FTransform GateOpen, LeverUp;
+	FTransform GateOpen, LeverUp, MapOnWall;
+	FVector StepFrom = FVector::ZeroVector, StepEnd = FVector::ZeroVector, StowFrom = FVector::ZeroVector;
+	float StepYawFrom = 0.f, StepYaw = 0.f, StepAt = -1.f, StowAt = -1.f, MapAt = -1.f;
 	int32 Plates = 0, Glasses = 0, Packed = 0;
 	int32 NeedPlates = 3, NeedGlasses = 2;
 	bool bGlassesAsked = false, bAired = false, bHasMap = false, bHeld = false;

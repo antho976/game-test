@@ -136,7 +136,7 @@ void AGTExtra::Dress(bool bSoldier, bool bPack)
 		const FTransform Head(Body->GetSkeletalMeshAsset() ? Body->GetSkeletalMeshAsset()->GetComposedRefPoseMatrix(FName(TEXT("head"))) : FMatrix::Identity);
 		const FTransform On = FTransform(FRotator(0, 90.f, -4.f), Head.GetLocation() + FVector(0, 2.f, 7.5f)).GetRelativeTransform(Head);
 		Put(TEXT("/Game/War/Meshes/SM_WarHelmet"), TEXT("head"), On.GetLocation(), On.Rotator(), 1.06f);
-		Put(TEXT("/Game/War/Meshes/SM_WarRifle"), TEXT("hand_r"), FVector(-9.f, 3.5f, 3.f), FRotator(0, 0, 0));
+		Put(TEXT("/Game/War/Meshes/SM_WarRifle"), TEXT("hand_r"), FVector(-21.9f, 5.f, 4.3f), FRotator(-15.8f, 168.5f, -1.9f));		// worked out from where both hands are when he aims: muzzle ahead, left hand under the wood
 	}
 	if (bPack && Body->GetSkeletalMeshAsset())
 	{
@@ -176,6 +176,7 @@ void AGTExtra::Follow(const TArray<FVector>& Points, float Speed)
 	Pace = Speed;
 	Ground = GetActorLocation().Z;
 	const bool bGun = !Gear.IsEmpty() && Gear.Num() > 1;
+	if (!OwnGait.IsEmpty()) { Play(*OwnGait, true, Speed / GaitSpeed); return; }
 	// Not with a rifle: those clips don't know what is in the hands, and the rifle ends up in the back.
 	if (!bGun && Speed <= 260.f && OwnMotion())
 	{
@@ -185,8 +186,17 @@ void AGTExtra::Follow(const TArray<FVector>& Points, float Speed)
 		Play(Walks[OwnWalk], true, Speed / 130.f);
 		return;
 	}
+	if (!bGun && Speed > 320.f && OwnMotion()) { Play(TEXT("KSprint"), true, Speed / 500.f); return; }
 	if (Speed > 260.f) Play(bGun ? TEXT("Rifle/Jog/MF_Rifle_Jog_Fwd") : TEXT("Unarmed/Jog/MF_Unarmed_Jog_Fwd"), true, Speed / 500.f);
 	else Play(bGun ? TEXT("Rifle/Walk/MF_Rifle_Walk_Fwd") : TEXT("Unarmed/Walk/MF_Unarmed_Walk_Fwd"), true, Speed / 250.f);
+}
+
+void AGTExtra::LoseRifle()
+{
+	if (Gear.Num() < 2) return;
+	Gear.Last()->DestroyComponent();
+	Gear.Pop();
+	Stay();
 }
 
 void AGTExtra::Fall()
@@ -212,7 +222,7 @@ void AGTExtra::Tick(float DeltaTime)
 		const FVector To = (Way[Next] - At) * FVector(1, 1, 0);
 		const float Step = Pace * DeltaTime;
 		Want = To.Rotation().Yaw;
-		if (To.Size() <= Step + 2.f) { if (++Next >= Way.Num()) Stay(); }
+		if (To.Size() <= Step + 2.f) { if (++Next >= Way.Num()) { if (After.IsEmpty()) Stay(); else { Want -= 25.f; Play(*After, true, AfterRate); } } }   // His clips have his chest 25 degrees to the right of him.
 		else At += To.GetSafeNormal() * Step;
 		// The feet follow the ground, but never far from the path: step by step he would climb the sandbags.
 		FHitResult Hit;

@@ -16,7 +16,8 @@ The chip start-up from the first version plays here, when the game is launched.
 
 **The trench.** The flash is now a shell landing. Mud, smoke, masked soldiers running.
 
-> **SOLDIER:** Sergeant, they broke through! What do we do?
+Elias points down the trench and waves them past him.
+
 > **ELIAS:** Fall back! Everyone to the gate!
 
 *The player has him: run.*
@@ -29,17 +30,17 @@ The chip start-up from the first version plays here, when the game is launched.
 
 He closes it.
 
-**The gate.** A steel door, fire behind it. Some of his men are still outside.
+**The gate.** A steel door, fire behind it. Some of his men are still outside. We hear them on the radio, but we don't see them.
 
 > **ELIAS:** Second squad, where are you? We can't hold much longer!
 > **RADIO:** We're close! We've got wounded, just wait for us!
 > **BRIGGS:** Sarge, they're almost on us!
 
-Elias looks at the lever. He doesn't say anything. *The player pulls it.* The gate starts to close.
+Elias looks at the lever. He doesn't say anything. *The player pulls it.* The gate starts to close. Only now they come out of the smoke, without their rifles, running at the light. The last one limps.
 
 > **BRIGGS:** What are you doing? They're right there!
 
-It shuts. Fists hit the steel from the other side. Bang. Bang. Bang.
+It shuts in front of them. We are outside with them: they hammer on the steel. Then inside with him, where it is only a dull sound. Bang. Bang. Bang.
 
 **The kitchen.** The last bang is Maria's spoon on the edge of the pot. Home.
 
@@ -55,7 +56,7 @@ He doesn't answer. He lets go of the necklace.
 
 > **MARIA:** Ahh, you're so stubborn! Come on, dinner's ready. Help me set the table.
 
-*The player has him, with no cut. Three plates.*
+*The player has him. Three plates.*
 
 > **LILY:** Dad, can you get the glasses too?
 
