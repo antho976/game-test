@@ -6,7 +6,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 engine=${UE_ROOT:-$HOME/Applications/UE_5.9.0}
 port=${1:-8123}; shift || true
-mkdir -p "$root/Saved"; echo $$ > "$root/Saved/headless-editor.pid"
+mkdir -p "$root/Saved"; echo "$port" > "$root/Saved/mcp.port"; echo $$ > "$root/Saved/headless-editor.pid"
 exec env -u DISPLAY -u WAYLAND_DISPLAY SDL_VIDEODRIVER=dummy \
   "$root/Tools/engine-slot.sh" "$engine/Engine/Binaries/Linux/UnrealEditor" "$root/GameTest.uproject" \
   -RenderOffscreen -Unattended -NoSplash -NoSound -ResX=1280 -ResY=720 \

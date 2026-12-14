@@ -4,12 +4,14 @@
   mcp.py list                          toolset names
   mcp.py describe <toolset> [...]      tools and their inputs
   mcp.py call <toolset|-> <tool> [json arguments]
-Port: $UE_MCP_PORT, or the one Tools/restart.sh picked. Images in replies are saved to Saved/Mcp/.
+Port: $UE_MCP_PORT, or the one Tools/restart.sh picked. Refuses to talk to the editor of another checkout. Images in replies are saved to Saved/Mcp/.
 """
 import base64, json, os, pathlib, sys, time, urllib.request
 
-SAVED = pathlib.Path(__file__).resolve().parent.parent / "Saved"
-PORT = os.environ.get("UE_MCP_PORT") or ((SAVED / "mcp.port").read_text().strip() if (SAVED / "mcp.port").exists() else "8123")
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SAVED = ROOT / "Saved"
+PORT = os.environ.get("UE_MCP_PORT") or ((SAVED / "mcp.port").read_text().strip() if (SAVED / "mcp.port").exists() else "")
+if not PORT: sys.exit("No editor was started from this checkout. Run Tools/restart.sh first.")
 URL = f"http://127.0.0.1:{PORT}/mcp"
 OUT = SAVED / "Mcp"
 
@@ -21,6 +23,11 @@ class Mcp:
                                     "clientInfo": {"name": "gametest-tools", "version": "1"}})
         self.version, self.info = r["protocolVersion"], r
         self.post({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        # Several checkouts run editors on this machine. Work sent to the wrong one would be saved over somebody else's files.
+        r = self.call("editor_toolset.toolsets.python_scripting.PythonScriptingTools", "execute_python",
+                      {"script": {"content": "import unreal\nunreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())", "language": "Python"}})
+        there = json.loads(r["content"][0]["text"])["returnValue"]
+        if pathlib.Path(there).resolve() != ROOT: sys.exit(f"The editor on port {PORT} belongs to {there}, not to {ROOT}. Run Tools/restart.sh.")
 
     def post(self, body):
         h = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
