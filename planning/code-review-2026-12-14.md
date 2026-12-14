@@ -17,6 +17,7 @@ How sure each point is:
 - A checkpoint reached while crouching put his feet 34 cm into the floor if he was standing when he went back to it. *Read.*
 - Restarting in the middle of a takedown let him walk through that enemy from then on. *Read.*
 - Dying did not stop him from finishing what he was taking, or let go of a door. *Read.*
+- Dropping or throwing something while standing right at a wall could put it inside the wall or on the other side of it: in his hand it passes through everything. It is now let go of on his side. *Proven* with a plate of 16 to 20 cm radius, which the old code lost 7 times and the new code never.
 - How dark a map is shown while he reads or a shot plays was only right in the opening. Every map now says it for itself, which the first playable area needs. *Read.*
 - Skipping a scene worked with the space bar only. Now also with A on a gamepad. *Read.*
 

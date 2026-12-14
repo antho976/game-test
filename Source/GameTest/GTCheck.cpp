@@ -3,11 +3,15 @@
 
 #if !UE_BUILD_SHIPPING
 #include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Containers/Ticker.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "GTCharacter.h"
+#include "GTHome.h"
 #include "GTWorld.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformMisc.h"
@@ -39,7 +43,7 @@ namespace
 
 	void Plan(FCheck& C)
 	{
-		struct FSeen { float Floor = 0.f; FVector At; FGTPlayerSnapshot Shot; TWeakObjectPtr<AGTPickup> Thing; };
+		struct FSeen { float Floor = 0.f; FVector At; FGTPlayerSnapshot Shot; TWeakObjectPtr<AGTPickup> Thing; TWeakObjectPtr<AGTProp> Plate; TWeakObjectPtr<AActor> Wall; float Face = 0.f; };
 		TSharedRef<FSeen> S = MakeShared<FSeen>();
 		FCheck* K = &C;
 		auto ToThing = [K, S]
@@ -86,6 +90,48 @@ namespace
 		C.Then(0.4f, [K] { K->Say(TEXT("E goes on with the game and takes nothing"), !UGameplayStatics::IsGamePaused(K->World.Get()) && !K->Him()->IsActing(), K->Him()->IsActing() ? TEXT("he is taking it") : TEXT("hands still")); K->Key(EKeys::E, false); });
 		C.Then(1.8f, [K] { K->Key(EKeys::E, true); });
 		C.Then(0.2f, [K] { K->Say(TEXT("pressed again, E takes it"), K->Him()->IsActing() || !K->Him()->GetLookedAt(), TEXT("")); K->Key(EKeys::E, false); });
+
+		// A plate in his hand, which has no collision there, when he stands right against a thin wall.
+		C.Then(1.5f, [K, S]
+		{
+			K->Him()->RestoreSnapshot(S->Shot);
+			K->Him()->SetActorRotation(FRotator::ZeroRotator);
+			if (AController* P = K->Him()->GetController()) P->SetControlRotation(FRotator::ZeroRotator);
+			const FVector At = K->Him()->GetActorLocation();
+			S->Face = At.X + 38.f;
+			AStaticMeshActor* Wall = K->World->SpawnActor<AStaticMeshActor>(FVector(S->Face + 5.f, At.Y, At.Z), FRotator::ZeroRotator);
+			Wall->SetMobility(EComponentMobility::Movable);
+			Wall->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+			Wall->SetActorScale3D(FVector(0.1f, 4.f, 4.f));
+			S->Wall = Wall;
+			const FTransform Behind(FVector(At.X - 70.f, At.Y, S->Floor + 4.f));
+			AGTProp* Plate = K->World->SpawnActorDeferred<AGTProp>(AGTProp::StaticClass(), Behind);
+			Plate->Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Home/Meshes/SM_Plate.SM_Plate")));
+			UGameplayStatics::FinishSpawningActor(Plate, Behind);
+			S->Plate = Plate;
+		});
+		auto Where = [S] { return S->Plate.IsValid() ? float(S->Plate->Mesh->Bounds.Origin.X) - S->Face : 999.f; };
+		// As it is, and as wide as a thing for one hand may be.
+		for (const float Big : { 1.f, 1.6f }) for (const bool bThrow : { false, true })
+		{
+			C.Then(0.1f, [K, S, Big]
+			{
+				K->Him()->RestoreSnapshot(S->Shot);
+				K->Him()->SetActorRotation(FRotator::ZeroRotator);
+				if (AController* P = K->Him()->GetController()) P->SetControlRotation(FRotator::ZeroRotator);
+				if (!S->Plate.IsValid()) return;
+				S->Plate->SetActorLocation(FVector(S->Face - 110.f, K->Him()->GetActorLocation().Y, S->Floor + 4.f), false, nullptr, ETeleportType::ResetPhysics);
+				S->Plate->SetActorScale3D(FVector(Big, Big, 1.f));
+			});
+			C.Then(0.5f, [K, S] { if (S->Plate.IsValid()) K->Him()->PickUp(S->Plate.Get()); });
+			C.Then(1.f, [K, S, Where, bThrow] { K->Say(TEXT("he holds a plate at the wall"), K->Him()->GetHeld() == S->Plate.Get() && S->Plate.IsValid(), FString::Printf(TEXT("its middle %.0f cm past the face of the wall"), Where())); K->Him()->DropHeld(bThrow); });
+			C.Then(0.8f, [K, Where, bThrow] { K->Say(bThrow ? TEXT("thrown at the wall it stays on his side") : TEXT("dropped at the wall it lands between him and the wall"), Where() < 0.f && (bThrow || Where() > -35.f), FString::Printf(TEXT("%.0f cm past the face"), Where())); });
+		}
+		// Back to a checkpoint with it in his hand. The things go back first, then he does.
+		C.Then(0.1f, [K, S] { if (S->Wall.IsValid()) S->Wall->Destroy(); if (S->Plate.IsValid()) { S->Plate->SetActorLocation(FVector(S->Face - 110.f, K->Him()->GetActorLocation().Y, S->Floor + 4.f), false, nullptr, ETeleportType::ResetPhysics); } });
+		C.Then(1.f, [K, S] { if (!S->Plate.IsValid()) return; S->Plate->SaveCheckpoint(); S->At = S->Plate->Mesh->Bounds.Origin; K->Him()->PickUp(S->Plate.Get()); });
+		C.Then(0.8f, [K, S] { if (!S->Plate.IsValid()) return; K->Him()->SetActorLocation(K->Him()->GetActorLocation() + FVector(0, 150.f, 0)); S->Plate->RestoreCheckpoint(); K->Him()->RestoreSnapshot(S->Shot); });
+		C.Then(1.f, [K, S] { const float Off = S->Plate.IsValid() ? FVector::Dist(S->Plate->Mesh->Bounds.Origin, S->At) : 999.f; K->Say(TEXT("back from a checkpoint the plate is in its place, and can be taken"), Off < 8.f && !K->Him()->GetHeld() && S->Plate->CanUse(K->Him()), FString::Printf(TEXT("%.0f cm off"), Off)); });
 	}
 }
 

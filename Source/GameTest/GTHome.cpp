@@ -257,6 +257,8 @@ void AGTProp::SaveCheckpoint()
 void AGTProp::RestoreCheckpoint()
 {
 	if (bBrokenAtCheckpoint) return;
+	// Out of his hand first, or it is let go of later, far from where he is.
+	if (bHeld) if (AGTCharacter* Player = Cast<AGTCharacter>(Holder.Get())) Player->DropHeld(false);
 	if (bBroken) Mend();
 	SetActorTransform(AtCheckpoint, false, nullptr, ETeleportType::ResetPhysics);
 	Mesh->SetPhysicsLinearVelocity(FVector::ZeroVector);

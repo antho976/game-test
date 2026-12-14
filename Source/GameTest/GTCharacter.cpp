@@ -884,6 +884,7 @@ void AGTCharacter::PickUp(AGTProp* Prop)
 {
 	if (!Prop || Held.IsValid()) return;
 	Held = Prop;
+	bInHand = false;
 	HeldSpin = HeldLost = 0.f;
 	Prop->SetHeld(true, this);
 	// It keeps the way it was standing, turned with him.
@@ -926,6 +927,18 @@ void AGTCharacter::LeaveHand(AGTProp* Prop)
 {
 	Prop->Mesh->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
 	if (Prop->IsBroken()) return;
+	// In his hand it passes through walls. It must not become solid inside one: it goes as far as it gets on the way out from his body.
+	const FBoxSphereBounds& Box = Prop->Mesh->Bounds;
+	const FVector From(GetActorLocation().X, GetActorLocation().Y, Box.Origin.Z);
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(GTLeaveHand), false, this);
+	Params.AddIgnoredActor(Prop);
+	// Only what would stop it: the areas that set things off are in the way of a trace, but nothing bumps into them.
+	FCollisionObjectQueryParams Kinds(ECC_WorldStatic);
+	Kinds.AddObjectTypesToQuery(ECC_WorldDynamic);
+	TArray<FHitResult> Hits;
+	GetWorld()->SweepMultiByObjectType(Hits, From, Box.Origin, FQuat::Identity, Kinds, FCollisionShape::MakeBox(Box.BoxExtent), Params);
+	const FHitResult* Wall = Hits.FindByPredicate([](const FHitResult& Hit) { const UPrimitiveComponent* What = Hit.GetComponent(); return What && What->IsPhysicsCollisionEnabled() && What->GetCollisionResponseToChannel(ECC_PhysicsBody) == ECR_Block; });
+	if (Wall) Prop->Mesh->AddWorldOffset((Wall->bStartPenetrating ? From : Wall->Location) - Box.Origin, false, nullptr, ETeleportType::TeleportPhysics);
 	Prop->Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	Prop->Mesh->SetSimulatePhysics(true);
 }
@@ -1003,12 +1016,12 @@ void AGTCharacter::SetDownAt(const FVector& Centre)
 {
 	AGTProp* Prop = Held.Get();
 	if (!Prop) return;
-	const FVector Off = Centre - Prop->Mesh->Bounds.Origin;
 	// Only if it got there: something may have been in the way.
-	const bool bThere = Off.Size() < 45.f;
+	const bool bThere = FVector::Dist(Centre, Prop->Mesh->Bounds.Origin) < 45.f;
 	DropHeld(false);
 	if (!bThere) return;
-	Prop->Mesh->SetWorldLocation(Prop->Mesh->GetComponentLocation() + Off, false, nullptr, ETeleportType::TeleportPhysics);
+	// Letting go may have moved it.
+	Prop->Mesh->SetWorldLocation(Prop->Mesh->GetComponentLocation() + Centre - Prop->Mesh->Bounds.Origin, false, nullptr, ETeleportType::TeleportPhysics);
 	Prop->Mesh->SetPhysicsLinearVelocity(FVector::ZeroVector);
 	Prop->Mesh->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);
 	GTSound::Play(this, GTSound::Name(Prop->Surface), Centre, 0.14f, 1.1f);
