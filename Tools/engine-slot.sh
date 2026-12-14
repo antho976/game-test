@@ -4,7 +4,7 @@
 # The turn lasts as long as the command does, so stop the editor as soon as you don't need it.
 # usage: Tools/engine-slot.sh command...      GT_ALONE=1 takes both turns, for measuring speed.
 set -euo pipefail
-dir=/tmp/cradle-engine; mkdir -p "$dir"; who=$(basename "$(cd "$(dirname "$0")/.." && pwd)")
+dir=${GT_SLOTS:-/tmp/cradle-engine}; mkdir -p "$dir"; who=$(basename "$(cd "$(dirname "$0")/.." && pwd)")
 need=${GT_FREE_GB:-11}; said=
 say() { [ -n "$said" ] || echo "engine-slot: waiting ($1). Running: $(cat "$dir"/*.who 2>/dev/null | tr '\n' ' ')" >&2; said=1; }
 exec 7>>"$dir/1" 8>>"$dir/2" 9>>"$dir/start"
@@ -29,4 +29,7 @@ for n in $(echo "$got" | fold -w1); do echo "$who since $(date +%H:%M:%S)" > "$d
 ( exec 7>&- 8>&-; sleep "${GT_SETTLE:-45}" ) >/dev/null 2>&1 < /dev/null &
 exec 9>&-
 echo "engine-slot: go" >&2
+# The command must not hold the turn itself: the first editor starts helpers that outlive it and would keep it. A watcher holds it for as long as the command runs.
+me=$$; ( while kill -0 "$me" 2>/dev/null; do sleep 1; done ) >/dev/null 2>&1 < /dev/null &
+exec 7>&- 8>&-
 exec "$@"
