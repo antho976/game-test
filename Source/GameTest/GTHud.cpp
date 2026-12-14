@@ -14,6 +14,7 @@
 #include "Fonts/FontMeasure.h"
 #include "Fonts/SlateFontInfo.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Misc/ScopeExit.h"
 #include "UObject/ConstructorHelpers.h"
 
 namespace
@@ -97,6 +98,7 @@ void AGTHud::DrawHUD()
 	S = Canvas->SizeY / 1080.f;
 	Now = GetWorld()->GetTimeSeconds();
 
+	ON_SCOPE_EXIT { if (GetWorld()->IsPaused()) DrawPause(Player); };
 	if (AGTScene* Scene = AGTScene::Get(this); Scene && Scene->DrawOver(Canvas)) { DrawMessages(); return; }
 
 	const bool bDisplayGone = Player->IsHijacked(EGTHijack::Display);
@@ -260,6 +262,19 @@ void AGTHud::DrawPrompt(const AGTCharacter* Player)
 	if (Prompt.IsEmpty()) return;
 	Text(Prompt, X, 700, 20, Ink, 0.5f);
 	if (Hold > 0.f) Bar(X - 110, 734, 220, 7, Hold, Ink, 1);
+}
+
+void AGTHud::DrawPause(const AGTCharacter* Player)
+{
+	Jitter = FVector2D::ZeroVector;
+	DrawRect(FLinearColor(0, 0, 0, 0.66f), 0, 0, Canvas->SizeX, Canvas->SizeY);
+	Text(TEXT("PAUSED"), 160, 400, 34, Ink, 0.f, false);
+	const FString Rows[AGTCharacter::PauseRows] = { TEXT("CONTINUE"), FString::Printf(TEXT("LOOK SPEED   < %.1f >"), Player->LookSpeed), Player->bSureToQuit ? TEXT("QUIT   NOTHING IS SAVED. AGAIN TO QUIT") : TEXT("QUIT") };
+	for (int32 i = 0; i < AGTCharacter::PauseRows; ++i)
+	{
+		const bool bOn = i == Player->PauseRow;
+		Text((bOn ? TEXT("> ") : TEXT("  ")) + Rows[i], 160, 480 + i * 44, 22, bOn ? (Player->bSureToQuit ? Alarm : Ink) : Dim, 0.f, false);
+	}
 }
 
 void AGTHud::DrawMessages()

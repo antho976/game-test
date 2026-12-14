@@ -307,6 +307,7 @@ void AGTScene::Go(EGTBeat Next)
 	{
 		Him->Hurry(false);
 		Him->bMayLook = false;
+		Him->bInStory = true;
 		Him->EyesOn.Reset();
 		Him->SetShot(FVector::ZeroVector, FRotator::ZeroRotator, 60.f, 0.f);
 		Him->ShotFocus = 0.f;

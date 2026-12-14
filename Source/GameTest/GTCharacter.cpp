@@ -31,7 +31,10 @@
 #include "InputAction.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
+#include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
 #include "MetaHumanComponentUE.h"
+#include "Misc/ConfigCacheIni.h"
 #include "PhysicsEngine/PhysicsHandleComponent.h"
 
 namespace
@@ -194,6 +197,8 @@ void AGTCharacter::BeginPlay()
 	Super::BeginPlay();
 	PistolMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Weapons/Models/SM_GT_Pistol.SM_GT_Pistol"), nullptr, LOAD_Quiet | LOAD_NoWarn));
 	UpdateWeaponMeshes();
+	GConfig->GetFloat(TEXT("Cradle"), TEXT("LookSpeed"), LookSpeed, GGameUserSettingsIni);
+	LookSpeed = FMath::Clamp(LookSpeed, 0.2f, 3.f);
 }
 
 // ---------------------------------------------------------------- input
@@ -240,6 +245,14 @@ void AGTCharacter::BuildInput()
 	Button(TEXT("Shoulder"), { EKeys::Q, EKeys::Gamepad_RightThumbstick });
 	Button(TEXT("Sweep"), { EKeys::X, EKeys::Gamepad_LeftShoulder });
 	Button(TEXT("Restart"), { EKeys::F5 });
+	// The pause screen's keys. They work while the game stands still, and leave the same keys to walking when it does not.
+	auto Paused = [&](const TCHAR* Name, std::initializer_list<FKey> Keys) { Button(Name, Keys); Actions[Name]->bTriggerWhenPaused = true; Actions[Name]->bConsumeInput = false; };
+	Paused(TEXT("Pause"), { EKeys::Escape, EKeys::P, EKeys::Gamepad_Special_Right });
+	Paused(TEXT("RowUp"), { EKeys::W, EKeys::Up, EKeys::Gamepad_DPad_Up });
+	Paused(TEXT("RowDown"), { EKeys::S, EKeys::Down, EKeys::Gamepad_DPad_Down });
+	Paused(TEXT("Less"), { EKeys::A, EKeys::Left, EKeys::Gamepad_DPad_Left });
+	Paused(TEXT("More"), { EKeys::D, EKeys::Right, EKeys::Gamepad_DPad_Right });
+	Paused(TEXT("Pick"), { EKeys::Enter, EKeys::E, EKeys::Gamepad_FaceButton_Bottom });
 	Key(Make(TEXT("Spin"), EInputActionValueType::Axis1D), EKeys::MouseWheelAxis);
 }
 
@@ -272,6 +285,12 @@ void AGTCharacter::SetupPlayerInputComponent(UInputComponent* InputComp)
 	In->BindAction(A(TEXT("Shoulder")), ETriggerEvent::Started, this, &AGTCharacter::OnSwapShoulder);
 	In->BindAction(A(TEXT("Sweep")), ETriggerEvent::Started, this, &AGTCharacter::OnSweep);
 	In->BindAction(A(TEXT("Restart")), ETriggerEvent::Started, this, &AGTCharacter::OnRestart);
+	In->BindAction(A(TEXT("Pause")), ETriggerEvent::Started, this, &AGTCharacter::OnPause);
+	In->BindActionValueLambda(A(TEXT("RowUp")), ETriggerEvent::Started, [this](const FInputActionValue&) { PauseMove(-1, 0); });
+	In->BindActionValueLambda(A(TEXT("RowDown")), ETriggerEvent::Started, [this](const FInputActionValue&) { PauseMove(1, 0); });
+	In->BindActionValueLambda(A(TEXT("Less")), ETriggerEvent::Started, [this](const FInputActionValue&) { PauseMove(0, -1); });
+	In->BindActionValueLambda(A(TEXT("More")), ETriggerEvent::Started, [this](const FInputActionValue&) { PauseMove(0, 1); });
+	In->BindAction(A(TEXT("Pick")), ETriggerEvent::Started, this, &AGTCharacter::PausePick);
 	In->BindAction(A(TEXT("Interact")), ETriggerEvent::Started, this, &AGTCharacter::OnInteractStart);
 	In->BindAction(A(TEXT("Interact")), ETriggerEvent::Completed, this, &AGTCharacter::OnInteractEnd);
 	In->BindActionValueLambda(A(TEXT("Sprint")), ETriggerEvent::Started, [this](const FInputActionValue&) { bWantsSprint = true; });
@@ -295,7 +314,7 @@ void AGTCharacter::OnMove(const FInputActionValue& Value)
 void AGTCharacter::OnLook(const FInputActionValue& Value)
 {
 	if (IsDead() || (bDirected && !bMayLook) || IsReading()) return;
-	FVector2D V = Value.Get<FVector2D>() * (bAiming ? 0.55f : 1.f);
+	FVector2D V = Value.Get<FVector2D>() * (bAiming ? 0.55f : 1.f) * LookSpeed;
 	// With a hand on a door the mouse moves the door, and the view only follows a little.
 	if (Gripped.IsValid()) { GripLook += V; V *= 0.22f; }
 	AddControllerYawInput(V.X);
@@ -312,7 +331,35 @@ void AGTCharacter::OnSwapShoulder() { Shoulder = -Shoulder; }
 
 void AGTCharacter::OnRestart()
 {
+	if (bInStory) return;
 	if (AGTGameMode* Mode = GetWorld()->GetAuthGameMode<AGTGameMode>()) Mode->RestoreCheckpoint();
+}
+
+void AGTCharacter::OnPause()
+{
+	PauseRow = PauseBack;
+	bSureToQuit = false;
+	UGameplayStatics::SetGamePaused(this, !UGameplayStatics::IsGamePaused(this));
+}
+
+void AGTCharacter::PauseMove(int32 Rows, int32 Steps)
+{
+	if (!UGameplayStatics::IsGamePaused(this)) return;
+	PauseRow = (PauseRow + Rows + PauseRows) % PauseRows;
+	bSureToQuit = false;
+	if (PauseRow != PauseLook || !Steps) return;
+	LookSpeed = FMath::Clamp(FMath::RoundToInt(LookSpeed * 10.f) + Steps, 2, 30) / 10.f;
+	GConfig->SetFloat(TEXT("Cradle"), TEXT("LookSpeed"), LookSpeed, GGameUserSettingsIni);
+	GConfig->Flush(false, GGameUserSettingsIni);
+}
+
+void AGTCharacter::PausePick()
+{
+	if (!UGameplayStatics::IsGamePaused(this)) return;
+	if (PauseRow == PauseBack) OnPause();
+	// Nothing is saved yet, so it asks.
+	else if (PauseRow == PauseQuit && bSureToQuit) UKismetSystemLibrary::QuitGame(this, Cast<APlayerController>(GetController()), EQuitPreference::Quit, false);
+	else if (PauseRow == PauseQuit) bSureToQuit = true;
 }
 
 // ---------------------------------------------------------------- stealth
@@ -492,7 +539,7 @@ void AGTCharacter::OnAttack()
 	if (IsBusy() || IsHiding()) return;
 	if (Held.IsValid()) { DropHeld(true); return; }
 	if (Gripped.IsValid()) return;
-	if (bAiming) Shoot(); else Swing();
+	if (bAiming) Shoot(); else if (!bInStory) Swing();
 }
 
 void AGTCharacter::OnReload()

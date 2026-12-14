@@ -129,6 +129,13 @@ public:
 	float ShotFocus = 0.f, ShotStop = 2.8f;
 	/** In a scene he may still look around with the mouse. */
 	bool bMayLook = false;
+	/** The opening is playing: no punches, and no jump back to the checkpoint, which would be in another place. */
+	bool bInStory = false;
+	/** The pause screen: what is picked on it, how fast he looks around, and whether he was asked once if he wants to quit. */
+	enum { PauseBack, PauseLook, PauseQuit, PauseRows };
+	int32 PauseRow = PauseBack;
+	float LookSpeed = 1.f;
+	bool bSureToQuit = false;
 	/** For a scene that moves him: run, take this, put down what he holds. */
 	void Hurry(bool bOn) { bWantsSprint = bOn; }
 	bool TakeNow(AGTInteractable* Item) { return Act.Take(this, Item); }
@@ -194,6 +201,9 @@ private:
 	void OnSweep();
 	void OnInteractStart();
 	void OnInteractEnd();
+	void OnPause();
+	void PauseMove(int32 Rows, int32 Steps);
+	void PausePick();
 	void OnRestart();
 	void OnSpin(const FInputActionValue& Value);
 	void TickHands(float DeltaTime);
