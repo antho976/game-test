@@ -24,7 +24,7 @@ for src, dst in (("micro_weave_plain_normal", "T_Fabric_Canvas_N"), ("micro_weav
 
 def master(name, cloth):
     path = f"{ROOT}/{name}"; m = unreal.load_asset(path) if EAL.does_asset_exist(path) else tools.create_asset(name, ROOT, unreal.Material, unreal.MaterialFactoryNew()); MEL.delete_all_material_expressions(m)
-    m.set_editor_property("used_with_skeletal_mesh", True); m.set_editor_property("two_sided", cloth)
+    m.set_editor_property("used_with_skeletal_mesh", True); m.set_editor_property("used_with_morph_targets", True); m.set_editor_property("two_sided", cloth)
     if cloth: m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_CLOTH)
     n = lambda c, x, y: MEL.create_material_expression(m, getattr(unreal, "MaterialExpression" + c), x, y)
     def link(a, o, b, i): assert MEL.connect_material_expressions(a, o, b, i), (a.get_name(), o, b.get_name(), i)
