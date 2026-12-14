@@ -189,5 +189,7 @@ public:
 private:
 	FGTPlayerSnapshot Snapshot;
 	FString ObjectiveAtCheckpoint;
+	/** How often he died since the last checkpoint. */
+	int32 DiedHere = 0;
 	FTimerHandle RespawnTimer;
 };

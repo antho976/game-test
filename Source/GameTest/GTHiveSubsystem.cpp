@@ -54,6 +54,8 @@ bool UGTHiveSubsystem::MayStrike()
 {
 	const float Now = GetWorld()->GetTimeSeconds();
 	if (Now < NextStrike) return false;
-	NextStrike = Now + 0.85f;
+	NextStrike = Now + Breather;
 	return true;
 }
+
+void UGTHiveSubsystem::SetBreather(int32 TimesDied) { Breather = TimesDied < 2 ? 0.85f : FMath::Min(1.7f + 0.4f * (TimesDied - 2), 2.5f); }

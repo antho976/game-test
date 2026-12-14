@@ -355,11 +355,14 @@ void AGTGameMode::SaveCheckpoint()
 		if (Checkpoints > 0) Hud->Notify(TEXT("CHECKPOINT"));
 	}
 	++Checkpoints;
+	DiedHere = 0;
+	GetWorld()->GetSubsystem<UGTHiveSubsystem>()->SetBreather(0);
 }
 
 void AGTGameMode::PlayerDied()
 {
 	++Deaths;
+	++DiedHere;
 	GetWorldTimerManager().SetTimer(RespawnTimer, this, &AGTGameMode::RestoreCheckpoint, 1.9f, false);
 }
 
@@ -390,6 +393,14 @@ void AGTGameMode::RestoreCheckpoint()
 	for (TActorIterator<AGTEnemy> It(GetWorld()); It; ++It) It->RestoreCheckpoint();
 	for (TActorIterator<AGTInteractable> It(GetWorld()); It; ++It) It->RestoreCheckpoint();
 	for (TActorIterator<AGTTrigger> It(GetWorld()); It; ++It) It->RestoreCheckpoint();
-	Player->RestoreSnapshot(Snapshot);
+	// A checkpoint reached with nothing left must not be a trap: whoever died gets enough to try again, and from the second time on a little more room. Nothing says so.
+	FGTPlayerSnapshot Back = Snapshot;
+	if (DiedHere > 0)
+	{
+		Back.Health = 100.f;
+		if (Back.bHasPistol) { const int32 All = FMath::Max(Back.Loaded + Back.Reserve, 6); Back.Loaded = FMath::Min(All, Player->MagazineSize); Back.Reserve = All - Back.Loaded; }
+	}
+	GetWorld()->GetSubsystem<UGTHiveSubsystem>()->SetBreather(DiedHere);
+	Player->RestoreSnapshot(Back);
 	if (AGTHud* Hud = AGTHud::Get(this)) Hud->SetObjective(ObjectiveAtCheckpoint);
 }

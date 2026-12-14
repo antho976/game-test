@@ -27,11 +27,13 @@ public:
 
 	/** Asked by one that is about to go for him. Yes means the others wait a moment. */
 	bool MayStrike();
+	/** The more often he died here, the longer they wait between blows. */
+	void SetBreather(int32 TimesDied);
 
 private:
 	void SpreadAlert(TWeakObjectPtr<AGTEnemy> Source, FVector PlayerLocation);
 
 	UPROPERTY() TArray<TObjectPtr<AGTEnemy>> Enemies;
 	TArray<FTimerHandle> Pending;
-	float NextStrike = 0.f;
+	float NextStrike = 0.f, Breather = 0.85f;
 };

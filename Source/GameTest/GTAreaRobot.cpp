@@ -13,6 +13,8 @@
 
 static TAutoConsoleVariable<int32> CVarQuiet(TEXT("gt.RobotQuiet"), 0, TEXT("1: the robot goes through the area crouched and fights only when it is found out."));
 
+static TAutoConsoleVariable<int32> CVarRounds(TEXT("gt.RobotRounds"), -1, TEXT("0 or more: the robot comes to the first checkpoint with this many rounds."));
+
 #define ROBOT(Format, ...) UE_LOG(LogTemp, Display, TEXT("ROBOT %5.1f ") TEXT(Format), Time, ##__VA_ARGS__)
 
 bool UGTAreaRobot::ShouldCreateSubsystem(UObject* Outer) const
@@ -223,11 +225,12 @@ void UGTAreaRobot::Tick(float DeltaTime)
 	const FVector Here = Him->GetActorLocation();
 	if (Game->FinishedAt >= 0.f) { LetGo(); bDone = true; ROBOT("FINISHED THE AREA: %d shots, %d killed, %d deaths, health %.0f", Game->Fired, Game->Killed(), Game->Deaths, Him->Health); FPlatformMisc::RequestExit(false); return; }
 	if (Time > 420.f) { LetGo(); bDone = true; ROBOT("GAVE UP at %.0f %.0f %.0f", Here.X, Here.Y, Here.Z); FPlatformMisc::RequestExit(false); return; }
-	if (Game->Deaths != LastDeaths) { LastDeaths = Game->Deaths; ROBOT("DIED at %.0f %.0f", Here.X, Here.Y); bPlanned = false; Todo.Reset(); LetGo(); }
+	if (Game->Deaths != LastDeaths) { LastDeaths = Game->Deaths; ROBOT("DIED at %.0f %.0f", Here.X, Here.Y); bBack = true; bPlanned = false; Todo.Reset(); LetGo(); }
 	if (Him->Health < LastHealth - 1.f) ROBOT("is hit, health %.0f", Him->Health);
 	LastHealth = Him->Health;
 	if (Game->Killed() != LastKilled) { LastKilled = Game->Killed(); ROBOT("has killed %d", LastKilled); }
 	Watch();
+	if (bBack && !Him->IsDead()) { bBack = false; ROBOT("is back with %d rounds, health %.0f", Him->Loaded + Him->Reserve, Him->Health); }
 	if (Him->IsDead() || !bPlanned) { Tried.Reset(); LetGo(); return; }
 
 	const bool bQuiet = CVarQuiet.GetValueOnGameThread() > 0;
@@ -277,7 +280,19 @@ void UGTAreaRobot::Tick(float DeltaTime)
 			return;
 		}
 	}
-	else if (Cast<AGTTrigger>(Goal) && !Cast<AGTTrigger>(Goal)->bFinish && Far < 70.f) { Next(TEXT("reached")); return; }
+	else if (Cast<AGTTrigger>(Goal) && !Cast<AGTTrigger>(Goal)->bFinish && Far < 70.f)
+	{
+		if (const int32 Rounds = CVarRounds.GetValueOnGameThread(); Rounds >= 0 && !bRobbed)
+		{
+			bRobbed = true;
+			Him->Loaded = FMath::Min(Rounds, Him->MagazineSize);
+			Him->Reserve = Rounds - Him->Loaded;
+			Game->SaveCheckpoint();
+			ROBOT("goes on with %d rounds", Rounds);
+		}
+		Next(TEXT("reached"));
+		return;
+	}
 	else if (OnGoal > 90.f && !Cast<AGTTrigger>(Goal)) { Next(TEXT("cannot get to")); return; }
 	WalkTo(Goal->GetActorLocation(), !bQuiet && Far > 400.f);
 	Was = Here;

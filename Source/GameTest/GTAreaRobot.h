@@ -50,6 +50,7 @@ private:
 	TMap<TWeakObjectPtr<AGTEnemy>, uint8> Moods;
 	FVector Hidden = FVector::ZeroVector, NoWay = FVector::ZeroVector;
 	TWeakObjectPtr<AActor> Listened, Lifted;
+	bool bRobbed = false, bBack = false;
 	float Waiting = 0.f;
 	bool bLeft = false, bDone = false, bPlanned = false;
 };
