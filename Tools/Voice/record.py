@@ -1,13 +1,14 @@
 """Records the spoken lines in Art/Voice/lines.json with Eleven v4, using the voices in Art/Voice/cast.json.
 Only lines whose text or voice changed are recorded again. Give line ids to force them: record.py M01 L03. --finish cuts and levels the takes already there
-The recordings are in Saved, so only the checkout that made them has them. Anywhere else this stops, unless told --all: record everything again.
+The takes that were picked are in Art/Voice/takes and are copied to Saved when they are missing there. If one is in neither, this stops, unless told --all: record everything again.
 Writes Saved/Voice/lines/<id>.wav and Source/GameTest/GTLines.inl (text, length and loudness of each line, for subtitles and mouths).
 Speech goes through the official CLI: npm install --prefix Saved/Tools/elevenlabs @elevenlabs/cli
 Run:  set -a; . ./.env; set +a; python3 Tools/Voice/record.py"""
-import array, concurrent.futures, hashlib, json, math, os, pathlib, re, subprocess, sys, urllib.request, wave
+import array, concurrent.futures, hashlib, json, math, os, pathlib, re, shutil, subprocess, sys, urllib.request, wave
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "Saved/Voice/lines"; OUT.mkdir(parents=True, exist_ok=True)
+KEPT = ROOT / "Art/Voice/takes"; KEPT.mkdir(exist_ok=True)
 LINES = json.load(open(ROOT / "Art/Voice/lines.json"))["lines"]
 CAST = json.load(open(ROOT / "Art/Voice/cast.json"))
 API, KEY = "https://api.elevenlabs.io", os.environ.get("ELEVENLABS_API_KEY", "")
@@ -82,6 +83,8 @@ def record(line):
     if not CAST[who]: return None
     voice, raw, wav, mark = CAST[who][1], OUT / f"{name}.mp3", OUT / f"{name}.wav", OUT / f"{name}.key"
     key = hashlib.sha1(f"{voice}|{text}|{STEADY}".encode()).hexdigest()
+    # A take that came with git has no note of what it was made from: it is the picked one.
+    if wav.exists() and not mark.exists(): mark.write_text(key)
     if wav.exists() and mark.exists() and mark.read_text() == key and name not in sys.argv[1:] and "--finish" not in sys.argv: return None
     takes, fresh = [], "--finish" not in sys.argv
     for k in range(TAKES):
@@ -109,13 +112,22 @@ def curve(name):
     return len(data) / rate, "".join(chr(97 + round(25 * min(1, (v / top) ** .7))) for v in r)
 
 
+def share(a, b, always):
+    """The picked take of every line."""
+    for n, *_ in LINES:
+        f = f"{n}.wav"
+        if (a / f).exists() and (always or not (b / f).exists()) and not ((b / f).exists() and (a / f).read_bytes() == (b / f).read_bytes()): shutil.copyfile(a / f, b / f)
+
+
 if __name__ == "__main__":
+    share(KEPT, OUT, False)
     away = [n for n, who, _ in LINES if CAST[who] and n not in sys.argv[1:] and not (OUT / f"{n}.wav").exists() and (ROOT / f"Content/Voice/V_{n}.uasset").exists()]
-    if away and "--all" not in sys.argv: sys.exit(f"{len(away)} lines are in the game, but their recordings are not in this checkout: {' '.join(away)}\nCopy Saved/Voice/lines from the checkout that made them. "
+    if away and "--all" not in sys.argv: sys.exit(f"{len(away)} lines are in the game, but their recordings are not in this checkout: {' '.join(away)}\nGet them with git lfs pull. "
                                                   "--all records them again: that costs money and replaces takes that were picked by ear.")
     with concurrent.futures.ThreadPoolExecutor(3) as x:
         for done in x.map(record, LINES):
             if done: print(done, flush=True)
+    share(OUT, KEPT, True)
     names = dict(elias="ELIAS", maria="MARIA", lily="LILY", official="SAFETY OFFICE", briggs="BRIGGS", soldier="SOLDIER", second="RADIO")
     rows = []
     for name, who, text in LINES:
