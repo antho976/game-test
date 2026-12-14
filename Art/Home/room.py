@@ -56,7 +56,7 @@ put(None, (2.35, .17, 1.553), kind="Device", device="KitchenStrip", on=True, glo
 put("SM_Lamp", (5.74, .215, .562), 24, "Prop", label="HOLD TO PICK UP", surface="Metal", mass=1.1, fragile="SmallLamp", id="Lamp")
 put(None, (5.74, .215, .562 + .245), 0, "Device", device="SmallLamp", on=True, glow="FILAMENT", parent="Lamp", light=dict(type="Point", at=(0, 0, 0), power=330, radius=5.0, kelvin=2350, source=.03))
 put(None, (.76, .16, 1.60), 0, "Device", device="FridgeLight", on=False, glow="LED", strip="SM_Fridge", hum="Fridge", light=dict(type="Point", at=(0, .12, -.10), power=170, radius=2.6, kelvin=5200, source=.03))
-put("SM_Screen", (5.05, 0, 1.36), 0, "Device", device="Screen", on=True, glow="SCREEN", label="SCREEN", hum="Tele", hum_volume=.30, light=dict(type="Rect", at=(0, .08, 0), power=240, radius=5.0, kelvin=7800, size=(1.3, .72), yaw=90, shadows=False))
+put("SM_Screen", (5.05, 0, 1.36), 0, "Device", device="Screen", on=True, glow="SCREEN", label="SCREEN", hum="Tele", hum_volume=.30, light=dict(type="Rect", at=(0, .08, 0), power=240, radius=5.0, kelvin=7800, size=(1.3, .72), yaw=90))
 put(None, (-1.2, 3.7, 2.40), kind="Device", device="Landing", on=True, own=True, glow="TUBE", strip="SM_Landing", hum="TubeHum", light=dict(type="Rect", at=(0, 0, 0), power=900, radius=5.5, kelvin=4600, size=(1.15, .03), pitch=-90))
 put("SM_Stream", (2.02, .264, 1.136), 0, "Water", device="Tap", pool="SM_SinkWater", pool_at=(2.02, .30, .732), rise=.115, hum="TapRun", hum_volume=.7)
 

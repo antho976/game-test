@@ -817,6 +817,8 @@ void AGTAmbience::BeginPlay()
 AGTSteam::AGTSteam()
 {
 	PrimaryActorTick.bCanEverTick = true;
+	// After the camera has moved, or it faces the last picture's camera for one picture after a cut.
+	PrimaryActorTick.TickGroup = TG_PostUpdateWork;
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 }
 

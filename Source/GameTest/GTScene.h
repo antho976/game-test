@@ -199,6 +199,8 @@ private:
 	UPROPERTY() TArray<TObjectPtr<AActor>> Worn;
 	/** On its way from his hand into the bag. */
 	UPROPERTY() TObjectPtr<AGTProp> Stowing;
+	/** What he is packing is in the bag and out of sight. */
+	void Packs();
 	UPROPERTY() TObjectPtr<AActor> Map;
 	UPROPERTY() TObjectPtr<class UStaticMeshComponent> Mist;
 	/** See Fill. */
@@ -225,7 +227,7 @@ private:
 	int32 Reached = 0;
 	float PulledAt = -1.f, Force = 0.f, DroppedAt = -1.f, RadioAt = -1.f;
 	FTransform GateOpen, LeverUp, MapOnWall;
-	FVector StepFrom = FVector::ZeroVector, StepEnd = FVector::ZeroVector, StowFrom = FVector::ZeroVector;
+	FVector StepFrom = FVector::ZeroVector, StepEnd = FVector::ZeroVector;
 	float StepYawFrom = 0.f, StepYaw = 0.f, StepAt = -1.f, StowAt = -1.f, MapAt = -1.f;
 	int32 Plates = 0, Glasses = 0, Packed = 0;
 	int32 NeedPlates = 3, NeedGlasses = 2;

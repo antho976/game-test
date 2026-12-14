@@ -364,7 +364,8 @@ AGTWeather::AGTWeather()
 	Flash->SetAttenuationRadius(16000.f);
 	Flash->SetLightColor(FLinearColor(1.f, 0.60f, 0.30f));
 	Flash->SetVolumetricScatteringIntensity(1.5f);
-	Flash->SetCastShadows(false);
+	// Without shadows it shines through his hair and turns it white.
+	Flash->SetCastShadows(true);
 }
 
 void AGTWeather::BeginPlay()
