@@ -2,7 +2,7 @@
 import os, subprocess
 import numpy as np
 from PIL import Image, ImageDraw
-HERE = os.path.dirname(os.path.abspath(__file__)); BODY = os.environ.get("ANIM_BODY", "/tmp/anim-body.npz"); _m = {}
+HERE = os.path.dirname(os.path.abspath(__file__)); BODY = os.environ.get("ANIM_BODY", HERE + "/../../Saved/AnimFbx/source/mesh.npz"); _m = {}
 
 
 def body():
