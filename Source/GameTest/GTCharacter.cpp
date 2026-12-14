@@ -851,12 +851,23 @@ void AGTCharacter::Direct(bool bOn)
 
 void AGTCharacter::Perform(const FString& Clip, bool bLoop, float BlendIn, float BlendOut, bool bLedHands)
 {
-	if (Clip.IsEmpty()) { if (UAnimInstance* Anim = GetMesh()->GetAnimInstance()) Anim->StopAllMontages(0.f); return; }
+	// On a cut the new pose has to be there at once, or the old one shows for a frame.
+	auto Refresh = [this]
+	{
+		// The body first: the head takes its place from it.
+		TArray<USkeletalMeshComponent*> Parts;
+		GetComponents(Parts);
+		Parts.Remove(GetMesh());
+		Parts.Insert(GetMesh(), 0);
+		for (USkeletalMeshComponent* Part : Parts) if (Part->GetSkeletalMeshAsset() && !Part->LeaderPoseComponent.IsValid()) { Part->TickAnimation(0.f, false); Part->RefreshBoneTransforms(); }
+	};
+	if (Clip.IsEmpty()) { if (UAnimInstance* Anim = GetMesh()->GetAnimInstance()) { Anim->StopAllMontages(0.f); Refresh(); } return; }
 	const FString Path = FString::Printf(TEXT("/Game/Characters/Elias/Anims/Acts/%s.%s"), *Clip, *Clip);
 	UAnimSequence* Move = LoadObject<UAnimSequence>(nullptr, *Path, nullptr, LOAD_Quiet | LOAD_NoWarn);
 	if (UAnimInstance* Anim = GetMesh()->GetAnimInstance(); Anim && Move)
 		// Without a blend at the end he holds the last pose until he is told something else.
 		if (UAnimMontage* Doing = Anim->PlaySlotAnimationAsDynamicMontage(Move, bLedHands ? TEXT("Upper") : TEXT("DefaultSlot"), BlendIn, BlendOut, 1.f, bLoop ? 10000 : 1); Doing && !bLoop && BlendOut <= 0.f) if (FAnimMontageInstance* Now = Anim->GetActiveInstanceForMontage(Doing)) Now->bEnableAutoBlendOut = false;
+	if (BlendIn <= 0.f) Refresh();
 }
 
 void AGTCharacter::SetShot(const FVector& At, const FRotator& Turn, float Fov, float Alpha, float Stops) { ShotStops = Stops; ShotAt = At; ShotTurn = Turn; ShotFov = Fov; ShotAlpha = Alpha; }
