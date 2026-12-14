@@ -1,6 +1,6 @@
 # Cradle: notes for every session
 
-Third-person action horror in Unreal 5.9 on Linux, C++, no Blueprints. The user directs, agents build. It is a learning
+Third-person action horror in Unreal 5.9 on Linux, game code in C++ (Blueprints only put the characters together). The user directs, agents build. It is a learning
 project; a real game comes after. Target: the most real picture that holds 30 fps at 1440p on a 12 GB RTX 4070.
 
 Everything below went wrong at least once. **Fixed** means the fix is in the repo, **Rule** means only you can prevent it,

@@ -26,6 +26,7 @@ From three days with several sessions on one machine. Sorted by how much it woul
 
 ## 6. A queue for pushing to `dev`
 **Problem:** each session rebases and tests alone. Nobody tests the sum, and one commit that didn't compile got through.
+**Already there:** Relay can check a push, but says "project has no build command". Setting it to `Tools/build.sh` in the project is a first step.
 **Feature:** `dev.submit`: Relay rebases, runs the project's check (`Tools/build.sh && Tools/check.sh`), pushes when it passes and tells the others what changed.
 
 ## 7. Restart after a kill
