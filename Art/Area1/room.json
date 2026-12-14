@@ -1,0 +1,12186 @@
+[
+{
+"mesh": "SM_Area1Road0",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PaveL0",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PaveR0",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1StreetWeeds0",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_Area1Road1",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PaveL1",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PaveR1",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1StreetWeeds1",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_Area1Road2",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PaveL2",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PaveR2",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1StreetWeeds2",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_Area1Road3",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PaveL3",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PaveR3",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1StreetWeeds3",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_Area1Road4",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PaveL4",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PaveR4",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1StreetWeeds4",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_Area1AlleyGround",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1AlleyWeeds",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesA",
+"at": [
+5.9347,
+-1.5154,
+0.0092
+],
+"rot": [
+0,
+0,
+144.25568544173714
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesA",
+"at": [
+-0.9397,
+6.9741,
+0.1347
+],
+"rot": [
+0,
+0,
+273.24874793884806
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesA",
+"at": [
+22.5407,
+-3.8798,
+-0.0152
+],
+"rot": [
+0,
+0,
+139.0929185096954
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesA",
+"at": [
+27.0336,
+2.4204,
+-0.0071
+],
+"rot": [
+0,
+0,
+209.35315617189835
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesB",
+"at": [
+2.9748,
+2.6763,
+-0.012
+],
+"rot": [
+0,
+0,
+262.41892554142987
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesB",
+"at": [
+28.8336,
+-4.1143,
+-0.0132
+],
+"rot": [
+0,
+0,
+252.77234948077037
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesA",
+"at": [
+31.25,
+0.1723,
+0.0214
+],
+"rot": [
+0,
+0,
+290.9239364054756
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesB",
+"at": [
+27.9853,
+3.9449,
+-0.0218
+],
+"rot": [
+0,
+0,
+12.115289810483642
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesA",
+"at": [
+6.917,
+-4.1016,
+-0.0621
+],
+"rot": [
+0,
+0,
+350.3066461975195
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesA",
+"at": [
+3.6236,
+4.1964,
+-0.0098
+],
+"rot": [
+0,
+0,
+147.6363522040771
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesB",
+"at": [
+13.6119,
+-3.982,
+-0.0178
+],
+"rot": [
+0,
+0,
+55.31629838624547
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesB",
+"at": [
+30.7762,
+-5.8702,
+0.1429
+],
+"rot": [
+0,
+0,
+236.954625893545
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesA",
+"at": [
+2.2262,
+-4.1006,
+-0.0141
+],
+"rot": [
+0,
+0,
+317.84581294252433
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesA",
+"at": [
+28.4116,
+-3.5915,
+-0.0087
+],
+"rot": [
+0,
+0,
+72.16540916222809
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesB",
+"at": [
+5.8394,
+4.1902,
+-0.0111
+],
+"rot": [
+0,
+0,
+185.21374420217214
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesB",
+"at": [
+1.165,
+-3.4715,
+-0.0194
+],
+"rot": [
+0,
+0,
+40.1023617308281
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesA",
+"at": [
+5.3925,
+1.9756,
+0.0026
+],
+"rot": [
+0,
+0,
+352.31542548837365
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesA",
+"at": [
+24.2138,
+6.1034,
+0.1351
+],
+"rot": [
+0,
+0,
+2.406682552702013
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesA",
+"at": [
+19.4609,
+-5.1593,
+0.14
+],
+"rot": [
+0,
+0,
+197.0418935344662
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesB",
+"at": [
+32.1881,
+-5.3289,
+0.1521
+],
+"rot": [
+0,
+0,
+234.49800211532403
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesB",
+"at": [
+1.8254,
+7.021,
+0.1417
+],
+"rot": [
+0,
+0,
+303.3495674344003
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesA",
+"at": [
+21.9519,
+6.3309,
+0.1262
+],
+"rot": [
+0,
+0,
+176.37921583777987
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_Area1ShopFront",
+"at": [
+20.65,
+-7.5,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1DoorFallen",
+"at": [
+21.3,
+-9.3,
+0.17
+],
+"rot": [
+1.5,
+-2,
+152
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1ShopFloor",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1ShopWalls",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1WestWall",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1ShopCeiling",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1BackFloor",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1BackWalls",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1BackCeiling",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1BackLitterRubble",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1AlleyWest",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1AlleyWires",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_StreetShopBakery",
+"at": [
+7.85,
+-7.5,
+0.14
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopShut",
+"at": [
+2.75,
+-7.5,
+0.14
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopEntry",
+"at": [
+-2.35,
+-7.5,
+0.14
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopLooted",
+"at": [
+-7.45,
+-7.5,
+0.14
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+-10.0,
+-17.0,
+0.14
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+-10.0,
+-17.0,
+0.79
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+7.85,
+-7.5,
+3.74
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+2.75,
+-7.5,
+3.74
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+-2.35,
+-7.5,
+3.74
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+-7.45,
+-7.5,
+3.74
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+-10.0,
+-17.0,
+3.74
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+7.85,
+-7.5,
+6.69
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayGreenA",
+"at": [
+2.75,
+-7.5,
+6.69
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayOpen",
+"at": [
+-2.35,
+-7.5,
+6.69
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+-7.45,
+-7.5,
+6.69
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+-10.0,
+-17.0,
+6.69
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+7.85,
+-7.5,
+9.64
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+2.75,
+-7.5,
+9.64
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+-2.35,
+-7.5,
+9.64
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+-7.45,
+-7.5,
+9.64
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+-10.0,
+-17.0,
+9.64
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+7.85,
+-7.5,
+12.59
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofB",
+"at": [
+2.75,
+-7.5,
+12.59
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+-2.35,
+-7.5,
+12.59
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+-7.45,
+-7.5,
+12.59
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+25.75,
+-7.5,
+3.6
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+20.65,
+-7.5,
+3.6
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+15.55,
+-7.5,
+3.6
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+28.3,
+-7.5,
+3.6
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+13.0,
+-17.0,
+3.6
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayOpen",
+"at": [
+25.75,
+-7.5,
+6.55
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+20.65,
+-7.5,
+6.55
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayGreenA",
+"at": [
+15.55,
+-7.5,
+6.55
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+28.3,
+-7.5,
+6.55
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+13.0,
+-17.0,
+6.55
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+25.75,
+-7.5,
+9.5
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+20.65,
+-7.5,
+9.5
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+15.55,
+-7.5,
+9.5
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+28.3,
+-7.5,
+9.5
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+13.0,
+-17.0,
+9.5
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+25.75,
+-7.5,
+12.45
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofB",
+"at": [
+20.65,
+-7.5,
+12.45
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+15.55,
+-7.5,
+12.45
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopEntry",
+"at": [
+41.05,
+-7.5,
+0.14
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopShut",
+"at": [
+35.95,
+-7.5,
+0.14
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopRammed",
+"at": [
+30.85,
+-7.5,
+0.14
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+43.6,
+-7.5,
+0.14
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+43.6,
+-7.5,
+0.79
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+41.05,
+-7.5,
+3.74
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+35.95,
+-7.5,
+3.74
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+30.85,
+-7.5,
+3.74
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+43.6,
+-7.5,
+3.74
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+41.05,
+-7.5,
+6.69
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayOpen",
+"at": [
+35.95,
+-7.5,
+6.69
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayBurntB",
+"at": [
+30.85,
+-7.5,
+6.69
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+43.6,
+-7.5,
+6.69
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornA",
+"at": [
+41.05,
+-7.5,
+9.64
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornB",
+"at": [
+35.95,
+-7.5,
+9.64
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+30.85,
+-7.5,
+9.64
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+43.6,
+-7.5,
+9.64
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetTopTornB",
+"at": [
+41.05,
+-7.5,
+12.59
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetTopTornA",
+"at": [
+35.95,
+-7.5,
+12.59
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+30.85,
+-7.5,
+12.59
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopEntry",
+"at": [
+-7.35,
+7.5,
+0.14
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopLooted",
+"at": [
+-2.25,
+7.5,
+0.14
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopShut",
+"at": [
+2.85,
+7.5,
+0.14
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopEntry",
+"at": [
+7.95,
+7.5,
+0.14
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-9.9,
+7.5,
+0.14
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-9.9,
+7.5,
+0.79
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+10.5,
+17.0,
+0.14
+],
+"rot": [
+0,
+0,
+360
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+10.5,
+17.0,
+0.79
+],
+"rot": [
+0,
+0,
+360
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+-7.35,
+7.5,
+3.74
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+-2.25,
+7.5,
+3.74
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayGreenA",
+"at": [
+2.85,
+7.5,
+3.74
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+7.95,
+7.5,
+3.74
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-9.9,
+7.5,
+3.74
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+10.5,
+17.0,
+3.74
+],
+"rot": [
+0,
+0,
+360
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+-7.35,
+7.5,
+6.69
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayOpen",
+"at": [
+-2.25,
+7.5,
+6.69
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+2.85,
+7.5,
+6.69
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornA",
+"at": [
+7.95,
+7.5,
+6.69
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-9.9,
+7.5,
+6.69
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+10.5,
+17.0,
+6.69
+],
+"rot": [
+0,
+0,
+360
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+-7.35,
+7.5,
+9.64
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+-2.25,
+7.5,
+9.64
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+2.85,
+7.5,
+9.64
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornB",
+"at": [
+7.95,
+7.5,
+9.64
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-9.9,
+7.5,
+9.64
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+10.5,
+17.0,
+9.64
+],
+"rot": [
+0,
+0,
+360
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+-7.35,
+7.5,
+12.59
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+-2.25,
+7.5,
+12.59
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetTopTornA",
+"at": [
+2.85,
+7.5,
+12.59
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetTopTornB",
+"at": [
+7.95,
+7.5,
+12.59
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopShut",
+"at": [
+13.05,
+7.5,
+0.14
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopBakery",
+"at": [
+18.15,
+7.5,
+0.14
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopEntry",
+"at": [
+23.25,
+7.5,
+0.14
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+10.5,
+7.5,
+0.14
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+10.5,
+7.5,
+0.79
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+25.8,
+17.0,
+0.14
+],
+"rot": [
+0,
+0,
+360
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+25.8,
+17.0,
+0.79
+],
+"rot": [
+0,
+0,
+360
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayPaintA",
+"at": [
+13.05,
+7.5,
+3.74
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBaySooted",
+"at": [
+18.15,
+7.5,
+3.74
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayPaintA",
+"at": [
+23.25,
+7.5,
+3.74
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+10.5,
+7.5,
+3.74
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+25.8,
+17.0,
+3.74
+],
+"rot": [
+0,
+0,
+360
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayPaintB",
+"at": [
+13.05,
+7.5,
+6.69
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayPaintA",
+"at": [
+18.15,
+7.5,
+6.69
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+23.25,
+7.5,
+6.69
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+10.5,
+7.5,
+6.69
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+25.8,
+17.0,
+6.69
+],
+"rot": [
+0,
+0,
+360
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayPaintA",
+"at": [
+13.05,
+7.5,
+9.64
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+18.15,
+7.5,
+9.64
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayPaintB",
+"at": [
+23.25,
+7.5,
+9.64
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+10.5,
+7.5,
+9.64
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+25.8,
+17.0,
+9.64
+],
+"rot": [
+0,
+0,
+360
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+13.05,
+7.5,
+12.59
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofB",
+"at": [
+18.15,
+7.5,
+12.59
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+23.25,
+7.5,
+12.59
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopEntry",
+"at": [
+28.35,
+7.5,
+0.14
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopShut",
+"at": [
+33.45,
+7.5,
+0.14
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopLooted",
+"at": [
+38.55,
+7.5,
+0.14
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopShut",
+"at": [
+43.65,
+7.5,
+0.14
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+25.8,
+7.5,
+0.14
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+25.8,
+7.5,
+0.79
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+46.2,
+17.0,
+0.14
+],
+"rot": [
+0,
+0,
+360
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+46.2,
+17.0,
+0.79
+],
+"rot": [
+0,
+0,
+360
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayGreenA",
+"at": [
+28.35,
+7.5,
+3.74
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+33.45,
+7.5,
+3.74
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+38.55,
+7.5,
+3.74
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+43.65,
+7.5,
+3.74
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+25.8,
+7.5,
+3.74
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+46.2,
+17.0,
+3.74
+],
+"rot": [
+0,
+0,
+360
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+28.35,
+7.5,
+6.69
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+33.45,
+7.5,
+6.69
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayOpen",
+"at": [
+38.55,
+7.5,
+6.69
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornB",
+"at": [
+43.65,
+7.5,
+6.69
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+25.8,
+7.5,
+6.69
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+46.2,
+17.0,
+6.69
+],
+"rot": [
+0,
+0,
+360
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornA",
+"at": [
+28.35,
+7.5,
+9.64
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+33.45,
+7.5,
+9.64
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+38.55,
+7.5,
+9.64
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornC",
+"at": [
+43.65,
+7.5,
+9.64
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+25.8,
+7.5,
+9.64
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+46.2,
+17.0,
+9.64
+],
+"rot": [
+0,
+0,
+360
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetTopTornA",
+"at": [
+28.35,
+7.5,
+12.59
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+33.45,
+7.5,
+12.59
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+38.55,
+7.5,
+12.59
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetTopTornB",
+"at": [
+43.65,
+7.5,
+12.59
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopShut",
+"at": [
+-13.2,
+-10.15,
+0.14
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopEntry",
+"at": [
+-13.2,
+-5.05,
+0.14
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopBakery",
+"at": [
+-13.2,
+0.05,
+0.14
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopLooted",
+"at": [
+-13.2,
+5.15,
+0.14
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopShut",
+"at": [
+-13.2,
+10.25,
+0.14
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-13.2,
+-12.7,
+0.14
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-13.2,
+-12.7,
+0.79
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-22.7,
+12.8,
+0.14
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-22.7,
+12.8,
+0.79
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+-13.2,
+-10.15,
+3.74
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+-13.2,
+-5.05,
+3.74
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayGreenA",
+"at": [
+-13.2,
+0.05,
+3.74
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayBurntB",
+"at": [
+-13.2,
+5.15,
+3.74
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+-13.2,
+10.25,
+3.74
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-13.2,
+-12.7,
+3.74
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-22.7,
+12.8,
+3.74
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+-13.2,
+-10.15,
+6.69
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayGreenA",
+"at": [
+-13.2,
+-5.05,
+6.69
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+-13.2,
+0.05,
+6.69
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayBurntA",
+"at": [
+-13.2,
+5.15,
+6.69
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+-13.2,
+10.25,
+6.69
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-13.2,
+-12.7,
+6.69
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-22.7,
+12.8,
+6.69
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+-13.2,
+-10.15,
+9.64
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayOpen",
+"at": [
+-13.2,
+-5.05,
+9.64
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+-13.2,
+0.05,
+9.64
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+-13.2,
+5.15,
+9.64
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+-13.2,
+10.25,
+9.64
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-13.2,
+-12.7,
+9.64
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-22.7,
+12.8,
+9.64
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+-13.2,
+-10.15,
+12.59
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+-13.2,
+-5.05,
+12.59
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+-13.2,
+0.05,
+12.59
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+-13.2,
+5.15,
+12.59
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayGreenA",
+"at": [
+-13.2,
+10.25,
+12.59
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-13.2,
+-12.7,
+12.59
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-22.7,
+12.8,
+12.59
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+-13.2,
+-10.15,
+15.54
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayGreenA",
+"at": [
+-13.2,
+-5.05,
+15.54
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+-13.2,
+0.05,
+15.54
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+-13.2,
+5.15,
+15.54
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+-13.2,
+10.25,
+15.54
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-13.2,
+-12.7,
+15.54
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-22.7,
+12.8,
+15.54
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+-13.2,
+-10.15,
+18.49
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+-13.2,
+-5.05,
+18.49
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofB",
+"at": [
+-13.2,
+0.05,
+18.49
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+-13.2,
+5.15,
+18.49
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+-13.2,
+10.25,
+18.49
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopEntry",
+"at": [
+52.5,
+10.15,
+0.14
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopShut",
+"at": [
+52.5,
+5.05,
+0.14
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopRammed",
+"at": [
+52.5,
+-0.05,
+0.14
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopBakery",
+"at": [
+52.5,
+-5.15,
+0.14
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopLooted",
+"at": [
+52.5,
+-10.25,
+0.14
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+52.5,
+12.7,
+0.14
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+52.5,
+12.7,
+0.79
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+62.0,
+-12.8,
+0.14
+],
+"rot": [
+0,
+0,
+270
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+62.0,
+-12.8,
+0.79
+],
+"rot": [
+0,
+0,
+270
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+52.5,
+10.15,
+3.74
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+52.5,
+5.05,
+3.74
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+52.5,
+-0.05,
+3.74
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+52.5,
+-5.15,
+3.74
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayGreenA",
+"at": [
+52.5,
+-10.25,
+3.74
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+52.5,
+12.7,
+3.74
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+62.0,
+-12.8,
+3.74
+],
+"rot": [
+0,
+0,
+270
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornB",
+"at": [
+52.5,
+10.15,
+6.69
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayOpen",
+"at": [
+52.5,
+5.05,
+6.69
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+52.5,
+-0.05,
+6.69
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+52.5,
+-5.15,
+6.69
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+52.5,
+-10.25,
+6.69
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+52.5,
+12.7,
+6.69
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+62.0,
+-12.8,
+6.69
+],
+"rot": [
+0,
+0,
+270
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornA",
+"at": [
+52.5,
+10.15,
+9.64
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+52.5,
+5.05,
+9.64
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+52.5,
+-0.05,
+9.64
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+52.5,
+-5.15,
+9.64
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornC",
+"at": [
+52.5,
+-10.25,
+9.64
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+52.5,
+12.7,
+9.64
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+62.0,
+-12.8,
+9.64
+],
+"rot": [
+0,
+0,
+270
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetTopTornA",
+"at": [
+52.5,
+10.15,
+12.59
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+52.5,
+5.05,
+12.59
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+52.5,
+-0.05,
+12.59
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetTopTornB",
+"at": [
+52.5,
+-5.15,
+12.59
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetTopTornA",
+"at": [
+52.5,
+-10.25,
+12.59
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetHeapC",
+"at": [
+-7.6,
+-4.6,
+-0.08
+],
+"rot": [
+0,
+0,
+80
+],
+"kind": "Static",
+"scale": 0.95,
+"wet": true
+},
+{
+"mesh": "SM_StreetHeapC",
+"at": [
+-7.0,
+2.0,
+-0.08
+],
+"rot": [
+0,
+0,
+100
+],
+"kind": "Static",
+"scale": 0.9,
+"wet": true
+},
+{
+"mesh": "SM_StreetHeapC",
+"at": [
+-7.8,
+7.0,
+-0.08
+],
+"rot": [
+0,
+0,
+75
+],
+"kind": "Static",
+"scale": 0.9,
+"wet": true
+},
+{
+"mesh": "SM_StreetHeapC",
+"at": [
+38.0,
+5.4,
+-0.08
+],
+"rot": [
+0,
+0,
+82
+],
+"kind": "Static",
+"scale": 0.95,
+"wet": true
+},
+{
+"mesh": "SM_StreetHeapC",
+"at": [
+41.6,
+-0.6,
+-0.08
+],
+"rot": [
+0,
+0,
+100
+],
+"kind": "Static",
+"scale": 1.0,
+"wet": true
+},
+{
+"mesh": "SM_StreetHeapC",
+"at": [
+41.0,
+-6.6,
+-0.08
+],
+"rot": [
+0,
+0,
+70
+],
+"kind": "Static",
+"scale": 0.95,
+"wet": true
+},
+{
+"mesh": "SM_StreetSlabC",
+"at": [
+-4.4,
+3.4,
+0.35
+],
+"rot": [
+8,
+24,
+20
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetSlabA",
+"at": [
+-4.5,
+-2.2,
+0.4
+],
+"rot": [
+6,
+-28,
+75
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetSlabC",
+"at": [
+-5.4,
+-5.4,
+1.2
+],
+"rot": [
+0,
+34,
+60
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetSlabA",
+"at": [
+35.6,
+2.6,
+0.45
+],
+"rot": [
+10,
+30,
+120
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetSlabB",
+"at": [
+36.2,
+6.4,
+0.9
+],
+"rot": [
+-12,
+20,
+30
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetHeapB",
+"at": [
+35.4,
+5.4,
+0.05
+],
+"rot": [
+0,
+0,
+40
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetHeapB",
+"at": [
+11.0,
+6.7,
+0.1
+],
+"rot": [
+0,
+0,
+12
+],
+"kind": "Static",
+"scale": 0.7,
+"wet": true
+},
+{
+"mesh": "SM_StreetHeapB",
+"at": [
+30.6,
+-6.5,
+0.1
+],
+"rot": [
+0,
+0,
+170
+],
+"kind": "Static",
+"scale": 0.75,
+"wet": true
+},
+{
+"mesh": "SM_StreetCarB",
+"at": [
+6.9,
+-3.0,
+-0.02
+],
+"rot": [
+0,
+0,
+4
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetCarC",
+"at": [
+13.35,
+2.4,
+-0.02
+],
+"rot": [
+0,
+0,
+177
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetTruck",
+"at": [
+24.7,
+5.45,
+0.12
+],
+"rot": [
+0,
+0,
+1.5
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBus",
+"at": [
+33.55,
+-1.65,
+0.05
+],
+"rot": [
+0.4,
+-0.5,
+91
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetCarE",
+"at": [
+-1.4,
+4.9,
+0.07
+],
+"rot": [
+3,
+0,
+24
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetCarF",
+"at": [
+36.9,
+-1.8,
+-0.02
+],
+"rot": [
+0,
+0,
+70
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetLamp",
+"at": [
+9.6,
+4.95,
+0.14
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetLampBent",
+"at": [
+29.6,
+-4.95,
+0.14
+],
+"rot": [
+0,
+0,
+100
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetTraffic",
+"at": [
+17.4,
+4.95,
+0.14
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetCaseA",
+"at": [
+9.8,
+-5.6,
+0.146
+],
+"rot": [
+0,
+0,
+35
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetCaseB",
+"at": [
+25.0,
+-5.4,
+0.146
+],
+"rot": [
+0,
+0,
+150
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShoes",
+"at": [
+16.4,
+-2.2,
+0.004
+],
+"rot": [
+0,
+0,
+20
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetPapers",
+"at": [
+22.4,
+-6.2,
+0.146
+],
+"rot": [
+0,
+0,
+30
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetPapers",
+"at": [
+4.2,
+0.6,
+0.004
+],
+"rot": [
+0,
+0,
+160
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetManhole",
+"at": [
+10.4,
+0.4,
+0.004
+],
+"rot": [
+0,
+0,
+20
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1YardNorthA",
+"at": [
+14.3,
+-25.3,
+0
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1YardNorthB",
+"at": [
+24.5,
+-25.3,
+0
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1YardWestA",
+"at": [
+9.2,
+-30.4,
+0
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1YardWestB",
+"at": [
+9.2,
+-40.6,
+0
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1YardEastA",
+"at": [
+29.6,
+-40.6,
+0
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1YardEastB",
+"at": [
+29.6,
+-30.4,
+0
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1YardSouthA",
+"at": [
+13.85,
+-45.7,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1YardSouthB",
+"at": [
+24.05,
+-45.7,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1YardGround0",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1YardGround1",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1YardGround2",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1YardGround3",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1YardDrain",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1YardApron",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1GalleryPillars",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1GalleryParapets",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1GalleryRoofA",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1GalleryRoofB",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1Dock",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1DockRoof",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1DockCage",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PlazaFloorW",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PlazaFloorE",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PlazaFloorN",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PlazaFloorS",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1MetroSteps",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1MetroWallW",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1MetroWallE",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1MetroCanopy",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PlazaRailing",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1FarLand",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PassageGround",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1GalleryFloor",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1PassageWest",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1PassageEast",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1PassageRoof",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1ShutterFrame",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1MetroLanding",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1GalleryRubbish",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1YardPuddles",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"shadow": false,
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_Area1YardWeeds0",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_Area1YardWeeds1",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_Area1YardWeeds2",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_Area1PlazaWeeds",
+"at": [
+0,
+0,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_Area1PlazaPortal",
+"at": [
+18.5,
+-57.7,
+0
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1MetroTotem",
+"at": [
+14.4,
+-62.4,
+0
+],
+"rot": [
+0,
+0,
+14
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesA",
+"at": [
+14.6,
+-36.6,
+-0.005
+],
+"rot": [
+0,
+0,
+20
+],
+"kind": "Static",
+"scale": 1,
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesB",
+"at": [
+21.2,
+-44.6,
+-0.0005
+],
+"rot": [
+0,
+0,
+80
+],
+"kind": "Static",
+"scale": 1,
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesB",
+"at": [
+27.6,
+-28.0,
+-0.0027
+],
+"rot": [
+0,
+0,
+140
+],
+"kind": "Static",
+"scale": 0.9,
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesA",
+"at": [
+16.6,
+-27.2,
+0.0037
+],
+"rot": [
+0,
+0,
+10
+],
+"kind": "Static",
+"scale": 1,
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesB",
+"at": [
+13.0,
+-59.4,
+0.006
+],
+"rot": [
+0,
+0,
+30
+],
+"kind": "Static",
+"scale": 1,
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesB",
+"at": [
+23.6,
+-70.0,
+0.006
+],
+"rot": [
+0,
+0,
+100
+],
+"kind": "Static",
+"scale": 1,
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesA",
+"at": [
+22.4,
+-59.0,
+0.006
+],
+"rot": [
+0,
+0,
+200
+],
+"kind": "Static",
+"scale": 0.9,
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesA",
+"at": [
+18.6,
+-55.8,
+0.006
+],
+"rot": [
+0,
+0,
+80
+],
+"kind": "Static",
+"scale": 0.8,
+"collision": false
+},
+{
+"mesh": "SM_StreetPapers",
+"at": [
+22.0,
+-31.6,
+0.004
+],
+"rot": [
+0,
+0,
+30
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetPapers",
+"at": [
+13.2,
+-60.6,
+0.004
+],
+"rot": [
+0,
+0,
+70
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+11.75,
+-25.3,
+3.6
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayGreenA",
+"at": [
+16.85,
+-25.3,
+3.6
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBaySooted",
+"at": [
+21.95,
+-25.3,
+3.6
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayBoarded",
+"at": [
+27.05,
+-25.3,
+3.6
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+9.2,
+-25.3,
+3.6
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+29.6,
+-15.8,
+3.6
+],
+"rot": [
+0,
+0,
+360
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayPaintA",
+"at": [
+11.75,
+-25.3,
+6.55
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayBurntB",
+"at": [
+16.85,
+-25.3,
+6.55
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+21.95,
+-25.3,
+6.55
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+27.05,
+-25.3,
+6.55
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+9.2,
+-25.3,
+6.55
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+29.6,
+-15.8,
+6.55
+],
+"rot": [
+0,
+0,
+360
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayGreenA",
+"at": [
+11.75,
+-25.3,
+9.5
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+16.85,
+-25.3,
+9.5
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+21.95,
+-25.3,
+9.5
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+27.05,
+-25.3,
+9.5
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+9.2,
+-25.3,
+9.5
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+29.6,
+-15.8,
+9.5
+],
+"rot": [
+0,
+0,
+360
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+11.75,
+-25.3,
+12.45
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+16.85,
+-25.3,
+12.45
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofB",
+"at": [
+21.95,
+-25.3,
+12.45
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+27.05,
+-25.3,
+12.45
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayGreenA",
+"at": [
+9.2,
+-43.15,
+3.6
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayBoarded",
+"at": [
+9.2,
+-38.05,
+3.6
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+9.2,
+-32.95,
+3.6
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayPaintA",
+"at": [
+9.2,
+-27.85,
+3.6
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+9.2,
+-45.7,
+3.6
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-0.3,
+-25.3,
+3.6
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+9.2,
+-43.15,
+6.55
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayPaintB",
+"at": [
+9.2,
+-38.05,
+6.55
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+9.2,
+-32.95,
+6.55
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBaySooted",
+"at": [
+9.2,
+-27.85,
+6.55
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+9.2,
+-45.7,
+6.55
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-0.3,
+-25.3,
+6.55
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+9.2,
+-43.15,
+9.5
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayOpen",
+"at": [
+9.2,
+-38.05,
+9.5
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayGreenA",
+"at": [
+9.2,
+-32.95,
+9.5
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+9.2,
+-27.85,
+9.5
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+9.2,
+-45.7,
+9.5
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-0.3,
+-25.3,
+9.5
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+9.2,
+-43.15,
+12.45
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayPaintA",
+"at": [
+9.2,
+-38.05,
+12.45
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+9.2,
+-32.95,
+12.45
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+9.2,
+-27.85,
+12.45
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+9.2,
+-45.7,
+12.45
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+-0.3,
+-25.3,
+12.45
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+9.2,
+-43.15,
+15.4
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofB",
+"at": [
+9.2,
+-38.05,
+15.4
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+9.2,
+-32.95,
+15.4
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+9.2,
+-27.85,
+15.4
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayPaintA",
+"at": [
+29.6,
+-27.85,
+3.6
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayOpen",
+"at": [
+29.6,
+-32.95,
+3.6
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+29.6,
+-38.05,
+3.6
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornB",
+"at": [
+29.6,
+-43.15,
+3.6
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+29.6,
+-25.3,
+3.6
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+39.1,
+-45.7,
+3.6
+],
+"rot": [
+0,
+0,
+270
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+29.6,
+-27.85,
+6.55
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+29.6,
+-32.95,
+6.55
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornA",
+"at": [
+29.6,
+-38.05,
+6.55
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetTopTornB",
+"at": [
+29.6,
+-43.15,
+6.55
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+29.6,
+-25.3,
+6.55
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayGreenA",
+"at": [
+29.6,
+-27.85,
+9.5
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+29.6,
+-32.95,
+9.5
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetTopTornA",
+"at": [
+29.6,
+-38.05,
+9.5
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+29.6,
+-25.3,
+9.5
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+29.6,
+-27.85,
+12.45
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofB",
+"at": [
+29.6,
+-32.95,
+12.45
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornB",
+"at": [
+27.05,
+-45.7,
+3.6
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayOpen",
+"at": [
+21.95,
+-45.7,
+3.6
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayGreenA",
+"at": [
+16.85,
+-45.7,
+3.6
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayPaintA",
+"at": [
+11.75,
+-45.7,
+3.6
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+29.6,
+-45.7,
+3.6
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+9.2,
+-55.2,
+3.6
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetTopTornB",
+"at": [
+27.05,
+-45.7,
+6.55
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornA",
+"at": [
+21.95,
+-45.7,
+6.55
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+16.85,
+-45.7,
+6.55
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+11.75,
+-45.7,
+6.55
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+9.2,
+-55.2,
+6.55
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetTopTornA",
+"at": [
+21.95,
+-45.7,
+9.5
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+16.85,
+-45.7,
+9.5
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayGreenA",
+"at": [
+11.75,
+-45.7,
+9.5
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+9.2,
+-55.2,
+9.5
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+16.85,
+-45.7,
+12.45
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofB",
+"at": [
+11.75,
+-45.7,
+12.45
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayOpen",
+"at": [
+13.4,
+-57.7,
+3.6
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBaySooted",
+"at": [
+18.5,
+-57.7,
+3.6
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+23.6,
+-57.7,
+3.6
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+10.85,
+-57.7,
+3.6
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+26.15,
+-48.2,
+3.6
+],
+"rot": [
+0,
+0,
+360
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+13.4,
+-57.7,
+6.55
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayBurntB",
+"at": [
+18.5,
+-57.7,
+6.55
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+23.6,
+-57.7,
+6.55
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+10.85,
+-57.7,
+6.55
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+26.15,
+-48.2,
+6.55
+],
+"rot": [
+0,
+0,
+360
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+13.4,
+-57.7,
+9.5
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+18.5,
+-57.7,
+9.5
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+23.6,
+-57.7,
+9.5
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+10.85,
+-57.7,
+9.5
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+26.15,
+-48.2,
+9.5
+],
+"rot": [
+0,
+0,
+360
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+13.4,
+-57.7,
+12.45
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofB",
+"at": [
+18.5,
+-57.7,
+12.45
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+23.6,
+-57.7,
+12.45
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopShut",
+"at": [
+13.4,
+-57.7,
+0
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopEntry",
+"at": [
+23.6,
+-57.7,
+0
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+11.0,
+-57.7,
+-0.1
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+11.0,
+-57.7,
+2.85
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+11.0,
+-57.7,
+5.8
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+11.0,
+-57.7,
+8.75
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+11.0,
+-67.2,
+-0.1
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+11.0,
+-67.2,
+2.85
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+11.0,
+-67.2,
+5.8
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+11.0,
+-67.2,
+8.75
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+26.0,
+-67.2,
+-0.1
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+26.0,
+-67.2,
+2.85
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+26.0,
+-67.2,
+5.8
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+26.0,
+-76.7,
+-0.1
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+26.0,
+-76.7,
+2.85
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+26.0,
+-76.7,
+5.8
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetShopShut",
+"at": [
+32.5,
+-86.55,
+-2.4
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetShopLooted",
+"at": [
+32.5,
+-91.65,
+-2.4
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetShopEntry",
+"at": [
+32.5,
+-96.75,
+-2.4
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetShopBakery",
+"at": [
+32.5,
+-101.85,
+-2.4
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetShopShut",
+"at": [
+32.5,
+-106.95,
+-2.4
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+32.5,
+-84.0,
+-2.4
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+32.5,
+-84.0,
+-1.75
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+42.0,
+-109.5,
+-2.4
+],
+"rot": [
+0,
+0,
+270
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+42.0,
+-109.5,
+-1.75
+],
+"rot": [
+0,
+0,
+270
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+32.5,
+-86.55,
+1.2
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+32.5,
+-91.65,
+1.2
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+32.5,
+-96.75,
+1.2
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayGreenA",
+"at": [
+32.5,
+-101.85,
+1.2
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+32.5,
+-106.95,
+1.2
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+32.5,
+-84.0,
+1.2
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+42.0,
+-109.5,
+1.2
+],
+"rot": [
+0,
+0,
+270
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+32.5,
+-86.55,
+4.15
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayOpen",
+"at": [
+32.5,
+-91.65,
+4.15
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayGreenA",
+"at": [
+32.5,
+-96.75,
+4.15
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+32.5,
+-101.85,
+4.15
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+32.5,
+-106.95,
+4.15
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+32.5,
+-84.0,
+4.15
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+42.0,
+-109.5,
+4.15
+],
+"rot": [
+0,
+0,
+270
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayGreenA",
+"at": [
+32.5,
+-86.55,
+7.1
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+32.5,
+-91.65,
+7.1
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+32.5,
+-96.75,
+7.1
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+32.5,
+-101.85,
+7.1
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornB",
+"at": [
+32.5,
+-106.95,
+7.1
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+32.5,
+-84.0,
+7.1
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+42.0,
+-109.5,
+7.1
+],
+"rot": [
+0,
+0,
+270
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+32.5,
+-86.55,
+10.05
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+32.5,
+-91.65,
+10.05
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+32.5,
+-96.75,
+10.05
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornA",
+"at": [
+32.5,
+-101.85,
+10.05
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetTopTornA",
+"at": [
+32.5,
+-106.95,
+10.05
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+32.5,
+-84.0,
+10.05
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+32.5,
+-86.55,
+13.0
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofB",
+"at": [
+32.5,
+-91.65,
+13.0
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetTopTornB",
+"at": [
+32.5,
+-96.75,
+13.0
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetTopTornA",
+"at": [
+32.5,
+-101.85,
+13.0
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetShopEntry",
+"at": [
+7.5,
+-106.95,
+-2.6
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetShopShut",
+"at": [
+7.5,
+-101.85,
+-2.6
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetShopLooted",
+"at": [
+7.5,
+-96.75,
+-2.6
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetShopShut",
+"at": [
+7.5,
+-91.65,
+-2.6
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetShopBakery",
+"at": [
+7.5,
+-86.55,
+-2.6
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+7.5,
+-109.5,
+-2.6
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+7.5,
+-109.5,
+-1.95
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+-2.0,
+-84.0,
+-2.6
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+-2.0,
+-84.0,
+-1.95
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+7.5,
+-106.95,
+1.0
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayPaintA",
+"at": [
+7.5,
+-101.85,
+1.0
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+7.5,
+-96.75,
+1.0
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+7.5,
+-91.65,
+1.0
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayPaintA",
+"at": [
+7.5,
+-86.55,
+1.0
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+7.5,
+-109.5,
+1.0
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+-2.0,
+-84.0,
+1.0
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayPaintA",
+"at": [
+7.5,
+-106.95,
+3.95
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayPaintB",
+"at": [
+7.5,
+-101.85,
+3.95
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+7.5,
+-96.75,
+3.95
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayPaintA",
+"at": [
+7.5,
+-91.65,
+3.95
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayBurntB",
+"at": [
+7.5,
+-86.55,
+3.95
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+7.5,
+-109.5,
+3.95
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+-2.0,
+-84.0,
+3.95
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornA",
+"at": [
+7.5,
+-106.95,
+6.9
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornB",
+"at": [
+7.5,
+-101.85,
+6.9
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayPaintA",
+"at": [
+7.5,
+-96.75,
+6.9
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+7.5,
+-91.65,
+6.9
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayPaintB",
+"at": [
+7.5,
+-86.55,
+6.9
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+7.5,
+-109.5,
+6.9
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+-2.0,
+-84.0,
+6.9
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetTopTornA",
+"at": [
+7.5,
+-101.85,
+9.85
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetTopTornB",
+"at": [
+7.5,
+-96.75,
+9.85
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+7.5,
+-91.65,
+9.85
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofB",
+"at": [
+7.5,
+-86.55,
+9.85
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetShopRammed",
+"at": [
+33.0,
+-120.55,
+-4.9
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetShopShut",
+"at": [
+33.0,
+-125.65,
+-4.9
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetShopLooted",
+"at": [
+33.0,
+-130.75,
+-4.9
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetShopEntry",
+"at": [
+33.0,
+-135.85,
+-4.9
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+33.0,
+-118.0,
+-4.9
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+33.0,
+-118.0,
+-4.25
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+42.5,
+-138.4,
+-4.9
+],
+"rot": [
+0,
+0,
+270
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+42.5,
+-138.4,
+-4.25
+],
+"rot": [
+0,
+0,
+270
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+33.0,
+-120.55,
+-1.3
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+33.0,
+-125.65,
+-1.3
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+33.0,
+-130.75,
+-1.3
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+33.0,
+-135.85,
+-1.3
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+33.0,
+-118.0,
+-1.3
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+42.5,
+-138.4,
+-1.3
+],
+"rot": [
+0,
+0,
+270
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornB",
+"at": [
+33.0,
+-120.55,
+1.65
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+33.0,
+-125.65,
+1.65
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+33.0,
+-130.75,
+1.65
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+33.0,
+-135.85,
+1.65
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+33.0,
+-118.0,
+1.65
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+42.5,
+-138.4,
+1.65
+],
+"rot": [
+0,
+0,
+270
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornA",
+"at": [
+33.0,
+-120.55,
+4.6
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayBurntB",
+"at": [
+33.0,
+-125.65,
+4.6
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+33.0,
+-130.75,
+4.6
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+33.0,
+-135.85,
+4.6
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+33.0,
+-118.0,
+4.6
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableA",
+"at": [
+42.5,
+-138.4,
+4.6
+],
+"rot": [
+0,
+0,
+270
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetTopTornA",
+"at": [
+33.0,
+-120.55,
+7.55
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetTopTornB",
+"at": [
+33.0,
+-125.65,
+7.55
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofB",
+"at": [
+33.0,
+-130.75,
+7.55
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+33.0,
+-135.85,
+7.55
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetShopShut",
+"at": [
+6.5,
+-139.85,
+-5.0
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetShopBakery",
+"at": [
+6.5,
+-134.75,
+-5.0
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetShopEntry",
+"at": [
+6.5,
+-129.65,
+-5.0
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetShopLooted",
+"at": [
+6.5,
+-124.55,
+-5.0
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+6.5,
+-142.4,
+-5.0
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+6.5,
+-142.4,
+-4.35
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+-3.0,
+-122.0,
+-5.0
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+-3.0,
+-122.0,
+-4.35
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+6.5,
+-139.85,
+-1.4
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+6.5,
+-134.75,
+-1.4
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayGreenA",
+"at": [
+6.5,
+-129.65,
+-1.4
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+6.5,
+-124.55,
+-1.4
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+6.5,
+-142.4,
+-1.4
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+-3.0,
+-122.0,
+-1.4
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaB",
+"at": [
+6.5,
+-139.85,
+1.55
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadB",
+"at": [
+6.5,
+-134.75,
+1.55
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayLoggiaA",
+"at": [
+6.5,
+-129.65,
+1.55
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornA",
+"at": [
+6.5,
+-124.55,
+1.55
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+6.5,
+-142.4,
+1.55
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableC",
+"at": [
+-3.0,
+-122.0,
+1.55
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayDeadA",
+"at": [
+6.5,
+-139.85,
+4.5
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornA",
+"at": [
+6.5,
+-134.75,
+4.5
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBayTornB",
+"at": [
+6.5,
+-129.65,
+4.5
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetTopTornB",
+"at": [
+6.5,
+-124.55,
+4.5
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetGableB",
+"at": [
+6.5,
+-142.4,
+4.5
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetRoofA",
+"at": [
+6.5,
+-139.85,
+7.45
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetTopTornA",
+"at": [
+6.5,
+-134.75,
+7.45
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetCarB",
+"at": [
+16.6,
+-86,
+-1.0158
+],
+"rot": [
+0,
+0,
+70
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetCarD",
+"at": [
+23.4,
+-92,
+-1.625
+],
+"rot": [
+0,
+0,
+110
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetBus",
+"at": [
+22.0,
+-108,
+-3.3145
+],
+"rot": [
+0,
+0,
+78
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetCarE",
+"at": [
+14.2,
+-101,
+-2.5159
+],
+"rot": [
+0,
+0,
+95
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetTruck",
+"at": [
+15.0,
+-124,
+-4.8678
+],
+"rot": [
+0,
+0,
+100
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetCarA",
+"at": [
+25.0,
+-121,
+-4.6352
+],
+"rot": [
+0,
+0,
+60
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetHeapA",
+"at": [
+9.5,
+-92,
+-1.51
+],
+"rot": [
+0,
+0,
+10
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetHeapB",
+"at": [
+29.8,
+-100,
+-2.4577
+],
+"rot": [
+0,
+0,
+60
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetHeapC",
+"at": [
+27.5,
+-138,
+-5.1782
+],
+"rot": [
+0,
+0,
+80
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetHeapC",
+"at": [
+11.0,
+-146,
+-5.1352
+],
+"rot": [
+0,
+0,
+30
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLamp",
+"at": [
+12.2,
+-90,
+-1.3787
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLamp",
+"at": [
+27.8,
+-104,
+-2.9566
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLamp",
+"at": [
+12.2,
+-118,
+-4.4363
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetPlaneTower",
+"at": [
+27.0,
+-232.0,
+-4.5
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_StreetPlane",
+"at": [
+27.0,
+-232.0,
+-4.5
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_StreetFarB",
+"at": [
+62,
+-110,
+-6.0
+],
+"rot": [
+0,
+0,
+20
+],
+"kind": "Static",
+"scale": 0.95,
+"collision": false
+},
+{
+"mesh": "SM_StreetFarD",
+"at": [
+-22,
+-92,
+-6.0
+],
+"rot": [
+0,
+0,
+-35
+],
+"kind": "Static",
+"scale": 1.0,
+"collision": false
+},
+{
+"mesh": "SM_StreetFarF",
+"at": [
+-48,
+-130,
+-6.0
+],
+"rot": [
+0,
+0,
+70
+],
+"kind": "Static",
+"scale": 0.9,
+"collision": false
+},
+{
+"mesh": "SM_StreetFarA",
+"at": [
+78,
+-142,
+-6.0
+],
+"rot": [
+0,
+0,
+10
+],
+"kind": "Static",
+"scale": 0.95,
+"collision": false
+},
+{
+"mesh": "SM_StreetFarD",
+"at": [
+60,
+-165,
+-6.0
+],
+"rot": [
+0,
+0,
+120
+],
+"kind": "Static",
+"scale": 1.1,
+"collision": false
+},
+{
+"mesh": "SM_StreetFarG",
+"at": [
+-60,
+-222,
+-6.0
+],
+"rot": [
+0,
+0,
+25
+],
+"kind": "Static",
+"scale": 1.0,
+"collision": false
+},
+{
+"mesh": "SM_StreetFarE",
+"at": [
+92,
+-258,
+-6.0
+],
+"rot": [
+0,
+0,
+-20
+],
+"kind": "Static",
+"scale": 1.0,
+"collision": false
+},
+{
+"mesh": "SM_StreetFarC",
+"at": [
+122,
+-240,
+-6.0
+],
+"rot": [
+0,
+0,
+40
+],
+"kind": "Static",
+"scale": 1.0,
+"collision": false
+},
+{
+"mesh": "SM_StreetFarB",
+"at": [
+-24,
+-290,
+-6.0
+],
+"rot": [
+0,
+0,
+200
+],
+"kind": "Static",
+"scale": 1.1,
+"collision": false
+},
+{
+"mesh": "SM_StreetFarA",
+"at": [
+-98,
+-305,
+-6.0
+],
+"rot": [
+0,
+0,
+60
+],
+"kind": "Static",
+"scale": 1.1,
+"collision": false
+},
+{
+"mesh": "SM_StreetFarD",
+"at": [
+48,
+-282,
+-6.0
+],
+"rot": [
+0,
+0,
+10
+],
+"kind": "Static",
+"scale": 1.3,
+"collision": false
+},
+{
+"mesh": "SM_StreetFarG",
+"at": [
+116,
+-330,
+-6.0
+],
+"rot": [
+0,
+0,
+160
+],
+"kind": "Static",
+"scale": 1.0,
+"collision": false
+},
+{
+"mesh": "SM_StreetFarF",
+"at": [
+-130,
+-250,
+-6.0
+],
+"rot": [
+0,
+0,
+30
+],
+"kind": "Static",
+"scale": 1.1,
+"collision": false
+},
+{
+"mesh": "SM_StreetFarC",
+"at": [
+76,
+-412,
+-6.0
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"scale": 1.15,
+"collision": false
+},
+{
+"mesh": "SM_StreetFarE",
+"at": [
+-42,
+-428,
+-6.0
+],
+"rot": [
+0,
+0,
+150
+],
+"kind": "Static",
+"scale": 1.2,
+"collision": false
+},
+{
+"mesh": "SM_StreetFarA",
+"at": [
+38,
+-478,
+-6.0
+],
+"rot": [
+0,
+0,
+200
+],
+"kind": "Static",
+"scale": 1.2,
+"collision": false
+},
+{
+"mesh": "SM_StreetFarC",
+"at": [
+-102,
+-498,
+-6.0
+],
+"rot": [
+0,
+0,
+10
+],
+"kind": "Static",
+"scale": 1.2,
+"collision": false
+},
+{
+"mesh": "SM_StreetFarB",
+"at": [
+168,
+-458,
+-6.0
+],
+"rot": [
+0,
+0,
+80
+],
+"kind": "Static",
+"scale": 1.3,
+"collision": false
+},
+{
+"mesh": "SM_StreetFarF",
+"at": [
+-12,
+-558,
+-6.0
+],
+"rot": [
+0,
+0,
+100
+],
+"kind": "Static",
+"scale": 1.4,
+"collision": false
+},
+{
+"mesh": "SM_Area1ShelfA",
+"at": [
+15.6,
+-11.4,
+0.15
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1ShelfC",
+"at": [
+18.1,
+-11.4,
+0.15
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1ShelfB",
+"at": [
+23.2,
+-11.4,
+0.15
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1ShelfA",
+"at": [
+25.7,
+-11.4,
+0.15
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1CounterC",
+"at": [
+16.1,
+-14.7,
+0.15
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1CounterB",
+"at": [
+19.1,
+-14.7,
+0.15
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1CounterA",
+"at": [
+22.1,
+-14.7,
+0.15
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1Drawers",
+"at": [
+18.72,
+-16.4,
+0.15
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1WallShelfB",
+"at": [
+20.93,
+-16.395,
+0.15
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1Drawers",
+"at": [
+23.14,
+-16.4,
+0.15
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1WallShelfA",
+"at": [
+25.35,
+-16.395,
+0.15
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1WallShelfA",
+"at": [
+13.41,
+-9.65,
+0.15
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1WallShelfB",
+"at": [
+13.41,
+-12.08,
+0.15
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1WallShelfB",
+"at": [
+27.89,
+-9.62,
+0.15
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1WallShelfA",
+"at": [
+27.89,
+-12.04,
+0.15
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1WallShelfB",
+"at": [
+27.89,
+-14.46,
+0.15
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1Scales",
+"at": [
+22.35,
+-8.12,
+0.15
+],
+"rot": [
+0,
+0,
+-95
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1Stool",
+"at": [
+20.3,
+-15.5,
+0.15
+],
+"rot": [
+0,
+0,
+40
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1Basket",
+"at": [
+19.6,
+-9.3,
+0.15
+],
+"rot": [
+0,
+0,
+75
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1Basket",
+"at": [
+24.6,
+-8.6,
+0.15
+],
+"rot": [
+0,
+0,
+210
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1LitterA",
+"at": [
+16.9,
+-10.6,
+0.15
+],
+"rot": [
+0,
+0,
+20
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1LitterB",
+"at": [
+19.2,
+-12.4,
+0.15
+],
+"rot": [
+0,
+0,
+100
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1LitterC",
+"at": [
+21.9,
+-10.9,
+0.15
+],
+"rot": [
+0,
+0,
+200
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1LitterA",
+"at": [
+24.4,
+-11.7,
+0.15
+],
+"rot": [
+0,
+0,
+80
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1LitterB",
+"at": [
+26.7,
+-10.2,
+0.15
+],
+"rot": [
+0,
+0,
+265
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1LitterC",
+"at": [
+21.0,
+-15.6,
+0.15
+],
+"rot": [
+0,
+0,
+5
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1LitterA",
+"at": [
+17.9,
+-15.7,
+0.15
+],
+"rot": [
+0,
+0,
+170
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1LitterB",
+"at": [
+25.6,
+-15.6,
+0.15
+],
+"rot": [
+0,
+0,
+30
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1LitterC",
+"at": [
+14.5,
+-10.9,
+0.15
+],
+"rot": [
+0,
+0,
+280
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1LitterA",
+"at": [
+22.5,
+-8.9,
+0.15
+],
+"rot": [
+0,
+0,
+140
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1LitterB",
+"at": [
+16.9,
+-13.7,
+0.15
+],
+"rot": [
+0,
+0,
+60
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1LitterC",
+"at": [
+25.0,
+-14.0,
+0.15
+],
+"rot": [
+0,
+0,
+310
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1GlassLitter",
+"at": [
+14.9,
+-8.4,
+0.15
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1GlassLitter",
+"at": [
+16.6,
+-8.3,
+0.15
+],
+"rot": [
+0,
+0,
+130
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1GlassLitter",
+"at": [
+20.9,
+-8.3,
+0.15
+],
+"rot": [
+0,
+0,
+60
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1GlassLitter",
+"at": [
+15.4,
+-6.9,
+0.14
+],
+"rot": [
+0,
+0,
+200
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1GlassLitter",
+"at": [
+24.2,
+-8.3,
+0.15
+],
+"rot": [
+0,
+0,
+250
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1CeilingTile",
+"at": [
+16.9,
+-9.2,
+0.15
+],
+"rot": [
+0,
+0,
+30
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1CeilingTile",
+"at": [
+21.4,
+-12.8,
+0.15
+],
+"rot": [
+0,
+0,
+75
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1CeilingTile",
+"at": [
+24.6,
+-13.3,
+0.15
+],
+"rot": [
+0,
+0,
+190
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1CeilingTile",
+"at": [
+19.9,
+-10.4,
+0.15
+],
+"rot": [
+0,
+0,
+250
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1Gurney",
+"at": [
+18.9,
+-17.17,
+0.15
+],
+"rot": [
+0,
+0,
+2
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1WheelChair",
+"at": [
+25.5,
+-19.9,
+0.15
+],
+"rot": [
+0,
+0,
+35
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1StoreRack",
+"at": [
+13.47,
+-23.9,
+0.15
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1StoreRack",
+"at": [
+17.35,
+-21.65,
+0.15
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1Fridge",
+"at": [
+18.08,
+-24.66,
+0.15
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1Sink",
+"at": [
+13.2,
+-20.4,
+0.15
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1Bench",
+"at": [
+24.22,
+-21.8,
+0.15
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_HideTable",
+"at": [
+21.5,
+-22.45,
+0.15
+],
+"rot": [
+0,
+0,
+4
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1LockerOpen",
+"at": [
+20.2,
+-24.8,
+0.15
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1Stool",
+"at": [
+22.5,
+-21.5,
+0.15
+],
+"rot": [
+0,
+0,
+110
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_HideCup",
+"at": [
+21.2,
+-22.3,
+0.9
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_HideRadio",
+"at": [
+21.85,
+-22.55,
+0.9
+],
+"rot": [
+0,
+0,
+-100
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_HideCarton",
+"at": [
+14.4,
+-19.7,
+0.15
+],
+"rot": [
+0,
+0,
+15
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_HideCarton",
+"at": [
+16.0,
+-21.75,
+0.15
+],
+"rot": [
+0,
+0,
+78
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_HideBucket",
+"at": [
+27.5,
+-20.9,
+0.15
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_HideCabinet",
+"at": [
+27.75,
+-22.7,
+0.15
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1LitterB",
+"at": [
+15.4,
+-18.2,
+0.15
+],
+"rot": [
+0,
+0,
+40
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1LitterC",
+"at": [
+20.9,
+-18.0,
+0.15
+],
+"rot": [
+0,
+0,
+200
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1LitterA",
+"at": [
+26.6,
+-18.2,
+0.15
+],
+"rot": [
+0,
+0,
+120
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1LitterB",
+"at": [
+15.5,
+-20.6,
+0.15
+],
+"rot": [
+0,
+0,
+300
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1LitterC",
+"at": [
+16.6,
+-23.7,
+0.15
+],
+"rot": [
+0,
+0,
+80
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1LitterA",
+"at": [
+22.9,
+-23.9,
+0.15
+],
+"rot": [
+0,
+0,
+10
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1LitterB",
+"at": [
+20.0,
+-20.6,
+0.15
+],
+"rot": [
+0,
+0,
+150
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1LitterC",
+"at": [
+26.2,
+-22.0,
+0.15
+],
+"rot": [
+0,
+0,
+250
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1Barrier",
+"at": [
+17.4,
+-3.15,
+0
+],
+"rot": [
+0,
+0,
+92
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1Barrier",
+"at": [
+23.6,
+-0.15,
+0
+],
+"rot": [
+0,
+0,
+86
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetBarricadeA",
+"at": [
+30.2,
+1.4,
+0
+],
+"rot": [
+0,
+0,
+70
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1BinA",
+"at": [
+22.9,
+-6.9,
+0.14
+],
+"rot": [
+0,
+0,
+100
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1BinA",
+"at": [
+2.6,
+6.7,
+0.14
+],
+"rot": [
+0,
+0,
+-80
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1CrateStack",
+"at": [
+28.9,
+-6.7,
+0.14
+],
+"rot": [
+0,
+0,
+12
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1Dumpster",
+"at": [
+11.02,
+-12.4,
+0.01
+],
+"rot": [
+0,
+0,
+2
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1Crates",
+"at": [
+11.7,
+-15.75,
+0
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1Pallets",
+"at": [
+12.46,
+-22.45,
+0
+],
+"rot": [
+0,
+0,
+4
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1BinA",
+"at": [
+10.86,
+-10.3,
+0
+],
+"rot": [
+0,
+0,
+12
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1AirUnit",
+"at": [
+12.8,
+-13.0,
+2.3
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1MeterBox",
+"at": [
+13.0,
+-20.4,
+0.75
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetPapers",
+"at": [
+11.8,
+-14.2,
+0.012
+],
+"rot": [
+0,
+0,
+60
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesA",
+"at": [
+11.9,
+-19.6,
+0.012
+],
+"rot": [
+0,
+0,
+10
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesB",
+"at": [
+11.2,
+-23.9,
+0.012
+],
+"rot": [
+0,
+0,
+110
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_Area1Van",
+"at": [
+18.55,
+-33.5,
+0.0
+],
+"rot": [
+0,
+0,
+181.5
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetCarD",
+"at": [
+22.15,
+-40.1,
+0
+],
+"rot": [
+0,
+0,
+93
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_StreetCarA",
+"at": [
+16.1,
+-39.4,
+0
+],
+"rot": [
+0,
+0,
+176
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PlanterA",
+"at": [
+16.1,
+-29.45,
+0
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PlanterB",
+"at": [
+22.1,
+-29.35,
+0
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PlanterA",
+"at": [
+22.1,
+-44.75,
+0
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1Barrier",
+"at": [
+22.6,
+-33.95,
+0
+],
+"rot": [
+0,
+0,
+88
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1Barrier",
+"at": [
+19.25,
+-37.4,
+0
+],
+"rot": [
+0,
+0,
+1
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1BinA",
+"at": [
+9.72,
+-38.0,
+0
+],
+"rot": [
+0,
+0,
+3
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1BinA",
+"at": [
+9.74,
+-38.68,
+0
+],
+"rot": [
+0,
+0,
+-5
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1CrateStack",
+"at": [
+26.5,
+-36.9,
+1.0
+],
+"rot": [
+0,
+0,
+8
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1StoreRack",
+"at": [
+29.2,
+-41.2,
+1.0
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1GasBottles",
+"at": [
+26.1,
+-42.5,
+1.0
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_HideCarton",
+"at": [
+28.3,
+-39.5,
+1.0
+],
+"rot": [
+0,
+0,
+30
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_HidePallet",
+"at": [
+27.6,
+-33.2,
+1.0
+],
+"rot": [
+0,
+0,
+12
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_StreetLeavesA",
+"at": [
+14.4,
+-28.6,
+0.012
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesB",
+"at": [
+20.0,
+-31.4,
+0.012
+],
+"rot": [
+0,
+0,
+80
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesA",
+"at": [
+24.8,
+-44.8,
+0.012
+],
+"rot": [
+0,
+0,
+190
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesB",
+"at": [
+17.0,
+-44.2,
+0.012
+],
+"rot": [
+0,
+0,
+250
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesA",
+"at": [
+24.6,
+-30.6,
+0.012
+],
+"rot": [
+0,
+0,
+300
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_StreetLeavesB",
+"at": [
+14.2,
+-36.2,
+0.012
+],
+"rot": [
+0,
+0,
+120
+],
+"kind": "Static",
+"collision": false,
+"wet": true
+},
+{
+"mesh": "SM_Area1BinA",
+"at": [
+17.6,
+-49.72,
+0
+],
+"rot": [
+0,
+0,
+4
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1BinA",
+"at": [
+17.6,
+-50.32,
+0
+],
+"rot": [
+0,
+0,
+-3
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1CrateStack",
+"at": [
+19.34,
+-53.5,
+0
+],
+"rot": [
+0,
+0,
+5
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_StreetPapers",
+"at": [
+18.6,
+-51.8,
+0.012
+],
+"rot": [
+0,
+0,
+20
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1LitterC",
+"at": [
+18.2,
+-55.4,
+0.01
+],
+"rot": [
+0,
+0,
+70
+],
+"kind": "Static",
+"collision": false
+},
+{
+"mesh": "SM_Area1CrossSign",
+"at": [
+18.1,
+-7.33,
+3.78
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PosterHours",
+"at": [
+19.18,
+-7.488,
+1.42
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PosterC",
+"at": [
+22.35,
+-7.49,
+1.45
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PosterC",
+"at": [
+10.415,
+-8.6,
+1.5
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1PosterA",
+"at": [
+17.95,
+7.49,
+1.35
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1TubeLamp",
+"at": [
+20.6,
+-15.6,
+2.5
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1TubeLampDead",
+"at": [
+17.0,
+-11.4,
+2.5
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1TubeLampDead",
+"at": [
+24.5,
+-11.2,
+2.5
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1PosterA",
+"at": [
+15.25,
+-16.592,
+1.35
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1PosterB",
+"at": [
+14.35,
+-16.592,
+1.35
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1SignStaff",
+"at": [
+16.6,
+-16.592,
+2.51
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1TubeLamp",
+"at": [
+22.4,
+-17.9,
+2.35
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1TubeLampDead",
+"at": [
+15.9,
+-22.2,
+2.35
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1TubeLampDead",
+"at": [
+21.4,
+-22.5,
+2.35
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1ExitSign",
+"at": [
+26.4,
+-25.062,
+2.55
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1CableRun",
+"at": [
+21.2,
+-16.802,
+1.6
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1CableRun",
+"at": [
+18.4,
+-22.6,
+1.75
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1PosterB",
+"at": [
+24.6,
+-16.808,
+1.4
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1SignFire",
+"at": [
+19.4,
+-16.808,
+1.75
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1SignStaff",
+"at": [
+21.6,
+-18.992,
+2.49
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1SignVoltage",
+"at": [
+13.212,
+-18.95,
+1.75
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1PosterNote",
+"at": [
+22.62,
+-19.208,
+1.6
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1PosterMetro",
+"at": [
+18.708,
+-22.4,
+1.4
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1PosterHours",
+"at": [
+24.488,
+-20.4,
+1.5
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1SignNoEntry",
+"at": [
+25.1,
+-25.092,
+1.6
+],
+"rot": [
+0,
+0,
+90
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1SignDeliveries",
+"at": [
+12.988,
+-16.6,
+2.45
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1SignVoltage",
+"at": [
+12.988,
+-19.55,
+1.6
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1Ivy",
+"at": [
+10.42,
+-18.3,
+0.9
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1CableRun",
+"at": [
+12.985,
+-22.0,
+1.7
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1MastLamp",
+"at": [
+19.8,
+-35.9,
+0
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1WallLamp",
+"at": [
+29.58,
+-34.4,
+2.95
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1WallLamp",
+"at": [
+24.95,
+-25.34,
+2.75
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1SignDeliveries",
+"at": [
+29.585,
+-36.6,
+3.1
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1SignGas",
+"at": [
+25.585,
+-41.6,
+2.3
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1Ivy",
+"at": [
+14.4,
+-25.33,
+1.3
+],
+"rot": [
+0,
+0,
+-90
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1Ivy",
+"at": [
+9.215,
+-44.0,
+3.4
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static",
+"wet": true
+},
+{
+"mesh": "SM_Area1WallLamp",
+"at": [
+17.22,
+-51.6,
+2.3
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1PosterMetro",
+"at": [
+19.785,
+-48.6,
+1.3
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1PosterA",
+"at": [
+17.212,
+-47.4,
+1.25
+],
+"rot": [
+0,
+0,
+0
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1PosterD",
+"at": [
+19.785,
+-50.4,
+1.45
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static"
+},
+{
+"mesh": "SM_Area1SignNoEntry",
+"at": [
+19.785,
+-55.9,
+1.7
+],
+"rot": [
+0,
+0,
+180
+],
+"kind": "Static"
+}
+]

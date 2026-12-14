@@ -1,0 +1,1905 @@
+{
+ "Area1ConcreteCobble": {
+  "set": "Area1Cobble",
+  "params": {
+   "Tiles": 0.5,
+   "Tint": [
+    0.46,
+    0.47,
+    0.48
+   ],
+   "Vary": 0,
+   "Blotch": 0.45,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.3,
+    0.29,
+    0.25
+   ],
+   "Dust": 0.15,
+   "Smear": 0.4,
+   "Wear": 0.15,
+   "WearTint": [
+    0.2,
+    0.195,
+    0.18
+   ],
+   "WearRough": 0.7,
+   "RMin": 0.12,
+   "RMax": 0.8,
+   "BumpAmount": 1.3,
+   "WearTiles": 0.2
+  }
+ },
+ "Area1ConcreteTile": {
+  "set": "Area1FloorTile",
+  "params": {
+   "Tiles": 0.5,
+   "Tint": [
+    0.5,
+    0.52,
+    0.47
+   ],
+   "Recolor": 0.55,
+   "Lum": 0.16,
+   "Contrast": 0.9,
+   "Vary": 0.12,
+   "Blotch": 0.45,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.3,
+    0.29,
+    0.25
+   ],
+   "Dust": 0.15,
+   "Smear": 0.3,
+   "Wear": 0.35,
+   "WearTint": [
+    0.22,
+    0.21,
+    0.19
+   ],
+   "WearRough": 0.9,
+   "RMin": 0.12,
+   "RMax": 0.75,
+   "BumpAmount": 1.1,
+   "WearTiles": 0.25
+  }
+ },
+ "Area1ConcreteFloor": {
+  "set": "Concrete",
+  "params": {
+   "Tiles": 0.4545,
+   "Tint": [
+    0.3,
+    0.3,
+    0.285
+   ],
+   "Recolor": 0.6,
+   "Lum": 0.3,
+   "Vary": 0.12,
+   "Blotch": 0.45,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.3,
+    0.29,
+    0.25
+   ],
+   "Dust": 0.15,
+   "Smear": 0.3,
+   "Wear": 0.3,
+   "WearTint": [
+    0.22,
+    0.21,
+    0.19
+   ],
+   "WearRough": 0.9,
+   "RMin": 0.18,
+   "RMax": 0.85,
+   "BumpAmount": 1.1,
+   "WearTiles": 0.22
+  }
+ },
+ "Area1ConcreteWallTile": {
+  "set": "Area1WallTile",
+  "params": {
+   "Tiles": 0.7874,
+   "Tint": [
+    0.8,
+    0.83,
+    0.78
+   ],
+   "Vary": 0.04,
+   "Blotch": 0.45,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.3,
+    0.29,
+    0.25
+   ],
+   "Dust": 0.15,
+   "Smear": 0.3,
+   "Wear": 0.25,
+   "WearTint": [
+    0.26,
+    0.25,
+    0.22
+   ],
+   "WearRough": 0.95,
+   "RMin": 0.08,
+   "RMax": 0.6,
+   "BumpAmount": 1.2,
+   "WearTiles": 0.3
+  }
+ },
+ "Area1ConcretePeelGreen": {
+  "set": "Area1Peel",
+  "params": {
+   "Tiles": 0.5556,
+   "Tint": [
+    0.205,
+    0.275,
+    0.215
+   ],
+   "Recolor": 0.78,
+   "Lum": 0.17,
+   "Contrast": 1.0,
+   "Vary": 0.12,
+   "Blotch": 0.45,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.3,
+    0.29,
+    0.25
+   ],
+   "Dust": 0.15,
+   "Smear": 0.3,
+   "Wear": 0.45,
+   "WearTint": [
+    0.31,
+    0.3,
+    0.265
+   ],
+   "WearRough": 0.95,
+   "RMin": 0.28,
+   "RMax": 0.85,
+   "BumpAmount": 1.6,
+   "WearTiles": 0.3
+  }
+ },
+ "Area1ConcretePeelBone": {
+  "set": "Area1Peel",
+  "params": {
+   "Tiles": 0.5556,
+   "Tint": [
+    0.44,
+    0.425,
+    0.36
+   ],
+   "Recolor": 0.85,
+   "Lum": 0.17,
+   "Contrast": 0.9,
+   "Vary": 0.12,
+   "Blotch": 0.45,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.3,
+    0.29,
+    0.25
+   ],
+   "Dust": 0.15,
+   "Smear": 0.3,
+   "Wear": 0.45,
+   "WearTint": [
+    0.27,
+    0.26,
+    0.23
+   ],
+   "WearRough": 0.95,
+   "RMin": 0.35,
+   "RMax": 0.9,
+   "BumpAmount": 1.6,
+   "WearTiles": 0.3
+  }
+ },
+ "Area1ConcreteBrick": {
+  "set": "Area1BrickWorn",
+  "params": {
+   "Tiles": 0.5,
+   "Tint": [
+    0.62,
+    0.6,
+    0.6
+   ],
+   "Vary": 0,
+   "Blotch": 0.45,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.3,
+    0.29,
+    0.25
+   ],
+   "Dust": 0.15,
+   "Smear": 0.3,
+   "Wear": 0.2,
+   "WearTint": [
+    0.3,
+    0.28,
+    0.25
+   ],
+   "WearRough": 0.95,
+   "RMin": 0.3,
+   "RMax": 1.0,
+   "BumpAmount": 1.5,
+   "WearTiles": 0.2
+  }
+ },
+ "Area1ConcreteBrickPaint": {
+  "set": "Area1BrickPaint",
+  "params": {
+   "Tiles": 0.5556,
+   "Tint": [
+    0.3,
+    0.33,
+    0.31
+   ],
+   "Recolor": 0.8,
+   "Lum": 0.33,
+   "Contrast": 1.2,
+   "Vary": 0,
+   "Blotch": 0.45,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.3,
+    0.29,
+    0.25
+   ],
+   "Dust": 0.15,
+   "Smear": 0.3,
+   "Wear": 0.5,
+   "WearTint": [
+    0.25,
+    0.16,
+    0.11
+   ],
+   "WearRough": 0.95,
+   "RMin": 0.3,
+   "RMax": 0.95,
+   "BumpAmount": 1.5,
+   "WearTiles": 0.25
+  }
+ },
+ "Area1ConcreteMossy": {
+  "set": "Area1Mossy",
+  "params": {
+   "Tiles": 0.5556,
+   "Tint": [
+    0.78,
+    0.8,
+    0.78
+   ],
+   "Vary": 0.05,
+   "Blotch": 0.45,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.3,
+    0.29,
+    0.25
+   ],
+   "Dust": 0.15,
+   "Smear": 0.3,
+   "Wear": 0.3,
+   "WearTint": [
+    0.31,
+    0.3,
+    0.27
+   ],
+   "WearRough": 0.95,
+   "RMin": 0.3,
+   "RMax": 1.0,
+   "BumpAmount": 1.3,
+   "WearTiles": 0.2
+  }
+ },
+ "Area1MetalCorrugated": {
+  "set": "Area1Corrugated",
+  "params": {
+   "Tiles": 0.4545,
+   "Tint": [
+    0.11,
+    0.15,
+    0.15
+   ],
+   "Recolor": 0.8,
+   "Lum": 0.12,
+   "Contrast": 1.0,
+   "Metal": 0.15,
+   "Vary": 0.12,
+   "Blotch": 0.45,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.3,
+    0.29,
+    0.25
+   ],
+   "Dust": 0.15,
+   "Smear": 0.3,
+   "Wear": 0.6,
+   "WearTint": [
+    0.092,
+    0.04,
+    0.02
+   ],
+   "WearRough": 0.85,
+   "RMin": 0.3,
+   "RMax": 0.9,
+   "BumpAmount": 1.4,
+   "WearTiles": 0.5
+  }
+ },
+ "Area1MetalWhite": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.46,
+    0.47,
+    0.44
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.5,
+   "Metal": 0.05,
+   "Vary": 0.1,
+   "Blotch": 0.35,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.38,
+    0.33,
+    0.26
+   ],
+   "Dust": 0.4,
+   "Wear": 0.5,
+   "WearTint": [
+    0.092,
+    0.04,
+    0.02
+   ],
+   "WearRough": 0.85,
+   "RMin": 0.22,
+   "RMax": 0.55,
+   "BumpAmount": 0.4,
+   "Smear": 0.35,
+   "WearTiles": 0.7
+  }
+ },
+ "Area1MetalGreen": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.1,
+    0.18,
+    0.15
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.6,
+   "Metal": 0.08,
+   "Vary": 0.12,
+   "Blotch": 0.45,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.38,
+    0.33,
+    0.26
+   ],
+   "Dust": 0.4,
+   "Wear": 0.6,
+   "WearTint": [
+    0.092,
+    0.04,
+    0.02
+   ],
+   "WearRough": 0.85,
+   "RMin": 0.25,
+   "RMax": 0.6,
+   "BumpAmount": 0.6,
+   "Smear": 0.35,
+   "WearTiles": 0.6
+  }
+ },
+ "Area1MetalGalvanised": {
+  "set": "Concrete",
+  "params": {
+   "Tiles": 0.8333,
+   "Tint": [
+    0.33,
+    0.34,
+    0.34
+   ],
+   "Recolor": 1,
+   "Lum": 0.3,
+   "Contrast": 0.5,
+   "Metal": 0.85,
+   "Vary": 0.15,
+   "Blotch": 0.4,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.3,
+    0.26,
+    0.2
+   ],
+   "Dust": 0.3,
+   "Wear": 0.5,
+   "WearTint": [
+    0.092,
+    0.04,
+    0.02
+   ],
+   "WearRough": 0.85,
+   "RMin": 0.35,
+   "RMax": 0.75,
+   "BumpAmount": 0.4,
+   "Smear": 0.3,
+   "WearTiles": 0.6
+  }
+ },
+ "Area1LabelPaper": {
+  "set": "Area1Label",
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.72,
+    0.72,
+    0.7
+   ],
+   "Vary": 0.12,
+   "Blotch": 0.15,
+   "Dirt": 0.9,
+   "DirtTint": [
+    0.42,
+    0.36,
+    0.27
+   ],
+   "Wear": 0,
+   "WearTint": [
+    0.42,
+    0.38,
+    0.3
+   ],
+   "WearRough": 0.9,
+   "RMin": 0.35,
+   "RMax": 0.8,
+   "Smear": 0.1,
+   "BumpAmount": 0,
+   "Dust": 0,
+   "Scratch": 0
+  }
+ },
+ "Area1MetalShelf": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.25,
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Vary": 0.12,
+   "Blotch": 0.35,
+   "Dirt": 0.62,
+   "DirtTint": [
+    0.44,
+    0.39,
+    0.32
+   ],
+   "Dust": 0.8,
+   "RMin": 0.24,
+   "RMax": 0.58,
+   "Smear": 0.35,
+   "BumpAmount": 0.4,
+   "WearTiles": 0.7,
+   "Tint": [
+    0.4,
+    0.405,
+    0.385
+   ],
+   "Wear": 0.45,
+   "WearTint": [
+    0.092,
+    0.04,
+    0.02
+   ],
+   "WearRough": 0.85
+  }
+ },
+ "Area1MetalLocker": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.1111,
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Vary": 0.12,
+   "Blotch": 0.35,
+   "Dirt": 0.62,
+   "DirtTint": [
+    0.44,
+    0.39,
+    0.32
+   ],
+   "Dust": 0.8,
+   "RMin": 0.24,
+   "RMax": 0.58,
+   "Smear": 0.35,
+   "BumpAmount": 0.6,
+   "WearTiles": 0.7,
+   "Tint": [
+    0.105,
+    0.15,
+    0.155
+   ],
+   "Wear": 0.58,
+   "WearTint": [
+    0.092,
+    0.04,
+    0.02
+   ],
+   "WearRough": 0.85
+  }
+ },
+ "Area1MetalDoor": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.0,
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Vary": 0.12,
+   "Blotch": 0.35,
+   "Dirt": 0.62,
+   "DirtTint": [
+    0.34,
+    0.3,
+    0.24
+   ],
+   "Dust": 0.8,
+   "RMin": 0.24,
+   "RMax": 0.58,
+   "Smear": 0.35,
+   "BumpAmount": 0.7,
+   "WearTiles": 0.7,
+   "Tint": [
+    0.135,
+    0.165,
+    0.15
+   ],
+   "Wear": 0.6,
+   "WearTint": [
+    0.092,
+    0.04,
+    0.02
+   ],
+   "WearRough": 0.85
+  }
+ },
+ "Area1MetalDumpster": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 0.8333,
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Vary": 0.12,
+   "Blotch": 0.5,
+   "Dirt": 0.62,
+   "DirtTint": [
+    0.45,
+    0.38,
+    0.3
+   ],
+   "Dust": 0.8,
+   "RMin": 0.24,
+   "RMax": 0.58,
+   "Smear": 0.35,
+   "BumpAmount": 0.8,
+   "WearTiles": 0.7,
+   "Tint": [
+    0.03,
+    0.085,
+    0.062
+   ],
+   "Wear": 0.68,
+   "WearTint": [
+    0.092,
+    0.04,
+    0.02
+   ],
+   "WearRough": 0.85
+  }
+ },
+ "Area1MetalYellow": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.0,
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Vary": 0.12,
+   "Blotch": 0.35,
+   "Dirt": 0.62,
+   "DirtTint": [
+    0.44,
+    0.39,
+    0.32
+   ],
+   "Dust": 0.8,
+   "RMin": 0.24,
+   "RMax": 0.58,
+   "Smear": 0.35,
+   "BumpAmount": 0.4,
+   "WearTiles": 0.7,
+   "Tint": [
+    0.34,
+    0.215,
+    0.035
+   ],
+   "Wear": 0.6,
+   "WearTint": [
+    0.092,
+    0.04,
+    0.02
+   ],
+   "WearRough": 0.85
+  }
+ },
+ "Area1MetalRed": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.0,
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Vary": 0.12,
+   "Blotch": 0.35,
+   "Dirt": 0.62,
+   "DirtTint": [
+    0.44,
+    0.39,
+    0.32
+   ],
+   "Dust": 0.8,
+   "RMin": 0.24,
+   "RMax": 0.58,
+   "Smear": 0.35,
+   "BumpAmount": 0.4,
+   "WearTiles": 0.7,
+   "Tint": [
+    0.2,
+    0.03,
+    0.02
+   ],
+   "Wear": 0.5,
+   "WearTint": [
+    0.092,
+    0.04,
+    0.02
+   ],
+   "WearRough": 0.85
+  }
+ },
+ "Area1MetalBlue": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.0,
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Vary": 0.12,
+   "Blotch": 0.35,
+   "Dirt": 0.62,
+   "DirtTint": [
+    0.44,
+    0.39,
+    0.32
+   ],
+   "Dust": 0.8,
+   "RMin": 0.24,
+   "RMax": 0.58,
+   "Smear": 0.35,
+   "BumpAmount": 0.4,
+   "WearTiles": 0.7,
+   "Tint": [
+    0.035,
+    0.075,
+    0.125
+   ],
+   "Wear": 0.55,
+   "WearTint": [
+    0.092,
+    0.04,
+    0.02
+   ],
+   "WearRough": 0.85
+  }
+ },
+ "Area1PlasticWhite": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.6667,
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Vary": 0.12,
+   "Blotch": 0.35,
+   "Dirt": 0.62,
+   "DirtTint": [
+    0.44,
+    0.39,
+    0.32
+   ],
+   "Dust": 0.8,
+   "RMin": 0.24,
+   "RMax": 0.58,
+   "Smear": 0.35,
+   "BumpAmount": 0.4,
+   "WearTiles": 0.7,
+   "Tint": [
+    0.5,
+    0.495,
+    0.455
+   ],
+   "Wear": 0.35,
+   "WearTint": [
+    0.36,
+    0.33,
+    0.27
+   ],
+   "WearRough": 0.75
+  }
+ },
+ "Area1PlasticDark": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 2.0,
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Vary": 0.12,
+   "Blotch": 0.35,
+   "Dirt": 0.62,
+   "DirtTint": [
+    2.6,
+    2.4,
+    2.1
+   ],
+   "Dust": 0.8,
+   "RMin": 0.35,
+   "RMax": 0.7,
+   "Smear": 0.35,
+   "BumpAmount": 0.4,
+   "WearTiles": 0.7,
+   "Tint": [
+    0.03,
+    0.031,
+    0.033
+   ],
+   "Wear": 0.35,
+   "WearTint": [
+    0.075,
+    0.073,
+    0.07
+   ],
+   "WearRough": 0.75
+  }
+ },
+ "Area1PlasticGreen": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.25,
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Vary": 0.12,
+   "Blotch": 0.35,
+   "Dirt": 0.62,
+   "DirtTint": [
+    1.6,
+    1.45,
+    1.2
+   ],
+   "Dust": 0.8,
+   "RMin": 0.35,
+   "RMax": 0.7,
+   "Smear": 0.35,
+   "BumpAmount": 0.4,
+   "WearTiles": 0.7,
+   "Tint": [
+    0.03,
+    0.06,
+    0.045
+   ],
+   "Wear": 0.35,
+   "WearTint": [
+    0.1,
+    0.125,
+    0.11
+   ],
+   "WearRough": 0.75
+  }
+ },
+ "Area1PlasticBlue": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.6667,
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Vary": 0.12,
+   "Blotch": 0.35,
+   "Dirt": 0.62,
+   "DirtTint": [
+    0.7,
+    0.6,
+    0.48
+   ],
+   "Dust": 0.8,
+   "RMin": 0.24,
+   "RMax": 0.58,
+   "Smear": 0.35,
+   "BumpAmount": 0.4,
+   "WearTiles": 0.7,
+   "Tint": [
+    0.03,
+    0.08,
+    0.15
+   ],
+   "Wear": 0.35,
+   "WearTint": [
+    0.14,
+    0.19,
+    0.24
+   ],
+   "WearRough": 0.75
+  }
+ },
+ "Area1PlasticRed": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.6667,
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Vary": 0.12,
+   "Blotch": 0.35,
+   "Dirt": 0.62,
+   "DirtTint": [
+    0.44,
+    0.39,
+    0.32
+   ],
+   "Dust": 0.8,
+   "RMin": 0.24,
+   "RMax": 0.58,
+   "Smear": 0.35,
+   "BumpAmount": 0.4,
+   "WearTiles": 0.7,
+   "Tint": [
+    0.26,
+    0.04,
+    0.028
+   ],
+   "Wear": 0.35,
+   "WearTint": [
+    0.34,
+    0.14,
+    0.11
+   ],
+   "WearRough": 0.75
+  }
+ },
+ "Area1PlasticSteel": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 2.0,
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Vary": 0.12,
+   "Blotch": 0.35,
+   "Dirt": 0.62,
+   "DirtTint": [
+    0.44,
+    0.39,
+    0.32
+   ],
+   "Dust": 0.8,
+   "RMin": 0.24,
+   "RMax": 0.58,
+   "Smear": 0.35,
+   "BumpAmount": 0.4,
+   "WearTiles": 0.7,
+   "Tint": [
+    0.25,
+    0.25,
+    0.245
+   ],
+   "Wear": 0.35,
+   "WearTint": [
+    0.33,
+    0.33,
+    0.32
+   ],
+   "WearRough": 0.75
+  }
+ },
+ "Area1MetalFoil": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 3.3333,
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Vary": 0.12,
+   "Blotch": 0.35,
+   "Dirt": 0.62,
+   "DirtTint": [
+    0.44,
+    0.39,
+    0.32
+   ],
+   "Dust": 0.2,
+   "RMin": 0.2,
+   "RMax": 0.45,
+   "Smear": 0.35,
+   "BumpAmount": 0.4,
+   "WearTiles": 0.7,
+   "Tint": [
+    0.5,
+    0.51,
+    0.52
+   ],
+   "Wear": 0.2,
+   "WearTint": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "WearRough": 0.85,
+   "Metal": 0.9
+  }
+ },
+ "Area1Pill": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 5.0,
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Vary": 0.12,
+   "Blotch": 0.35,
+   "Dirt": 0.5,
+   "DirtTint": [
+    0.44,
+    0.39,
+    0.32
+   ],
+   "Dust": 0.8,
+   "RMin": 0.24,
+   "RMax": 0.58,
+   "Smear": 0.35,
+   "BumpAmount": 0.4,
+   "WearTiles": 0.7,
+   "Tint": [
+    0.62,
+    0.6,
+    0.54
+   ],
+   "Wear": 0,
+   "WearTint": [
+    0.092,
+    0.04,
+    0.02
+   ],
+   "WearRough": 0.85
+  }
+ },
+ "Area1WoodLaminate": {
+  "set": "Walnut",
+  "params": {
+   "Tiles": 0.8333,
+   "Tint": [
+    0.185,
+    0.135,
+    0.088
+   ],
+   "Recolor": 0.75,
+   "Lum": 0.12,
+   "Contrast": 0.45,
+   "Vary": 0.15,
+   "Blotch": 0.35,
+   "Dirt": 0.62,
+   "DirtTint": [
+    0.36,
+    0.31,
+    0.24
+   ],
+   "Dust": 0.7,
+   "Wear": 0.45,
+   "WearTint": [
+    0.27,
+    0.21,
+    0.14
+   ],
+   "WearRough": 0.95,
+   "RMin": 0.22,
+   "RMax": 0.6,
+   "Smear": 0.35,
+   "BumpAmount": 0.5,
+   "WearTiles": 0.6
+  }
+ },
+ "Area1WoodDrawer": {
+  "set": "Walnut",
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.15,
+    0.082,
+    0.045
+   ],
+   "Recolor": 0.6,
+   "Lum": 0.12,
+   "Contrast": 0.9,
+   "Vary": 0.35,
+   "Blotch": 0.35,
+   "Dirt": 0.62,
+   "DirtTint": [
+    0.32,
+    0.27,
+    0.2
+   ],
+   "Dust": 0.7,
+   "Wear": 0.45,
+   "WearTint": [
+    0.25,
+    0.165,
+    0.095
+   ],
+   "WearRough": 0.9,
+   "RMin": 0.2,
+   "RMax": 0.6,
+   "Smear": 0.35,
+   "BumpAmount": 0.8,
+   "WearTiles": 0.7
+  }
+ },
+ "Area1WoodDoor": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.23,
+    0.265,
+    0.225
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Vary": 0.06,
+   "Blotch": 0.4,
+   "Dirt": 0.62,
+   "DirtTint": [
+    0.36,
+    0.31,
+    0.24
+   ],
+   "Dust": 0.7,
+   "Wear": 0.6,
+   "WearTint": [
+    0.21,
+    0.145,
+    0.085
+   ],
+   "WearRough": 0.95,
+   "RMin": 0.28,
+   "RMax": 0.7,
+   "Smear": 0.35,
+   "BumpAmount": 0.8,
+   "WearTiles": 0.5
+  }
+ },
+ "Area1ConcreteStone": {
+  "set": "Concrete",
+  "params": {
+   "Tiles": 0.5556,
+   "Tint": [
+    0.34,
+    0.335,
+    0.315
+   ],
+   "Recolor": 0.5,
+   "Lum": 0.3,
+   "Vary": 0.12,
+   "Blotch": 0.45,
+   "Dirt": 0.6,
+   "DirtTint": [
+    0.3,
+    0.29,
+    0.25
+   ],
+   "Dust": 0.6,
+   "Smear": 0.3,
+   "Wear": 0.4,
+   "WearTint": [
+    0.36,
+    0.34,
+    0.3
+   ],
+   "WearRough": 0.95,
+   "RMin": 0.3,
+   "RMax": 0.98,
+   "BumpAmount": 1.3,
+   "WearTiles": 0.3
+  }
+ },
+ "Area1ConcreteCeiling": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 4.0,
+   "Tint": [
+    0.5,
+    0.49,
+    0.43
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 1.2,
+   "Vary": 0.15,
+   "Blotch": 0.5,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.42,
+    0.33,
+    0.2
+   ],
+   "Dust": 0.2,
+   "Wear": 0.5,
+   "WearTint": [
+    0.36,
+    0.33,
+    0.26
+   ],
+   "WearRough": 1,
+   "RMin": 0.8,
+   "RMax": 1.0,
+   "BumpAmount": 1.6,
+   "WearTiles": 1.2
+  }
+ },
+ "Area1GlassAmber": {
+  "set": null,
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.05,
+    0.017,
+    0.005
+   ],
+   "Vary": 0.2,
+   "Blotch": 0.3,
+   "Dirt": 0.8,
+   "DirtTint": [
+    1.5,
+    1.4,
+    1.2
+   ],
+   "Dust": 0.7,
+   "Wear": 0.2,
+   "WearTint": [
+    0.2,
+    0.19,
+    0.17
+   ],
+   "WearRough": 0.6,
+   "RMin": 0.05,
+   "RMax": 0.1,
+   "Smear": 0.4,
+   "BumpAmount": 0,
+   "WearTiles": 1.5
+  }
+ },
+ "Area1GlassPale": {
+  "set": null,
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.15,
+    0.18,
+    0.18
+   ],
+   "Vary": 0.2,
+   "Blotch": 0.3,
+   "Dirt": 0.8,
+   "DirtTint": [
+    1.5,
+    1.4,
+    1.2
+   ],
+   "Dust": 0.7,
+   "Wear": 0.2,
+   "WearTint": [
+    0.2,
+    0.19,
+    0.17
+   ],
+   "WearRough": 0.6,
+   "RMin": 0.05,
+   "RMax": 0.1,
+   "Smear": 0.4,
+   "BumpAmount": 0,
+   "WearTiles": 1.5
+  }
+ },
+ "Area1GlassMirror": {
+  "set": null,
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.42,
+    0.44,
+    0.45
+   ],
+   "Vary": 0.2,
+   "Blotch": 0.3,
+   "Dirt": 0.8,
+   "DirtTint": [
+    1.5,
+    1.4,
+    1.2
+   ],
+   "Dust": 0.7,
+   "Wear": 0.2,
+   "WearTint": [
+    0.2,
+    0.19,
+    0.17
+   ],
+   "WearRough": 0.6,
+   "RMin": 0.05,
+   "RMax": 0.1,
+   "Smear": 0.4,
+   "BumpAmount": 0,
+   "WearTiles": 1.5,
+   "Metal": 0.9
+  }
+ },
+ "Area1GlassDead": {
+  "set": null,
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.05,
+    0.075,
+    0.065
+   ],
+   "Vary": 0.2,
+   "Blotch": 0.3,
+   "Dirt": 0.8,
+   "DirtTint": [
+    1.5,
+    1.4,
+    1.2
+   ],
+   "Dust": 0.7,
+   "Wear": 0.2,
+   "WearTint": [
+    0.2,
+    0.19,
+    0.17
+   ],
+   "WearRough": 0.6,
+   "RMin": 0.05,
+   "RMax": 0.1,
+   "Smear": 0.4,
+   "BumpAmount": 0,
+   "WearTiles": 1.5
+  }
+ },
+ "Area1EarthBed": {
+  "set": "StreetMud",
+  "params": {
+   "Tiles": 0.9091,
+   "Tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "Vary": 0,
+   "Blotch": 0.5,
+   "Dirt": 0.6,
+   "Wear": 0,
+   "RMin": 0.25,
+   "RMax": 0.95,
+   "Smear": 0.3,
+   "BumpAmount": 1.6,
+   "WearTiles": 0.4
+  }
+ },
+ "Area1EarthIvy": {
+  "set": "Linen",
+  "params": {
+   "Tiles": 8.3333,
+   "Tint": [
+    0.026,
+    0.052,
+    0.018
+   ],
+   "Recolor": 1,
+   "Lum": 0.38,
+   "Contrast": 0.6,
+   "Vary": 1.0,
+   "Blotch": 0.5,
+   "Dirt": 0.6,
+   "DirtTint": [
+    0.5,
+    0.45,
+    0.35
+   ],
+   "Wear": 0.35,
+   "WearTint": [
+    0.13,
+    0.1,
+    0.035
+   ],
+   "WearRough": 0.8,
+   "RMin": 0.22,
+   "RMax": 0.6,
+   "BumpAmount": 0.6,
+   "WearTiles": 3
+  }
+ },
+ "Area1ClothSeat": {
+  "set": "HideNylon",
+  "params": {
+   "Tiles": 2.0,
+   "Tint": [
+    0.028,
+    0.05,
+    0.058
+   ],
+   "Recolor": 1,
+   "Lum": 0.3,
+   "Contrast": 0.8,
+   "Vary": 0.1,
+   "Blotch": 0.4,
+   "Dirt": 1.0,
+   "DirtTint": [
+    1.3,
+    1.2,
+    1.0
+   ],
+   "Wear": 0.4,
+   "WearTint": [
+    0.16,
+    0.15,
+    0.12
+   ],
+   "WearRough": 1,
+   "RMin": 0.35,
+   "RMax": 0.75,
+   "BumpAmount": 1.0,
+   "WearTiles": 1
+  }
+ },
+ "Area1TubeGlow": {
+  "set": null,
+  "parent": "Glow",
+  "params": {
+   "Tint": [
+    0.6,
+    0.62,
+    0.6
+   ],
+   "GlowTint": [
+    0.8,
+    0.95,
+    1.0
+   ],
+   "GlowPower": 45
+  }
+ },
+ "Area1FridgeGlow": {
+  "set": null,
+  "parent": "Glow",
+  "params": {
+   "Tint": [
+    0.6,
+    0.62,
+    0.62
+   ],
+   "GlowTint": [
+    0.62,
+    0.86,
+    1.0
+   ],
+   "GlowPower": 22
+  }
+ },
+ "Area1ExitGlow": {
+  "set": null,
+  "parent": "Glow",
+  "params": {
+   "Tint": [
+    0.03,
+    0.2,
+    0.1
+   ],
+   "GlowTint": [
+    0.06,
+    0.95,
+    0.38
+   ],
+   "GlowPower": 6
+  }
+ },
+ "Area1ExitFigure": {
+  "set": null,
+  "parent": "Glow",
+  "params": {
+   "Tint": [
+    0.6,
+    0.66,
+    0.6
+   ],
+   "GlowTint": [
+    0.75,
+    1.0,
+    0.85
+   ],
+   "GlowPower": 9
+  }
+ },
+ "Area1LampGlow": {
+  "set": null,
+  "parent": "Glow",
+  "params": {
+   "Tint": [
+    0.62,
+    0.52,
+    0.36
+   ],
+   "GlowTint": [
+    1.0,
+    0.56,
+    0.2
+   ],
+   "GlowPower": 70
+  }
+ },
+ "Area1CrossPanel": {
+  "set": null,
+  "parent": "Glow",
+  "params": {
+   "Tint": [
+    0.02,
+    0.1,
+    0.05
+   ],
+   "GlowTint": [
+    0.04,
+    1.0,
+    0.32
+   ],
+   "GlowPower": 9
+  }
+ },
+ "Area1CrossGlow": {
+  "set": null,
+  "parent": "Glow",
+  "params": {
+   "Tint": [
+    0.05,
+    0.3,
+    0.14
+   ],
+   "GlowTint": [
+    0.05,
+    1.0,
+    0.34
+   ],
+   "GlowPower": 160
+  }
+ },
+ "Area1LedGreen": {
+  "set": null,
+  "parent": "Glow",
+  "params": {
+   "Tint": [
+    0.05,
+    0.3,
+    0.1
+   ],
+   "GlowTint": [
+    0.1,
+    1.0,
+    0.3
+   ],
+   "GlowPower": 25
+  }
+ },
+ "Area1LedRed": {
+  "set": null,
+  "parent": "Glow",
+  "params": {
+   "Tint": [
+    0.3,
+    0.03,
+    0.02
+   ],
+   "GlowTint": [
+    1.0,
+    0.08,
+    0.04
+   ],
+   "GlowPower": 25
+  }
+ },
+ "Area1CrossDead": {
+  "set": null,
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.012,
+    0.035,
+    0.022
+   ],
+   "Vary": 0.2,
+   "Blotch": 0.3,
+   "Dirt": 0.8,
+   "DirtTint": [
+    1.5,
+    1.4,
+    1.2
+   ],
+   "Dust": 0.7,
+   "Wear": 0.2,
+   "WearTint": [
+    0.2,
+    0.19,
+    0.17
+   ],
+   "WearRough": 0.6,
+   "RMin": 0.05,
+   "RMax": 0.1,
+   "Smear": 0.4,
+   "BumpAmount": 0,
+   "WearTiles": 1.5
+  }
+ },
+ "Area1ConcreteEnamel": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.0,
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Vary": 0.12,
+   "Blotch": 0.35,
+   "Dirt": 0.62,
+   "DirtTint": [
+    0.42,
+    0.34,
+    0.24
+   ],
+   "Dust": 0.15,
+   "RMin": 0.06,
+   "RMax": 0.3,
+   "Smear": 0.35,
+   "BumpAmount": 0.12,
+   "WearTiles": 0.7,
+   "Tint": [
+    0.62,
+    0.62,
+    0.59
+   ],
+   "Wear": 0.3,
+   "WearTint": [
+    0.2,
+    0.13,
+    0.08
+   ],
+   "WearRough": 0.85
+  }
+ },
+ "Area1WoodTwig": {
+  "set": "Walnut",
+  "params": {
+   "Tiles": 2.0,
+   "Tint": [
+    0.052,
+    0.04,
+    0.029
+   ],
+   "Recolor": 0.85,
+   "Lum": 0.12,
+   "Contrast": 1.0,
+   "Vary": 0.4,
+   "Blotch": 0.4,
+   "Dirt": 0.7,
+   "DirtTint": [
+    0.45,
+    0.4,
+    0.34
+   ],
+   "Wear": 0.15,
+   "WearTint": [
+    0.11,
+    0.092,
+    0.07
+   ],
+   "WearRough": 0.95,
+   "RMin": 0.5,
+   "RMax": 1.0,
+   "BumpAmount": 1.5,
+   "WearTiles": 1.5
+  }
+ },
+ "Area1PlasticBag": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 2.5,
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Vary": 0.12,
+   "Blotch": 0.35,
+   "Dirt": 0.62,
+   "DirtTint": [
+    3.0,
+    2.8,
+    2.4
+   ],
+   "Dust": 0.35,
+   "RMin": 0.1,
+   "RMax": 0.34,
+   "Smear": 0.35,
+   "BumpAmount": 0.8,
+   "WearTiles": 0.7,
+   "Tint": [
+    0.018,
+    0.019,
+    0.02
+   ],
+   "Wear": 0.1,
+   "WearTint": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "WearRough": 0.85
+  }
+ },
+ "Area1PanelCeiling": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.6667,
+   "Tint": [
+    0.43,
+    0.42,
+    0.38
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.5,
+   "Vary": 0.16,
+   "Blotch": 0.35,
+   "Dirt": 1.15,
+   "DirtTint": [
+    0.36,
+    0.27,
+    0.17
+   ],
+   "Wear": 0.2,
+   "WearTint": [
+    0.3,
+    0.27,
+    0.22
+   ],
+   "WearRough": 0.95,
+   "RMin": 0.7,
+   "RMax": 1.0,
+   "BumpAmount": 0.9,
+   "WearTiles": 0.5
+  }
+ },
+ "Area1CarWhite": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.4,
+   "Tint": [
+    0.46,
+    0.47,
+    0.45
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.35,
+   "Metal": 0.1,
+   "Vary": 0.05,
+   "Blotch": 0.3,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.62,
+    0.6,
+    0.56
+   ],
+   "Dust": 0.5,
+   "Wear": 0.62,
+   "WearTint": [
+    0.092,
+    0.04,
+    0.02
+   ],
+   "WearRough": 0.88,
+   "RMin": 0.16,
+   "RMax": 0.42,
+   "Smear": 0.36,
+   "Scratch": 0.25,
+   "BumpAmount": 0.22,
+   "WearTiles": 0.8
+  }
+ },
+ "Area1MetroGlow": {
+  "set": null,
+  "parent": "Glow",
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.42,
+    0.2,
+    0.1
+   ],
+   "GlowTint": [
+    1.0,
+    0.33,
+    0.1
+   ],
+   "GlowPower": 26
+  }
+ },
+ "Area1GlassFrost": {
+  "set": "HideStain",
+  "parent": "Sheer",
+  "params": {
+   "Tiles": 0.625,
+   "Through": 0.75,
+   "Tint": [
+    0.46,
+    0.52,
+    0.5
+   ],
+   "Recolor": 0.8,
+   "Lum": 0.35,
+   "Contrast": 0.8,
+   "Vary": 0.25,
+   "Blotch": 0.6,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.3,
+    0.3,
+    0.2
+   ],
+   "Dust": 0.8,
+   "Wear": 0,
+   "RMin": 0.1,
+   "RMax": 0.55,
+   "Smear": 0.4,
+   "BumpAmount": 0.3,
+   "WearTiles": 0.5
+  }
+ },
+ "Area1MetalSignNight": {
+  "set": "Plaster",
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.022,
+    0.04,
+    0.05
+   ],
+   "Recolor": 1,
+   "Lum": 0.42,
+   "Contrast": 0.7,
+   "Vary": 0.08,
+   "Blotch": 0.45,
+   "Dirt": 1.0,
+   "DirtTint": [
+    1.6,
+    1.4,
+    1.1
+   ],
+   "Dust": 0.5,
+   "Wear": 0.5,
+   "WearTint": [
+    0.17,
+    0.11,
+    0.08
+   ],
+   "WearRough": 0.85,
+   "RMin": 0.2,
+   "RMax": 0.55,
+   "BumpAmount": 0.5,
+   "Smear": 0.35,
+   "WearTiles": 0.5
+  }
+ },
+ "Area1MetalGrate": {
+  "set": "StreetRust",
+  "params": {
+   "Tiles": 1.0,
+   "Tint": [
+    0.06,
+    0.05,
+    0.046
+   ],
+   "Recolor": 0.8,
+   "Lum": 0.065,
+   "Contrast": 1.0,
+   "Metal": 0.5,
+   "Vary": 0.3,
+   "Blotch": 0.5,
+   "Dirt": 0.9,
+   "DirtTint": [
+    0.5,
+    0.45,
+    0.38
+   ],
+   "Wear": 0.6,
+   "WearTint": [
+    0.16,
+    0.15,
+    0.14
+   ],
+   "WearRough": 0.35,
+   "RMin": 0.22,
+   "RMax": 0.75,
+   "Smear": 0.3,
+   "BumpAmount": 1.0,
+   "WearTiles": 0.8
+  }
+ },
+ "Area1ConcreteDock": {
+  "set": "StreetWall",
+  "params": {
+   "Tiles": 0.3333,
+   "Tint": [
+    0.8,
+    0.82,
+    0.82
+   ],
+   "Recolor": 0.1,
+   "Lum": 0.233,
+   "Vary": 0.12,
+   "Blotch": 0.45,
+   "Dirt": 1.0,
+   "DirtTint": [
+    0.22,
+    0.21,
+    0.19
+   ],
+   "Dust": 0.1,
+   "Wear": 0.35,
+   "WearTint": [
+    0.34,
+    0.32,
+    0.29
+   ],
+   "WearRough": 0.9,
+   "RMin": 0.16,
+   "RMax": 0.9,
+   "Smear": 0.35,
+   "BumpAmount": 1.2,
+   "WearTiles": 0.2
+  }
+ }
+}

@@ -1,0 +1,6 @@
+# Slots of area1_yard.py. Read by make_materials.py, which gives S, rust, damp and C.
+S("Area1MetroGlow", None, 1.0, parent="Glow", Tint=(.42, .20, .10), GlowTint=(1.0, .33, .10), GlowPower=26)
+S("Area1GlassFrost", "HideStain", 1.6, parent="Sheer", Through=.75, Tint=(.46, .52, .50), Recolor=.8, Lum=.35, Contrast=.8, Vary=.25, Blotch=.6, Dirt=1.0, DirtTint=(.30, .30, .20), Dust=.8, Wear=0, RMin=.10, RMax=.55, Smear=.4, BumpAmount=.3, WearTiles=.5)
+S("Area1MetalSignNight", "Plaster", 1.0, Tint=(.022, .040, .050), Recolor=1, Lum=.42, Contrast=.7, Vary=.08, Blotch=.45, Dirt=1.0, DirtTint=(1.6, 1.4, 1.1), Dust=.5, Wear=.5, WearTint=(.17, .11, .08), WearRough=.85, RMin=.20, RMax=.55, BumpAmount=.5, Smear=.35, WearTiles=.5)
+S("Area1MetalGrate", "StreetRust", 1.0, Tint=(.060, .050, .046), Recolor=.8, Lum=.065, Contrast=1.0, Metal=.5, Vary=.3, Blotch=.5, Dirt=.9, DirtTint=(.5, .45, .38), Wear=.6, WearTint=(.16, .15, .14), WearRough=.35, RMin=.22, RMax=.75, Smear=.3, BumpAmount=1.0, WearTiles=.8)
+S("Area1ConcreteDock", "StreetWall", 3.0, Tint=(.80, .82, .82), Recolor=.1, Lum=.233, Vary=.12, Blotch=.45, Dirt=1.0, DirtTint=(.22, .21, .19), Dust=.1, Wear=.35, WearTint=(.34, .32, .29), WearRough=.9, RMin=.16, RMax=.9, Smear=.35, BumpAmount=1.2, WearTiles=.2)
