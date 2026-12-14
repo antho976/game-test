@@ -199,7 +199,7 @@ private:
 	TOptional<FVector> Gaze;
 	bool bRun = false, bTurnView = true;
 	const FGTLine* Speaking = nullptr;
-	AActor* Speaker = nullptr;
+	UPROPERTY() TObjectPtr<AActor> Speaker;
 	float SpeakingFor = 0.f, SinceLine = 0.f;
 	float Black = 0.f, BlackWant = 0.f, BlackRate = 1.f;
 	FLinearColor WashColour = FLinearColor::White;

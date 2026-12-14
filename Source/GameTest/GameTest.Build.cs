@@ -9,6 +9,6 @@ public class GameTest : ModuleRules
 		bUseUnity = false;
 		PublicIncludePaths.Add("GameTest");
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "AnimGraphRuntime", "AnimationCore", "PhysicsCore", "AIModule", "NavigationSystem" });
-		PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore", "HairStrandsCore", "AudioMixer", "MetaHumanSDKRuntime" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore", "HairStrandsCore", "AudioMixer", "AssetRegistry", "MetaHumanSDKRuntime" });
 	}
 }

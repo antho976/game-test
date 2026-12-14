@@ -1353,7 +1353,7 @@ void AGTScene::Radio()
 	const float T = RadioAt = Time;
 	AGTExtra* Briggs = Extras.Num() ? Extras[0].Get() : nullptr;
 	Sound(T, TEXT("RadioOn_1"), 0.7f);
-	if (USoundBase* Noise = GTSound::Find(TEXT("RadioNoise"))) Cue(T + 0.5f, [this, Noise] { Bed->SetSound(Noise); Bed->SetVolumeMultiplier(0.22f); Bed->Play(); });
+	Cue(T + 0.5f, [this] { Bed->SetSound(GTSound::Find(TEXT("RadioNoise"))); Bed->SetVolumeMultiplier(0.22f); Bed->Play(); });
 	const float A = Line(T + 1.3f, TEXT("A05"));
 	// He stops at the first word, and they turn round to him.
 	Cue(T + 1.9f, [this, Him] { Walk.Reset(); Objective(TEXT("")); if (Him) { Him->Direct(true); if (UGTFaceInstance* M = Him->Mien()) M->Mood = EGTMood::Tense; } });
