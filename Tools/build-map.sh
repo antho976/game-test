@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuilds a map: 'test' (default), 'home', or the opening's 'war' and 'after'. For a few seconds after a map loads the engine locks navigation and drops changes made
+# Rebuilds a map: 'test' (default), 'home', 'area1', or the opening's 'war' and 'after'. For a few seconds after a map loads the engine locks navigation and drops changes made
 # meanwhile, so this waits, asks for a full rebuild, and saves again once the tiles are in.
 cd "$(dirname "$0")/.." || exit 1
 python3 Tools/mcp.py call EditorToolset.EditorAppToolset StopPIE >/dev/null 2>&1; sleep 1
