@@ -495,7 +495,10 @@ void AGTDevice::BeginPlay()
 
 bool AGTDevice::MainPower(const UObject* World)
 {
-	for (TActorIterator<AGTDevice> It(World->GetWorld()); It; ++It) if (It->DeviceName == TEXT("MAIN")) return It->bOn;
+	// Every device asks this every frame, so the one that has the answer is remembered.
+	static TWeakObjectPtr<AGTDevice> Main;
+	if (const AGTDevice* Known = Main.Get(); Known && Known->GetWorld() == World->GetWorld()) return Known->bOn;
+	for (TActorIterator<AGTDevice> It(World->GetWorld()); It; ++It) if (It->DeviceName == TEXT("MAIN")) { Main = *It; return It->bOn; }
 	return true;
 }
 
@@ -858,7 +861,8 @@ void AGTSteam::Tick(float DeltaTime)
 		Lid->SetActorLocationAndRotation(LidAt.GetLocation() + FVector(0, 0, 0.22f * Fit * Tap), (FQuat(FVector(0.8f, 0.6f, 0.f), FMath::DegreesToRadians(1.1f * Fit * Tap)) * LidAt.GetRotation()));
 	}
 	const APlayerCameraManager* Eye = UGameplayStatics::GetPlayerCameraManager(this, 0);
-	if (!Eye || Clouds.IsEmpty()) return;
+	// Nothing to turn towards the eye while he is in another place: the war alone has 17 of these.
+	if (!Eye || Clouds.IsEmpty() || IsHidden()) return;
 	const FVector From = Eye->GetCameraLocation();
 	const bool bLit = Lamp.IsNone() || AGTDevice::IsOn(this, Lamp);
 	for (int32 i = 0; i < Clouds.Num(); ++i)

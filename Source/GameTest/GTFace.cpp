@@ -7,7 +7,7 @@ namespace
 	// Curves of the face rig, by their short names.
 	FName Curve(const TCHAR* Short) { return FName(*(FString(TEXT("CTRL_expressions_")) + Short)); }
 	struct FWear { const TCHAR* Name; float Amount; bool bBoth; };
-	const TArray<FWear>& Expression(int32 Mood)
+	const TArray<FWear>& Written(int32 Mood)
 	{
 		static const TArray<FWear> All[6] = {
 			// Calm: nobody's face is ever quite empty.
@@ -18,6 +18,22 @@ namespace
 			{ { TEXT("browRaiseIn"), 0.62f, true }, { TEXT("browRaiseOuter"), 0.30f, true }, { TEXT("browLateral"), 0.35f, true }, { TEXT("eyeWiden"), 0.55f, true }, { TEXT("mouthStretch"), 0.24f, true }, { TEXT("jawOpen"), 0.11f, false }, { TEXT("noseNostrilDilate"), 0.3f, true } },
 			// Blank: nobody is holding it up.
 			{ { TEXT("eyeWiden"), 0.10f, true }, { TEXT("jawOpen"), 0.02f, false } } };
+		return All[Mood];
+	}
+	/** The same with the full names of the curves, left and right apart. Made once. */
+	const TArray<TPair<FName, float>>& Expression(int32 Mood)
+	{
+		static const TArray<TArray<TPair<FName, float>>> All = []
+		{
+			TArray<TArray<TPair<FName, float>>> Out;
+			Out.SetNum(6);
+			for (int32 m = 0; m < 6; ++m) for (const FWear& One : Written(m))
+			{
+				if (!One.bBoth) { Out[m].Emplace(Curve(One.Name), One.Amount); continue; }
+				for (const TCHAR* Side : { TEXT("L"), TEXT("R") }) Out[m].Emplace(Curve(*(FString(One.Name) + Side)), One.Amount);
+			}
+			return Out;
+		}();
 		return All[Mood];
 	}
 }
@@ -35,10 +51,14 @@ void FAnimNode_GTFace::Evaluate_AnyThread(FPoseContext& Output)
 		Line->EvaluateCurveData(Said, FAnimExtractContext(double(LineTime)));
 		Said.ForEachElement([&](const UE::Anim::FCurveElement& E)
 		{
-			// The head moves with the body's neck, and the eyes are looked after below.
-			const FString Name = E.Name.ToString();
-			if (!Name.StartsWith(TEXT("CTRL_expressions_")) || Name.Contains(TEXT("eyeLook")) || Name.Contains(TEXT("eyeBlink"))) return;
-			Add(E.Name, E.Value * LineAlpha);
+			const bool* Known = Takes.Find(E.Name);
+			if (!Known)
+			{
+				// The head moves with the body's neck, and the eyes are looked after below.
+				const FString Name = E.Name.ToString();
+				Known = &Takes.Add(E.Name, Name.StartsWith(TEXT("CTRL_expressions_")) && !Name.Contains(TEXT("eyeLook")) && !Name.Contains(TEXT("eyeBlink")));
+			}
+			if (*Known) Add(E.Name, E.Value * LineAlpha);
 		});
 	}
 	static const FName BlinkL = Curve(TEXT("eyeBlinkL")), BlinkR = Curve(TEXT("eyeBlinkR")), DownLidL = Curve(TEXT("eyeLidPressL")), DownLidR = Curve(TEXT("eyeLidPressR"));
@@ -71,11 +91,7 @@ void FGTFaceProxy::PreUpdate(UAnimInstance* Instance, float DeltaSeconds)
 	for (int32 m = 0; m < 6; ++m)
 	{
 		if (Owner->Wear[m] < 0.01f) continue;
-		for (const FWear& One : Expression(m))
-		{
-			if (!One.bBoth) { Face.Rest.Emplace(Curve(One.Name), One.Amount * Owner->Wear[m]); continue; }
-			for (const TCHAR* Side : { TEXT("L"), TEXT("R") }) Face.Rest.Emplace(Curve(*(FString(One.Name) + Side)), One.Amount * Owner->Wear[m]);
-		}
+		for (const TPair<FName, float>& One : Expression(m)) Face.Rest.Emplace(One.Key, One.Value * Owner->Wear[m]);
 	}
 }
 

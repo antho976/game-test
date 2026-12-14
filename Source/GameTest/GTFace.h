@@ -21,6 +21,8 @@ struct FAnimNode_GTFace : public FAnimNode_Base
 	FVector2f Eyes = FVector2f::ZeroVector;
 	/** The expression it wears when it is not talking. */
 	TArray<TPair<FName, float>> Rest;
+	/** Which curves of a line the face takes from it. Worked out once for each name: there are some 200, and every face goes through them every frame. */
+	TMap<FName, bool> Takes;
 
 	virtual void Initialize_AnyThread(const FAnimationInitializeContext& Context) override { Body.Initialize(Context); }
 	virtual void CacheBones_AnyThread(const FAnimationCacheBonesContext& Context) override { Body.CacheBones(Context); }

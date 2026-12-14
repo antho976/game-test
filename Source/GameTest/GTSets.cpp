@@ -304,18 +304,22 @@ void AGTBlast::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	Age += DeltaTime;
 	Light->SetIntensity(Age < 0.05f ? 2.2e5f * Size : 2.2e5f * Size * FMath::Exp(-(Age - 0.05f) * 9.f));
+	// Long dark by then, but a light that is on still pays for its shadows, and several shells overlap.
+	if (Age > 1.5f && Light->IsVisible()) Light->SetVisibility(false);
 	const float Floor = GetActorLocation().Z - 30.f;
+	bool bFlying = false;
 	for (int32 i = 0; i < Bits.Num(); ++i)
 	{
 		FBit& B = Bits[i];
 		if (B.At.Z < Floor && B.Speed.Z < 0.f) continue;
+		bFlying = true;
 		B.Speed.Z -= 980.f * DeltaTime;
 		B.Speed *= 1.f - 0.25f * DeltaTime;
 		B.At += B.Speed * DeltaTime;
 		B.Turn = FQuat(B.Spin.GetSafeNormal(), B.Spin.Size() * DeltaTime) * B.Turn;
-		Earth->UpdateInstanceTransform(i, FTransform(B.Turn, B.At, FVector(B.Size)), true, i == Bits.Num() - 1, true);
+		Earth->UpdateInstanceTransform(i, FTransform(B.Turn, B.At, FVector(B.Size)), true, false, true);
 	}
-	Earth->MarkRenderInstancesDirty();
+	if (bFlying) Earth->MarkRenderInstancesDirty();
 	const APlayerCameraManager* Eye = UGameplayStatics::GetPlayerCameraManager(this, 0);
 	const FVector From = Eye ? Eye->GetCameraLocation() : FVector::ZeroVector;
 	for (int32 i = 0; i < Clouds.Num(); ++i)
