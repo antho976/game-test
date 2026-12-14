@@ -9,11 +9,12 @@ dir=${GT_SLOTS:-/tmp/cradle-engine}; mkdir -p "$dir"; who=$(basename "$(cd "$(di
 need=${GT_FREE_GB:-11}; said=
 say() { [ -n "$said" ] || echo "engine-slot: waiting ($1). Running: $(cat "$dir"/*.who 2>/dev/null | tr '\n' ' ')" >&2; said=1; }
 mkdir -p "$dir/line"; me=$$; mine="$dir/line/$(date +%s%N).$me"; echo "$who since $(date +%H:%M:%S)" > "$mine"; trap 'rm -f "$mine"' EXIT
-first() { # nobody who still waits came before
+first() { # nobody who still waits came before, except those who ask for more room than there is now: they let the others pass
   local f
   for f in "$dir"/line/*; do
     [ "$f" = "$mine" ] && return 0
-    if kill -0 "${f##*.}" 2>/dev/null; then return 1; else rm -f "$f"; fi
+    if ! kill -0 "${f##*.}" 2>/dev/null; then rm -f "$f"; continue; fi
+    grep -q 'no room' "$f" 2>/dev/null || return 1
   done
 }
 left() { nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits 2>/dev/null | head -1 || true; }
@@ -35,6 +36,7 @@ while :; do
     if flock -n 9; then
       free=$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo)
       if [ "$free" -ge "$need" ] && card; then break; fi
+      grep -q 'no room' "$mine" 2>/dev/null || echo "$who waits, no room yet" > "$mine"
       flock -u 9; say "only $free GB of memory and $(left) MB on the graphics card free"
     fi
     flock -u 7 2>/dev/null || true; flock -u 8 2>/dev/null || true
