@@ -772,6 +772,8 @@ void AGTCharacter::OnInteractStart()
 	if (JustResumed()) return;
 	PressTime = 0.f;
 	if (IsReading()) { StopReading(); return; }
+	// Once the thing is in his hand the rest of the movement may be cut short, as it is by walking off.
+	if (!bDirected) Act.WantsToGo(this);
 	if (Act.IsActive() || bDirected) return;
 	if (AGTProp* Prop = Held.Get()) { if (OnStow.IsBound() && OnStow.Execute(Prop)) return; if (!Act.Put(this, Prop)) DropHeld(false); return; }
 	if (IsHiding()) { LeaveHiding(); return; }
