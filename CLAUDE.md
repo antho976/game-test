@@ -105,6 +105,9 @@ How it works: a text-to-motion model (Kimodo, `~/tools/kimodo`) acts a sentence.
 - **Rule.** Don't go around a guardrail. Change the plan or use `guardrail.request`.
 - The shell is zsh: quote globs, and it doesn't split words in a variable. Python starts Blender without scipy.
 
+## Notes for Relay and the plugin
+- **Rule.** The user plans a rewrite of Relay. Whatever gets in your way in Relay, its tools or the Unreal plugin goes into `planning/relay-ideas.md` ("Notes for the rewrite") right when you notice it.
+
 ## Writing, voices, look
 - Plain talk between people. No lines written to sound good, no jokes of today. Let actions speak.
 - Voices: ElevenLabs v4, only voices tuned for v4, one mood per take, plain gain. Picked by ear by the user: never record over them. Nobody here can hear, so write down words and loudness and let the user judge.
