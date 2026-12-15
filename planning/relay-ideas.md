@@ -101,6 +101,18 @@ Sorted by what it would save. The reasons are below.
 - **Seen, 14 Dec.** `unreal-cinematics`: a listener's gesture can cover the camera in a shot over the shoulder. Check what passes between the camera and the face.
 - **Seen, 14 Dec.** `unreal-materials-vfx`: glass that fades when the camera moves needs `output_translucent_velocity`. `unreal-cinematics`: a light for one shot goes out exactly on the cut. Both cost us an hour and are in our `CLAUDE.md`.
 
+## Tools for animation
+Asked for by the user on 15 December 2026. Sorted by what they would save. Today all of this is done with scripts of our own (`Art/Animation/dinner.py` alone has over 600 lines).
+1. **`motion_take`:** sentence, seconds, start pose, end pose, how many. Runs the text-to-motion model through Relay's machine turns, sorts the takes by the numbers of `motion_check.py`, throws out the broken ones, and returns the best three.
+2. **Pick a take:** the three as films on the real character in the real scene, side by side in `ask.pick`. The answer is stored with the take, so that a later session knows what this person likes.
+3. **Click on the body:** in `ask.review` a click on a hand at 0:12 gives the agent "right hand, clip DinnerOpen, frame 333, 4 cm from the glass" instead of a drawing on a picture. The game knows where every joint is on the screen; the film has to carry that along in a small file.
+4. **`ue_anim_preview` as a film:** now at most 8 stills. A film from two sides, and a picture that shows time: the path of hands and head, one line of speed for each part of the body, stops marked in red. That is the closest an agent gets to watching.
+5. **`ue_contact_check`:** the real meshes in the real scene, every frame, blends between clips included. Hands in things, hands on fingertips, locked arms, floating things, sliding feet.
+6. **`voice_words`:** a voice file in, every word out with start, end and loudness. Gestures, nods, blinks and cuts can then land on words. We typed the stressed words in by hand.
+7. **Deliver in one go:** an agent builds in a draft folder, and `deliver` swaps all files at once, with a checksum, and tells whoever imports them. On 14 December half-built clips were imported because this was missing.
+8. **`ue_anim_regress`:** after a change in the blending or the skeleton, compare every clip in the game with the last good state and list only those that moved.
+**Guess, try small first:** a model that can watch video as a second pair of eyes. It would mean sending films to another company, so the person decides. Many of them look at about one picture a second, which is too few to judge movement.
+
 ## What the plugin needs for the next game
 Direction the user gave on 14 December 2026: shooting like Destiny, difficulty like Remnant, story and scenes told the way souls games do. Less weight on cutscenes than here.
 Counted in the plugin's texts the same day: nothing on frames in which a dodge protects, stamina, announced attacks, builds and perks, or lore told by items. Three passing mentions of a boss, two of aim assist.
