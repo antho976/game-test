@@ -48,6 +48,18 @@ From three days with several sessions on one machine. Sorted by how much it woul
 The user plans a rewrite or a large refactor of Relay. Every session adds here what it ran into, with the date. **Seen** means it happened,
 **Guess** means nobody has checked. Add a line when you notice something, not at the end of the day.
 
+## Short list, 15 December 2026
+Sorted by what it would save. The reasons are below.
+1. **Plugins from a folder**, reloaded while sessions run, with a version that every session can see.
+2. **`ue_film`**, new: film a scene off-screen at a fixed step from second A to second B, with the game's sound, and give back an mp4 plus one full-size picture for each shot. `ue_play` only takes stills at given seconds. We have three scripts of our own for this.
+3. **`ue_anim_inspect`, larger:** every frame instead of 60 samples at most, skin instead of bones, things lying in the level, several people at once, and these faults by name: hand on its fingertips, arm locked straight, body frozen for longer than a second, finger in wood or glass.
+4. **`ue_face_inspect`**, new: average and range of every curve of a spoken line, and a warning when something is held from the first word to the last, or when a smile has no eyes in it.
+5. **`ue_compare`**, new: the same second with two settings or two commits, cut to the face or hands, side by side. We did this by hand eight times in one evening.
+6. **A turn follows the program**, not the command that started it.
+7. **The branch people work on** as a setting of the project, for the briefing and for the check before a push. No build for commits that only have text in them.
+8. **Claims of sleeping sessions** are marked and run out.
+9. **Skills for fights**: see "What the plugin needs for the next game".
+
 ## Relay itself
 - **Seen, 14 Dec.** `relay turn -- command` holds a turn only as long as the command. Our editor is started by a script that returns at once, so the turn was
   given back while the editor ran. `machine.claim` with a `pid` can do it. A `relay turn --until-exit-of <pid>`, or following the children, would make it hard to get wrong.
@@ -68,7 +80,12 @@ The user plans a rewrite or a large refactor of Relay. Every session adds here w
 - **Seen, 14 Dec.** Old skills stayed loaded in every session until the rebuild, and the new ones had other names: two truths at once. Show the version of a plugin in the session.
 - **Guess.** The plugin should learn from projects: a way for a session to send "this advice was wrong" or "this was missing" to the plugin's own list, with the skill it belongs to. This file is that list for now.
 
+- **Seen, 15 Dec.** `ue_build` gives back about 3000 characters of compiler talk for a build that worked, 12 times in an evening. "Succeeded, 8 s, 2 files" is enough. The long text is for failures.
+- **Seen, 15 Dec.** One agent replaced two files two minutes after another had imported them. Nobody noticed except by asking. An import tool should note time and checksum of the source, and say "the source is newer than the asset".
+
 ## What to add to the Unreal plugin
+- **Seen, 15 Dec.** `unreal-animation`, resting hands: lowering a hand until the first finger touches makes a spider. The heel of the hand carries the weight, wrist joint 3 to 3.5 cm above the wood, fingers close together and bent a little more towards the little finger,
+  no two hands alike, and a small change every 6 to 10 s. After that the same people looked relaxed.
 - **Seen, 14 Dec.** `unreal-pipeline`: a build started from an agent's shell can hang for ever at linking. The link script calls `rm`, gets Claude Code's checked `rm` from the PATH, and that one ran
   at full speed for 16 minutes inside Unreal's build sandbox (UBA). Earlier builds the same day went through. Two more builds and a push then waited for it without a word. Use `ue_build`, whose server has its own PATH, and give
   every build a time limit: ours takes 1 to 3 minutes.
@@ -78,6 +95,19 @@ The user plans a rewrite or a large refactor of Relay. Every session adds here w
 - **Seen, 14 Dec.** `unreal-cinematics` and `unreal-animation`: the parts of a person have to be equally good. A livelier body made the same face look worse. Improve face, eyes and body together.
 - **Seen, 14 Dec.** `unreal-narrative`: leave out what is hard to animate and doesn't matter. "They have just sat down" instead of eating with spoons, and a jump in time to empty bowls. The user's idea. Ask for each shot: can the story do without this hand?
 - **Seen, 14 Dec.** `unreal-world` and `unreal-animation`: never place things by the feet of a person. Their capsule can stand 2 cm off the floor, and then a bottle floats. Use the top of the table, and look for a gap between a thing and its shadow.
+- **Seen, 14 Dec.** `unreal-animation`, sentences for the motion model: "listens calmly" over 8 seconds freezes the body (43% of the joints still, one stop of 3.5 s). Parts of 4 to 5 seconds with one small act each
+  ("nods slowly and smiles a little", "leans back a little, tired") stay alive and calm. Target from the take the user liked: about 25% still, never more than 1 s.
 - **Seen, 14 Dec.** `unreal-animation`: check every finger joint against every thing on the table in every frame, by machine, before filming. A hand through a glass was seen by the user, not by us.
 - **Seen, 14 Dec.** `unreal-cinematics`: a listener's gesture can cover the camera in a shot over the shoulder. Check what passes between the camera and the face.
 - **Seen, 14 Dec.** `unreal-materials-vfx`: glass that fades when the camera moves needs `output_translucent_velocity`. `unreal-cinematics`: a light for one shot goes out exactly on the cut. Both cost us an hour and are in our `CLAUDE.md`.
+
+## What the plugin needs for the next game
+Direction the user gave on 14 December 2026: shooting like Destiny, difficulty like Remnant, story and scenes told the way souls games do. Less weight on cutscenes than here.
+Counted in the plugin's texts the same day: nothing on frames in which a dodge protects, stamina, announced attacks, builds and perks, or lore told by items. Three passing mentions of a boss, two of aim assist.
+- **Guns that feel good:** aim assist and bullets that bend a little, recoil patterns, damage numbers, critical spots, reload, switching, sound and kick on each shot. `feel.md` has the start of it.
+- **Bosses:** announced attacks with fixed warning times, openings, stages, arena, fairness. A robot that learns to dodge could measure whether every attack can be avoided at all.
+- **Dodge and stamina:** protected frames, cancelling a move, saving up a key press, cost and recovery.
+- **Builds and loot:** weapons, perks, abilities, how the numbers grow. `unreal-gas` fits that, and it needs a design side to it.
+- **Moving through the air:** jump, glide, dash. Our animation rules are all about walking and sitting.
+- **Story without cutscenes:** places, item texts, people who say little, short boss entrances. Belongs in `unreal-narrative`.
+- **Playing together:** Destiny and Remnant are both played in co-op. Decide before the first line of code whether this game is: adding it later means rebuilding most of it. **Guess:** the user has not said.
