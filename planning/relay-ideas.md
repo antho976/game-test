@@ -126,6 +126,14 @@ Asked for by the user on 15 December 2026. Sorted by what they would save. Today
 8. **`ue_anim_regress`:** after a change in the blending or the skeleton, compare every clip in the game with the last good state and list only those that moved.
 **Guess, try small first:** a model that can watch video as a second pair of eyes. It would mean sending films to another company, so the person decides. Many of them look at about one picture a second, which is too few to judge movement.
 
+## Tools for story
+The user, 15 December 2026: "I definitely need better tools to plan and work on story", and the biggest part is the agent, so that comes first.
+1. **A rough cut before the work:** the written scene with quick voices, grey figures or drawings, and the planned cuts, as a film of the right length. The person says yes or changes it before anything is acted. The dinner was acted with spoons for days before the person said that nobody needs to eat.
+2. **One script that everything reads:** lines, who speaks, to whom, mood, what the hands do, the cut. Here the script is a text, the order and the gaps stand in C++ (`Talk`), the moods somewhere else, and the stressed words in a Python file. A change of one line has to be made in four places.
+3. **What everybody knows, and when:** people, places, promises, wounds, things in pockets, with the scene where each came in. An agent checks a new scene against it.
+4. **Notes on the line:** the person marks a line or a second of the film, and the note stays with that line in the script through every new version.
+**Where the agent needs help most:** seeing movement ("Tools for animation", 3 and 4), hearing the voices (nobody here can), and remembering what the person liked and why, over many sessions.
+
 ## What the plugin needs for the next game
 Direction the user gave on 14 December 2026: shooting like Destiny, difficulty like Remnant, story and scenes told the way souls games do. Less weight on cutscenes than here.
 Counted in the plugin's texts the same day: nothing on frames in which a dodge protects, stamina, announced attacks, builds and perks, or lore told by items. Three passing mentions of a boss, two of aim assist.
