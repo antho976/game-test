@@ -144,3 +144,9 @@ Counted in the plugin's texts the same day: nothing on frames in which a dodge p
 - **Moving through the air:** jump, glide, dash. Our animation rules are all about walking and sitting.
 - **Story without cutscenes:** places, item texts, people who say little, short boss entrances. Belongs in `unreal-narrative`.
 - **Playing together:** Destiny and Remnant are both played in co-op. Decide before the first line of code whether this game is: adding it later means rebuilding most of it. **Guess:** the user has not said.
+
+## From the animation test (15 December 2026, coral-yak)
+- **The engine tools can't see a linked copy.** `ue_*` looks for the `.uproject` in folders that don't start with a dot, and a linked repository lies in `.relay/linked/`. Way round: `UE_PROJECT=<file>` for the tool server.
+- **Unreal's build accelerator and an agent shell's `rm` guard start each other for ever.** The build hangs after the link with one process at full load and says nothing. `-NoUBA` ends it, and `Tools/build.sh` passes it now. `ue_build` needs the same.
+- **A linked copy arrives without its big files**: only LFS placeholders until `git lfs install --local && git lfs pull`.
+- **Small errors in turns grow.** A correction that multiplies turns again and again has to clean them (nearest true rotation) at every step: without it 2 cm of error became 12.
