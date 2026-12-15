@@ -48,6 +48,19 @@ From three days with several sessions on one machine. Sorted by how much it woul
 The user plans a rewrite or a large refactor of Relay. Every session adds here what it ran into, with the date. **Seen** means it happened,
 **Guess** means nobody has checked. Add a line when you notice something, not at the end of the day.
 
+## Tests the new Relay should pass
+Taken from what went wrong here. Each one happened, so each one can be played again against the rewrite. Add to it when something new happens.
+| It happened | What it cost | The new Relay passes when |
+|---|---|---|
+| A build hung at linking, two more builds and a push waited behind it | 16 minutes, nobody was told | a job that takes far longer than usual is reported by itself, with what it waits for |
+| Half-built clips were imported while another agent was writing them | an import, a film and a wrong alarm about a faulty check | files being written can't be picked up, or the reader is warned |
+| Two engines filled the graphics card and crashed each other | work of two sessions | the second one waits, and says for whom |
+| Memory ran out and sessions were ended | several sessions had to find out what was lost | each session is told what was running and why it ended |
+| Mail lay unread because the session slept | hours, until the person noticed | a message that matters starts a turn |
+| Two sessions waited for a yes the person didn't know about | hours | everything that waits for the person is in one list |
+| A login cut in and four wishes of the person got no answer | the person had to ask again | the open message is handed over again |
+| One changed word in a plugin | a rebuild and a restart of every session | it arrives while the sessions run |
+
 ## Short list, 15 December 2026
 Sorted by what it would save. The reasons are below.
 1. **Plugins from a folder**, reloaded while sessions run, with a version that every session can see.
