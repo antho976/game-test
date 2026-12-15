@@ -326,7 +326,7 @@ void AGTScene::Go(EGTBeat Next)
 		for (AActor* One : Set) if (One) One->Destroy();
 		for (AGTExtra* One : Extras) if (One) One->Destroy();
 		Set.Reset(); Extras.Reset(); Spoons.Reset(); Bowls.Reset(); Necklace.Reset(); Worn.Reset();
-		Knife = Page = nullptr;
+		Knife = Page = Bottle = nullptr;
 	}
 	if (Him)
 	{
@@ -1015,21 +1015,26 @@ void AGTScene::SeatEveryone()
 	}
 	if (Maria) { Maria->SetActorLocationAndRotation(MaraSeat, FRotator(0, 180.f, 0), false, nullptr, ETeleportType::TeleportPhysics); Maria->Act(TEXT("DinnerListen"), true, 0.f); if (UGTFaceInstance* M = Maria->Mien()) M->Mood = EGTMood::Warm; }
 	if (Lily) { Lily->SetActorLocationAndRotation(LilySeat, FRotator(0, 90.f, 0), false, nullptr, ETeleportType::TeleportPhysics); Lily->Act(TEXT("DinnerListen"), true, 0.f); if (UGTFaceInstance* M = Lily->Mien()) M->Mood = EGTMood::Warm; }
+	// On the wood itself. Measured from somebody's feet it was 2 cm off: his capsule does not touch the floor.
+	auto OnTop = [](const FVector& At) { return FVector(At.X, At.Y, TableAt.Z + 0.02f); };
+	bEaten = false;
 	for (const ACharacter* Who : { static_cast<const ACharacter*>(Him), static_cast<const ACharacter*>(Maria), static_cast<const ACharacter*>(Lily) })
 	{
 		if (!Who) continue;
+		UE_LOG(LogTemp, Display, TEXT("SEATED %s feet at %.2f"), *Who->GetName(), From(Who, 0.f, 0.f, 0.f).Z);
 		const float Back = Who == Him ? -HisSeatBack : 0.f;
-		const FVector At = From(Who, -4.f, Back + 43.f, 75.1f);
+		const FVector At = OnTop(From(Who, -4.f, Back + 43.f, 0.f));
 		Thing(TEXT("SM_Bowl"), At, 40.f * Set.Num());
 		Bowls.Add(Thing(TEXT("SM_BowlFull"), At, 70.f * Set.Num()));
 		Spoons.Add(Thing(TEXT("SM_Spoon"), At));
-		if (Who != Him) Thing(TEXT("SM_Tumbler"), From(Who, 21.f, Back + 46.f, 75.1f));
+		// The takes are checked against these places (Art/Animation/dinner.py, GLASS): no hand comes within 5 cm.
+		if (Who != Him) Thing(TEXT("SM_Tumbler"), OnTop(Who == Lily ? From(Who, 27.f, 59.f, 0.f) : From(Who, 15.f, 62.f, 0.f)));
 	}
 	if (Him)
 	{
-		Thing(TEXT("SM_Bottle"), From(Him, 21.f, -HisSeatBack + 50.f, 75.1f), 200.f);
-		// Beside his right hand.
-		Knife = Thing(TEXT("SM_Knife"), From(Him, -20.f, -HisSeatBack + 43.f, 75.1f), 8.f);
+		Bottle = Thing(TEXT("SM_Bottle"), OnTop(From(Him, -3.f, -HisSeatBack + 64.f, 0.f)), 200.f);
+		// Clear of his right hand while they talk. AfterMeal puts it where he reaches for it at nine.
+		Knife = Thing(TEXT("SM_Knife"), OnTop(From(Him, -30.f, -HisSeatBack + 70.f, 0.f)), 8.f);
 	}
 	// He sits with his back to the dark half of the room: the light the table throws back at him.
 	Fill(In(2.28f, 2.02f, 1.02f), In(1.72f, 2.35f, 1.30f), 1.6f, 3000.f);
@@ -1038,7 +1043,18 @@ void AGTScene::SeatEveryone()
 	const FVector Middle = In(2.62f, 2.20f, 0.751f);
 	Thing(TEXT("SM_Board"), Middle, 14.f);
 	Thing(TEXT("SM_BreadLoaf"), Middle + FVector(0, 0, 2.05f), 20.f);
-	Thing(TEXT("SM_SaltJar"), In(2.98f, 2.62f, 0.751f), 30.f);
+	Thing(TEXT("SM_SaltJar"), In(2.86f, 2.55f, 0.751f), 30.f);
+}
+
+void AGTScene::AfterMeal()
+{
+	bEaten = true;
+	UStaticMesh* Low = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Home/Meshes/SM_BowlLow.SM_BowlLow"));
+	for (AActor* Bowl : Bowls) if (AStaticMeshActor* S = Cast<AStaticMeshActor>(Bowl)) S->GetStaticMeshComponent()->SetStaticMesh(Low);
+	// Out of the picture in which he takes the knife.
+	if (const AGTCharacter* Him = Player(); Him && Bottle) Bottle->SetActorLocation(FVector(FVector2D(From(Him, 30.f, -HisSeatBack + 62.f, 0.f)), Bottle->GetActorLocation().Z));
+	// KnifeTake reaches for it here.
+	if (const AGTCharacter* Him = Player(); Him && Knife) Knife->SetActorLocation(FVector(FVector2D(From(Him, -20.f, -HisSeatBack + 43.f, 0.f)), Knife->GetActorLocation().Z));
 }
 
 void AGTScene::StartDinner()
@@ -1050,11 +1066,13 @@ void AGTScene::StartDinner()
 	Cue(0.9f, [this] { Wash(0, FLinearColor::Black, 0.1f); SeatEveryone(); BlackWant = 0.f; if (AGTCharacter* Him = Player()) { Him->bMayLook = !bFilm; } });
 	// The film stays on his face until it is dark.
 	if (bFilm) Shots.Add({ 0.f, 0.9f, In(2.56f, 1.44f, 1.60f), In(2.56f, 1.44f, 1.60f), FVector::ZeroVector, FVector::ZeroVector, 35.f, 35.f, 1.f, 0.3f, 0.f, 2.8f, OnHim() });
-	// One take per person for this stretch of the talk (Art/Animation/dinner.py): nothing else may start on them.
-	const bool bLong = CVarLongTakes.GetValueOnGameThread() != 0 && LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Characters/Lily/Anims/Acts/DinnerLong.DinnerLong"), nullptr, LOAD_Quiet | LOAD_NoWarn);
-	bLongDinner = bLong;
-	const float LongFrom = 29.1f, LongTo = 41.3f;
-	auto InLong = [=](float A, float B) { return bLong && A < LongTo && B > LongFrom; };
+	// One take per person for each stretch of the talk (Art/Animation/dinner.py): nothing else may start on them.
+	struct FStretch { const TCHAR* Clip; float From, To; };
+	TArray<FStretch> Long;
+	if (CVarLongTakes.GetValueOnGameThread() != 0)
+		for (const FStretch& One : { FStretch{ TEXT("DinnerOpen"), 0.92f, 29.1f }, FStretch{ TEXT("DinnerLong"), 29.1f, 41.4f }, FStretch{ TEXT("DinnerAsk"), 41.4f, 65.f }, FStretch{ TEXT("DinnerAfter"), 65.4f, 72.f } })
+			if (LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("/Game/Characters/Lily/Anims/Acts/%s.%s"), One.Clip, One.Clip), nullptr, LOAD_Quiet | LOAD_NoWarn)) Long.Add(One);
+	auto InLong = [&Long](float A, float B) { return Long.ContainsByPredicate([=](const FStretch& S) { return A < S.To && B > S.From; }); };
 	struct FTime { float A, B; TCHAR Who; };
 	TArray<FTime> Said;
 	float T = 3.0f, Paper = 0.f;
@@ -1065,15 +1083,18 @@ void AGTScene::StartDinner()
 	{
 		if (Next == Last && At - ShotAt < 7.f) return;
 		const float k = (Turn % 3) * 0.06f, g = (Turn % 2) ? 1.f : -1.f;
-		FShot S = Last == 'm' ? FShot{ ShotAt, At, In(2.16f + k, 2.64f, 1.27f), In(2.24f + k, 2.62f, 1.26f), In(3.42f, 2.34f, 1.19f), In(3.42f, 2.34f, 1.19f), 36.f, 34.f }
+		FShot S = Last == 'm' ? FShot{ ShotAt, At, /* clear of Lily's hands, which are right beside it */ In(2.14f + k, 2.45f, 1.27f), In(2.22f + k, 2.44f, 1.26f), In(3.42f, 2.34f, 1.19f), In(3.42f, 2.34f, 1.19f), 36.f, 34.f }
 			: Last == 'l' ? FShot{ ShotAt, At, In(2.86f - k, 1.92f, 1.25f), In(2.80f - k, 1.98f, 1.24f), In(2.47f, 2.94f, 1.21f), In(2.47f, 2.94f, 1.21f), 39.f, 37.f }
 			: Last == 'e' ? FShot{ ShotAt, At, In(2.94f, 2.60f + k, 1.26f), In(2.86f, 2.58f + k, 1.25f), In(1.70f, 2.35f, 1.28f), In(1.70f, 2.35f, 1.28f), 37.f, 35.f }
 			: Last == 'b' ? FShot{ ShotAt, At, In(1.30f, 2.12f, 1.46f), In(1.34f, 2.14f, 1.44f), In(2.04f, 2.38f, 0.90f), In(2.04f, 2.38f, 0.90f), 40.f, 36.f }
-			: FShot{ ShotAt, At, In(2.62f + 0.3f * g, 0.50f, 1.52f), In(2.62f + 0.22f * g, 0.62f, 1.48f), In(2.56f, 2.45f, 1.00f), In(2.56f, 2.45f, 1.00f), 48.f, 46.f };
+			: /* from this side the cord of the lamp hangs beside Lily, not across her face, and all three heads are in the picture */ FShot{ ShotAt, At, In(2.88f + 0.05f * g, 0.50f, 1.52f), In(2.81f + 0.05f * g, 0.60f, 1.48f), In(2.60f, 2.45f, 1.13f), In(2.60f, 2.45f, 1.12f), 58.f, 56.f };
+		// After the meal she leans back, away from the lamp and the camera.
+		const bool bLeansBack = Last == 'm' && ShotAt > 64.5f;
+		if (bLeansBack) { S.EyeA += In(0.30f, -0.02f, -0.05f); S.EyeB += In(0.30f, -0.02f, -0.05f); S.LookA = S.LookB = In(3.64f, 2.35f, 1.10f); }
 		S.Blur = Last == 'w' ? 0.f : 2.8f;
 		S.Hand = 0.3f;
 		// The lamp hangs right over the two of them: at the room's exposure the red in their skin runs out and it looks like wax.
-		S.Stops = Last == 'l' ? -0.7f : Last == 'm' ? -0.5f : 0.f;
+		S.Stops = Last == 'l' ? -0.7f : bLeansBack ? 0.f : Last == 'm' ? -0.5f : Last == 'w' ? -0.35f : 0.f;
 		// What the table throws back goes to the face that is seen, and puts a light in the eyes.
 		if (Last != 'b') Cue(ShotAt - 0.02f, [this, Last]
 		{
@@ -1094,9 +1115,17 @@ void AGTScene::StartDinner()
 		const FString Id = One.Id;
 		const TCHAR By = !FCString::Strcmp(L->Who, TEXT("maria")) ? 'm' : !FCString::Strcmp(L->Who, TEXT("lily")) ? 'l' : 'e', To = One.To;
 		// She gives him the drawing before he asks.
-		if (Id == TEXT("D18")) { Paper = T - 3.4f + 0.25f; Show(T - 0.35f, 'e'); }
+		if (Id == TEXT("D18"))
+		{
+			// Lily reaches down for it in her own picture. Then over his shoulder: she holds it out, he takes it, and "Is that me?" is said over the drawing.
+			Paper = T - 3.4f + 0.25f;
+			Show(Paper + 1.75f, 'x');
+			const float End = T + L->Seconds + 0.28f;
+			Shots.Add({ Paper + 1.75f, End, In(1.36f, 2.02f, 1.50f), In(1.38f, 2.04f, 1.49f), In(2.02f, 2.40f, 0.95f), In(1.98f, 2.36f, 0.92f), 46.f, 37.f, 1.f, 0.3f, 0.f, 4.f });
+			Last = 'l';
+			ShotAt = End;
+		}
 		else Show(T - 0.22f, One.See);
-		if (Id == TEXT("D18")) { /* over his shoulder while he looks at it, then his face */ FShot& Was = Shots.Last(); const float End = Was.To; Was.To = Paper + 1.75f; Shots.Add({ Paper + 1.75f, End, In(1.36f, 2.02f, 1.50f), In(1.38f, 2.04f, 1.49f), In(1.96f, 2.36f, 0.92f), In(1.96f, 2.36f, 0.93f), 42.f, 37.f, 1.f, 0.3f, 0.f, 4.f }); }
 		Said.Add({ T, T + L->Seconds, By });
 		const bool bLate = InLong(T, T + 0.1f);
 		Cue(T - 0.15f, [this, By, To, bLate]
@@ -1118,43 +1147,50 @@ void AGTScene::StartDinner()
 		if (By == 'e' && L->Seconds > 1.5f && !InLong(T, T + 0.1f)) HisAct(T - 0.1f, TEXT("DinnerTalk"), 3.6f, TEXT("DinnerListen"));
 		T = Line(T, One.Id);
 		if (Id == TEXT("D19")) Cue(T + 0.2f, [this] { if (AGTCharacter* Him = Player()) if (UGTFaceInstance* M = Him->Mien()) M->Mood = EGTMood::Warm; });
-		if (Id == TEXT("D19")) { Show(T + 0.15f, 'e'); BookHis = T + 2.2f; Cue(BookHis, [this] { if (Page) Page->SetActorHiddenInGame(true); if (AGTCharacter* Him = Player()) Him->Perform(TEXT("DinnerListen"), true, 0.f); }); }
+		if (Id == TEXT("D19")) { Show(T + 0.15f, 'e'); BookHis = T + 2.2f; Cue(BookHis, [this, bTaken = InLong(BookHis, BookHis + 0.1f)] { if (Page) Page->SetActorHiddenInGame(true); if (bTaken) return; if (AGTCharacter* Him = Player()) Him->Perform(TEXT("DinnerListen"), true, 0.f); }); }
 		if (Id == TEXT("D12")) { Show(T + 0.2f, 'w'); }
-		if (Id == TEXT("D24")) { Show(T + 0.25f, 'w'); Cue(T + 0.3f, [this] { for (AActor* Bowl : Bowls) if (AStaticMeshActor* S = Cast<AStaticMeshActor>(Bowl)) S->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Home/Meshes/SM_BowlLow.SM_BowlLow"))); }); }
+		// Nobody is seen eating: the food has just been served. Then it goes dark for a moment, and the bowls are empty.
+		if (Id == TEXT("D24"))
+		{
+			// Dark on her smile, and the next picture is the table afterwards.
+			Cue(T + 0.3f, [this] { BlackRate = 4.f; BlackWant = 1.f; });
+			Show(T + 0.75f, 'w');
+			Cue(T + 0.75f, [this]
+			{
+				AfterMeal();
+				if (UGTBroadcast* Air = UGTBroadcast::Get(this)) Air->SetClock(6.6f);
+			});
+			Cue(T + 1.45f, [this] { BlackRate = 2.5f; BlackWant = 0.f; });
+			Sound(T + 1.65f, TEXT("Cutlery_1"), 0.2f);
+		}
 	}
 	// The drawing: from beside her chair into his hands.
 	BookFrom = Paper;
-	Cue(Paper, [this] { if (AGTPerson* Lily = Person(EGTWho::Lily)) { Lily->LookAt(Player()); Lily->Act(TEXT("PassBook"), false, 0.2f); } Page = Thing(TEXT("SM_Sketchbook"), FVector(0, 0, -500.f)); });
+	const bool bActedPass = InLong(Paper, Paper + 3.f);
+	Cue(Paper, [this, bActedPass] { if (AGTPerson* Lily = Person(EGTWho::Lily)) { Lily->LookAt(Player()); if (!bActedPass) Lily->Act(TEXT("PassBook"), false, 0.2f); } Page = Thing(TEXT("SM_Sketchbook"), FVector(0, 0, -500.f)); });
 	Sound(Paper + 0.7f, TEXT("Paper_1"), 0.4f);
 	Cue(Paper + 0.95f, [this] { if (AGTCharacter* Him = Player()) { Him->EyesOn.Reset(); } });
-	HisAct(Paper + 0.95f, TEXT("TakeBook"), 2.2f, TEXT("LookBook"));
+	if (!bActedPass) HisAct(Paper + 0.95f, TEXT("TakeBook"), 2.2f, TEXT("LookBook"));
 	Sound(Paper + 2.0f, TEXT("Paper_2"), 0.35f);
 	auto ActedHeads = [this](bool bOn)
 	{
 		for (const ACharacter* Who : { static_cast<const ACharacter*>(Player()), static_cast<const ACharacter*>(Person(EGTWho::Mara)), static_cast<const ACharacter*>(Person(EGTWho::Lily)) })
 			if (Who) if (UGTAnimInstance* Anim = Cast<UGTAnimInstance>(Who->GetMesh()->GetAnimInstance())) Anim->bActedHead = bOn;
 	};
-	if (bLong) Cue(LongFrom, [this, ActedHeads]
+	for (int32 i = 0; i < Long.Num(); ++i)
 	{
-		for (const EGTWho Who : { EGTWho::Mara, EGTWho::Lily }) if (AGTPerson* P = Person(Who)) P->Act(TEXT("DinnerLong"), false, 0.35f);
-		// Under the layer that turns his head, so that it can.
-		if (AGTCharacter* Him = Player()) Him->Perform(TEXT("DinnerLong"), false, 0.35f, 0.25f, true);
-		ActedHeads(true);
-	});
-	if (bLong) Cue(LongFrom + 12.2f, [this, ActedHeads] { if (AGTCharacter* Him = Player()) Him->Perform(TEXT("DinnerListen"), true, 0.35f); ActedHeads(false); });
-	// Between the words they eat.
-	for (const TCHAR Who : { 'm', 'l', 'e' })
-	{
-		float At = Who == 'm' ? 5.6f : Who == 'l' ? 1.2f : 2.0f;
-		while (At < T - 8.f)
+		const FString Clip = Long[i].Clip;
+		// The first starts on the cut, the last behind the black picture.
+		const float Into = Long[i].From < 1.f || Long[i].From > 65.f ? 0.f : 0.35f;
+		Cue(Long[i].From, [this, ActedHeads, Clip, Into]
 		{
-			const bool bBusy = InLong(At, At + 5.2f) || Said.ContainsByPredicate([&](const FTime& S) { return S.Who == Who && S.A < At + 5.5f && FMath::Max(S.B, S.A + 3.6f) > At - 0.2f; }) || (Who != 'm' && At + 5.4f > Paper && At < (Who == 'l' ? Paper + 3.4f : BookHis + 0.3f));
-			if (bBusy) { At += 0.4f; continue; }
-			if (Who == 'e') HisAct(At, TEXT("DinnerEat"), 5.2f, TEXT("DinnerListen"));
-			else Cue(At, [this, Who] { if (AGTPerson* P = Person(Who == 'm' ? EGTWho::Mara : EGTWho::Lily)) P->Act(TEXT("DinnerEat"), false, 0.25f); });
-			Sound(At + 0.9f, Who == 'm' ? TEXT("Cutlery_0") : Who == 'l' ? TEXT("Cutlery_1") : TEXT("Cutlery_2"), 0.22f);
-			At += 5.2f + (Who == 'm' ? 2.6f : Who == 'l' ? 1.7f : 2.1f);
-		}
+			for (const EGTWho Who : { EGTWho::Mara, EGTWho::Lily }) if (AGTPerson* P = Person(Who)) P->Act(Clip, false, Into);
+			// Under the layer that turns his head, so that it can.
+			if (AGTCharacter* Him = Player()) Him->Perform(Clip, false, Into, 0.25f, true);
+			ActedHeads(true);
+		});
+		if (Long[i].From < 65.f && !(Long.IsValidIndex(i + 1) && Long[i + 1].From < Long[i].To + 0.2f))
+			Cue(Long[i].To - 0.1f, [this, ActedHeads] { if (AGTCharacter* Him = Player()) Him->Perform(TEXT("DinnerListen"), true, 0.35f); ActedHeads(false); });
 	}
 	// Not the whole word.
 	const float Stop = T - 0.1f;
@@ -1186,7 +1222,7 @@ void AGTScene::StartNine()
 	AGTPerson* Maria = Person(EGTWho::Mara);
 	AGTPerson* Lily = Person(EGTWho::Lily);
 	AGTCharacter* Him = Player();
-	if (Bowls.IsEmpty()) { SeatEveryone(); Black = BlackWant = 0.f; }
+	if (Bowls.IsEmpty()) { SeatEveryone(); AfterMeal(); Black = BlackWant = 0.f; }
 	Force = 0.f;
 	Asked = 0.f;
 	// Everything changes in one frame.
@@ -1196,6 +1232,10 @@ void AGTScene::StartNine()
 	AGTDevice::Set(this, TEXT("Screen"), true);
 	if (Maria) { Maria->LookAt(Him); Maria->Freeze(true); Maria->SetChip(FLinearColor(1.f, 0.16f, 0.08f), 12.f); }
 	if (Lily) { Lily->LookAt(Maria); Lily->Act(TEXT("DinnerListen")); if (UGTFaceInstance* M = Lily->Mien()) M->Mood = EGTMood::Tense; }
+	// The long takes of the dinner end here.
+	for (const ACharacter* Who : { static_cast<const ACharacter*>(Him), static_cast<const ACharacter*>(Maria), static_cast<const ACharacter*>(Lily) })
+		if (Who) if (UGTAnimInstance* Anim = Cast<UGTAnimInstance>(Who->GetMesh()->GetAnimInstance())) Anim->bActedHead = false;
+	if (Him) Him->Perform(TEXT("DinnerListen"), true, 0.5f);
 	if (Him) { Him->bMayLook = false; Him->EyesOn = Maria; if (UGTFaceInstance* M = Him->Mien()) M->Mood = EGTMood::Tense; }
 	Line(1.7f, TEXT("N01"));
 	BreachAt = 3.3f;
@@ -1207,10 +1247,10 @@ void AGTScene::StartNine()
 	Sound(Takes + 0.3f, TEXT("KnifeGrab_0"), 0.8f);
 	Asked = Takes + 1.25f;
 	Shots = {
-		{ 0.f, 1.45f, In(2.16f, 2.60f, 1.27f), In(2.30f, 2.57f, 1.26f), In(3.42f, 2.34f, 1.17f), In(3.42f, 2.34f, 1.17f), 34.f, 30.f, 1.f, 0.2f, 0.f, 2.8f },
+		{ 0.f, 1.45f, In(2.40f, 2.58f, 1.22f), In(2.54f, 2.55f, 1.21f), In(3.64f, 2.35f, 1.09f), In(3.64f, 2.35f, 1.09f), 34.f, 30.f, 1.f, 0.2f, 0.f, 2.8f },
 		{ 1.45f, 3.1f, In(2.86f, 1.92f, 1.25f), In(2.78f, 2.02f, 1.24f), In(2.47f, 2.94f, 1.16f), In(2.47f, 2.94f, 1.16f), 35.f, 33.f, 1.f, 0.4f, 0.f, 2.8f },
 		{ 3.1f, Takes - 0.1f, In(2.80f, 2.52f, 1.25f), In(2.56f, 2.46f, 1.24f), In(1.70f, 2.35f, 1.28f), In(1.68f, 2.35f, 1.28f), 37.f, 35.f, 1.f, 0.5f, 0.f, 2.8f },
-		{ Takes - 0.1f, Takes + 1.1f, In(2.50f, 2.02f, 1.12f), In(2.46f, 2.05f, 1.14f), In(1.95f, 2.48f, 0.88f), In(1.90f, 2.44f, 1.00f), 42.f, 42.f, 1.f, 0.5f },
+		{ Takes - 0.1f, Takes + 1.1f, In(2.50f, 2.02f, 1.12f), In(2.46f, 2.05f, 1.14f), In(1.98f, 2.24f, 0.82f), In(1.90f, 2.30f, 0.98f), 44.f, 42.f, 1.f, 0.5f },
 		{ Takes + 1.1f, 999.f, In(2.72f, 2.12f, 1.28f), In(2.68f, 2.14f, 1.28f), In(1.75f, 2.36f, 1.12f), In(1.75f, 2.36f, 1.14f), 46.f, 43.f, 1.f, 0.6f, 0.f, 4.f },
 	};
 }
@@ -1348,27 +1388,26 @@ void AGTScene::TickHands()
 	{
 		const ACharacter* P = Who[i];
 		if (!P || !Spoons[i]) continue;
-		// Nobody needs a spoon with a knife or a book in the hand.
-		// In the long takes the women talk with both hands: their spoons lie in the bowls. From the cut to the wide shot on, so that nobody sees them jump.
-		const bool bLaid = bLongDinner && Beat == EGTBeat::Dinner && Time > 28.24f && (i == 1 ? Time < 41.4f : i == 2 && Time < FMath::Max(41.4f, BookFrom + 3.f));
-		const bool bAway = bLaid || (i == 0 && Beat == EGTBeat::Nine && DroppedAt < 0.f && Time > BreachAt + 4.6f) || (i == 0 && Beat == EGTBeat::Nine && DroppedAt >= 0.f) || (i == 1 && Beat == EGTBeat::Nine && DroppedAt >= 0.f) || (i == 0 && Beat == EGTBeat::Dinner && BookFrom > 0.f && Time > BookFrom + 1.6f && Time < BookHis) || (i == 2 && Beat == EGTBeat::Dinner && BookFrom > 0.f && Time > BookFrom + 0.25f && Time < BookFrom + 3.0f);
-		const FVector Bowl = Bowls[i]->GetActorLocation() + FVector(0, 0, 3.4f);
-		if (bAway) { const FVector Rim = Bowl + P->GetActorRightVector() * 6.f + FVector(0, 0, 3.4f); Spoons[i]->SetActorLocationAndRotation(Rim + P->GetActorRightVector() * 9.f, FRotationMatrix::MakeFromXZ(-P->GetActorRightVector() - FVector(0, 0, 0.35f), FVector::UpVector).ToQuat()); continue; }
-		const FVector Hand = Between(P, TEXT("thumb_03_r"), TEXT("index_03_r")), Mouth = JointAt(P, TEXT("head")) + P->GetActorForwardVector() * 9.f + FVector(0, 0, 1.f);
-		const float High = FMath::SmoothStep(14.f, 30.f, float(Hand.Z - Bowl.Z));
-		const FVector To = FMath::Lerp(Bowl, Mouth, High), Along = (To - Hand).GetSafeNormal();
-		Spoons[i]->SetActorLocationAndRotation(Hand - Along * 7.f, FRotationMatrix::MakeFromXZ(Along, FVector::UpVector).ToQuat());
+		const FVector Ahead3D = P->GetActorForwardVector(), Right3D = P->GetActorRightVector();
+		const FVector Bowl = Bowls[i]->GetActorLocation();
+		// Before they eat it lies across, behind the bowl, where no hand goes. Afterwards it stands in the empty bowl.
+		if (!bEaten) Spoons[i]->SetActorLocationAndRotation(Bowl + Ahead3D * 12.5f + FVector(0, 0, 0.05f), FRotationMatrix::MakeFromXZ(-Right3D, FVector::UpVector).ToQuat());
+		else
+		{
+			const FVector Out = (Ahead3D * 0.6f + Right3D * 0.8f).GetSafeNormal();
+			Spoons[i]->SetActorLocationAndRotation(Bowl + Out * 6.f + FVector(0, 0, 5.4f), FRotationMatrix::MakeFromXZ(-Out - FVector(0, 0, 0.42f), FVector::UpVector).ToQuat());
+		}
 	}
 	if (Page && Him && BookFrom > 0.f && Who[2])
 	{
 		const float T = Time - BookFrom;
 		const FVector Hers = Between(Who[2], TEXT("thumb_03_r"), TEXT("middle_02_r")), His = Between(Him, TEXT("middle_02_l"), TEXT("middle_02_r"));
 		const FVector Ahead = Him->GetActorForwardVector();
-		const float K = FMath::SmoothStep(1.75f, 2.6f, T);
+		const float K = FMath::SmoothStep(2.35f, 3.35f, T);
 		const FQuat Up = FRotationMatrix::MakeFromZY((-Ahead * 0.55f + FVector(0, 0, 0.83f)).GetSafeNormal(), -(Ahead * 0.83f + FVector(0, 0, 0.55f))).ToQuat();
 		const FQuat Low = FRotationMatrix::MakeFromZY((Who[2]->GetActorForwardVector() * -0.25f + FVector(0, 0, 0.96f)).GetSafeNormal(), -Ahead).ToQuat();
-		Page->SetActorHiddenInGame(T < 0.62f);
-		Page->SetActorLocationAndRotation(FMath::Lerp(Hers + Who[2]->GetActorForwardVector() * 9.f + FVector(0, 0, 1.5f), His + Ahead * 2.f + FVector(0, 0, 2.2f), K), FQuat::Slerp(Low, Up, FMath::SmoothStep(1.2f, 2.5f, T)));
+		Page->SetActorHiddenInGame(T < 1.3f || (BookHis > 0.f && Time >= BookHis));
+		Page->SetActorLocationAndRotation(FMath::Lerp(Hers + Who[2]->GetActorForwardVector() * 9.f + FVector(0, 0, 1.5f), His + Ahead * 2.f + FVector(0, 0, 2.2f), K), FQuat::Slerp(Low, Up, FMath::SmoothStep(2.3f, 3.3f, T)));
 	}
 	if (Worn.Num() == 3 && Him)
 	{

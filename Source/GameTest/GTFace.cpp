@@ -88,12 +88,12 @@ void FAnimNode_GTFace::Evaluate_AnyThread(FPoseContext& Output)
 			static const FName Pull[2] = { Curve(TEXT("mouthCornerPullL")), Curve(TEXT("mouthCornerPullR")) }, Cheek[2] = { Curve(TEXT("eyeCheekRaiseL")), Curve(TEXT("eyeCheekRaiseR")) };
 			static const FName Lid[2] = { Curve(TEXT("eyeSquintInnerL")), Curve(TEXT("eyeSquintInnerR")) }, Sad[2] = { Curve(TEXT("browRaiseInL")), Curve(TEXT("browRaiseInR")) };
 			const float Smile = 0.5f * (Output.Curve.Get(Pull[0]) + Output.Curve.Get(Pull[1])) * LineAlpha;
-			for (int32 s = 0; s < 2; ++s) { Add(Cheek[s], Smile * 0.6f); Add(Lid[s], Smile * 0.3f); Output.Curve.Set(Sad[s], Output.Curve.Get(Sad[s]) * (1.f - 0.65f * Smile)); }
+			for (int32 s = 0; s < 2; ++s) { Add(Cheek[s], Smile * 0.42f); Add(Lid[s], Smile * 0.12f); Output.Curve.Set(Sad[s], Output.Curve.Get(Sad[s]) * (1.f - 0.65f * Smile)); }
 		}
 	}
 	static const FName BlinkL = Curve(TEXT("eyeBlinkL")), BlinkR = Curve(TEXT("eyeBlinkR")), DownLidL = Curve(TEXT("eyeLidPressL")), DownLidR = Curve(TEXT("eyeLidPressR"));
 	// Upper lids follow the eyes down.
-	const float Lid = FMath::Clamp(FMath::Max(Blink, FMath::Max(0.f, -Eyes.Y) * 0.45f), 0.f, 1.f);
+	const float Lid = FMath::Clamp(FMath::Max(Blink, /* a head thrown back with eyes on somebody must not close them */ FMath::Min(0.2f, FMath::Max(0.f, -Eyes.Y) * 0.35f)), 0.f, 1.f);
 	Output.Curve.Set(BlinkL, Lid); Output.Curve.Set(BlinkR, Lid);
 	static const FName Looks[4][2] = { { Curve(TEXT("eyeLookLeftL")), Curve(TEXT("eyeLookLeftR")) }, { Curve(TEXT("eyeLookRightL")), Curve(TEXT("eyeLookRightR")) }, { Curve(TEXT("eyeLookUpL")), Curve(TEXT("eyeLookUpR")) }, { Curve(TEXT("eyeLookDownL")), Curve(TEXT("eyeLookDownR")) } };
 	const float Amount[4] = { -Eyes.X, Eyes.X, Eyes.Y, -Eyes.Y };
@@ -195,7 +195,7 @@ void UGTFaceInstance::NativeUpdateAnimation(float DeltaSeconds)
 	else if ((AsideIn -= DeltaSeconds) < 0.f)
 	{
 		AsideFor = FMath::FRandRange(0.35f, 0.9f);
-		Aside = FMath::FRand() < 0.55f ? FVector2f(FMath::FRandRange(-0.12f, 0.12f), FMath::FRandRange(-0.55f, -0.35f)) : FVector2f((FMath::RandBool() ? 1.f : -1.f) * FMath::FRandRange(0.2f, 0.35f), FMath::FRandRange(-0.15f, 0.08f));
+		Aside = FMath::FRand() < 0.55f ? FVector2f(FMath::FRandRange(-0.12f, 0.12f), FMath::FRandRange(-0.45f, -0.28f)) : FVector2f((FMath::RandBool() ? 1.f : -1.f) * FMath::FRandRange(0.2f, 0.35f), FMath::FRandRange(-0.15f, 0.08f));
 		if (FMath::FRand() < 0.6f) BlinkIn = 0.f;
 	}
 	FVector2f To = Dart;

@@ -51,6 +51,7 @@ How it works: a text-to-motion model (Kimodo, `~/tools/kimodo`) acts a sentence.
   If a take is wrong, change the sentence and make more takes. `used.py` has to say `ok`.
 - A correction lasts only around a touch, and moves the hand less than 15 cm. More bends the elbow badly. Put the thing where the hand goes instead.
 - One long performance per person per scene, not small clips put together. The model does 10 s per sentence and can go on from one to the next.
+- Calm is not still. "Listens calmly" for 8 s freezes the model. Write parts of 4 to 5 s with one small act each ("nods slowly and smiles a little").
 - Give the model few demands: fewer than 20 fixed frames of each kind, and short sentences. Too many, and it ignores them or twists.
 - Film every clip in its own scene, with the real camera, before calling it done. Look at the frames in between, at key release, and at hands close up.
 - It loses the floor about 15 m from its start: short clips for runs. "Walk" over 200 cm/s turns into a half jog.
@@ -76,6 +77,10 @@ How it works: a text-to-motion model (Kimodo, `~/tools/kimodo`) acts a sentence.
 - **Fixed.** Glass faded as soon as the camera moved, and a bottle was only a cap over a label. See-through materials on things that are held or filmed need `output_translucent_velocity`.
 - **Rule.** Skin close to a warm lamp runs out of red and looks like wax. Close-ups at dinner are 0.5 to 0.7 stops darker than the room (`FShot::Stops`).
 - **Open.** White specks on the crew's coats, and white glints in Maria's parting. Twelve settings tried, none of them is the cause.
+
+- **Fixed, don't undo.** Faces looked uncanny: the speech tool holds brows and lids up for a whole line, tilts the head until it ends, bares both rows of teeth and smiles without the eyes. `GTFace.cpp` corrects all four (`gt.Face=0` shows the old way).
+- **Fixed.** Things on the table floated 2 cm: they were placed from Elias's feet, and he sits 2 cm off the floor. Place things on the table top (`OnTop`).
+- **Rule.** Nobody is seen eating: cutlery in hands is hard and adds nothing. The user's idea: food just served, dark for a moment, empty bowls.
 
 ## Building, importing, packaging
 - **Rule.** New C++ names clash with members or with other files (`Turn`, `Now`, `Shoulder`, `Speed`). It broke the build again and again. Pick longer names.

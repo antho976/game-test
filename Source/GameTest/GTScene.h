@@ -192,6 +192,7 @@ private:
 	UPROPERTY() TObjectPtr<AActor> Lever;
 	UPROPERTY() TObjectPtr<AActor> Knife;
 	UPROPERTY() TObjectPtr<AActor> Page;
+	UPROPERTY() TObjectPtr<AActor> Bottle;
 	UPROPERTY() TArray<TObjectPtr<AActor>> Spoons;
 	UPROPERTY() TArray<TObjectPtr<AActor>> Bowls;
 	UPROPERTY() TArray<TObjectPtr<AActor>> Necklace;
@@ -233,8 +234,10 @@ private:
 	int32 NeedPlates = 3, NeedGlasses = 2;
 	bool bGlassesAsked = false, bAired = false, bHasMap = false, bHeld = false;
 	float AiredUntil = -1.f, BookFrom = -1.f, BookHis = -1.f, LocketShut = -1.f;
-	/** The dinner has its stretch with one long take per person. */
-	bool bLongDinner = false;
+	/** The bowls are empty and the spoons stand in them. */
+	bool bEaten = false;
+	/** After the meal: empty bowls, and the knife within his reach. */
+	void AfterMeal();
 	FVector KnifeDrop = FVector::ZeroVector, KnifeSpeed = FVector::ZeroVector;
 	TSet<TWeakObjectPtr<AGTProp>> Served;
 };
