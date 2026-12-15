@@ -21,8 +21,12 @@ struct FAnimNode_GTFace : public FAnimNode_Base
 	FVector2f Eyes = FVector2f::ZeroVector;
 	/** The expression it wears when it is not talking. */
 	TArray<TPair<FName, float>> Rest;
-	/** Which curves of a line the face takes from it. Worked out once for each name: there are some 200, and every face goes through them every frame. */
-	TMap<FName, bool> Takes;
+	/** Which curves of a line the face takes from it, and how. Worked out once for each name: there are some 200, and every face goes through them every frame. */
+	enum class ETake : uint8 { No, Whole, Mouth, Teeth, Upper };
+	TMap<FName, ETake> Takes;
+	/** Where the upper face stands on average during this line. */
+	TMap<FName, float> Level;
+	static ETake TakeOf(const FString& Name);
 
 	virtual void Initialize_AnyThread(const FAnimationInitializeContext& Context) override { Body.Initialize(Context); }
 	virtual void CacheBones_AnyThread(const FAnimationCacheBonesContext& Context) override { Body.CacheBones(Context); }
@@ -61,6 +65,7 @@ public:
 
 	UPROPERTY() TObjectPtr<UAnimSequence> Line;
 	float LineTime = 0.f, LineAlpha = 0.f, LineWant = 0.f, Blink = 0.f;
+	TMap<FName, float> Level;
 	FVector2f Eyes = FVector2f::ZeroVector;
 	float Wear[6] = { 1.f, 0.f, 0.f, 0.f, 0.f, 0.f };
 
@@ -70,4 +75,8 @@ protected:
 private:
 	float BlinkIn = 1.5f, BlinkAge = 9.f, DartIn = 0.f;
 	FVector2f Dart = FVector2f::ZeroVector;
+	/** Eyes that leave the other's face for a moment, and how the head is held on average in this line. */
+	FVector2f Aside = FVector2f::ZeroVector;
+	float AsideFor = 0.f, AsideIn = 2.f;
+	FVector3f NodLevel = FVector3f::ZeroVector;
 };
