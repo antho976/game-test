@@ -1085,7 +1085,7 @@ void AGTScene::StartDinner()
 		const float k = (Turn % 3) * 0.06f, g = (Turn % 2) ? 1.f : -1.f;
 		FShot S = Last == 'm' ? FShot{ ShotAt, At, /* clear of Lily's hands, which are right beside it */ In(2.14f + k, 2.45f, 1.27f), In(2.22f + k, 2.44f, 1.26f), In(3.42f, 2.34f, 1.19f), In(3.42f, 2.34f, 1.19f), 36.f, 34.f }
 			: Last == 'l' ? FShot{ ShotAt, At, In(2.86f - k, 1.92f, 1.25f), In(2.80f - k, 1.98f, 1.24f), In(2.47f, 2.94f, 1.21f), In(2.47f, 2.94f, 1.21f), 39.f, 37.f }
-			: Last == 'e' ? FShot{ ShotAt, At, /* wide enough for his elbows and hands: a man seen only from the collar up seems not to move at all */ In(3.04f, 2.62f + k, 1.32f), In(2.98f, 2.60f + k, 1.31f), In(1.72f, 2.35f, 1.08f), In(1.72f, 2.35f, 1.09f), 50.f, 48.f }
+			: Last == 'e' ? FShot{ ShotAt, At, /* wide enough for his elbows and hands: a man seen only from the collar up seems not to move at all */ In(3.10f, 2.67f, 1.33f), In(3.05f, 2.66f, 1.32f), In(1.72f, 2.36f, 1.11f), In(1.72f, 2.36f, 1.12f), 57.f, 55.f }
 			: Last == 'b' ? FShot{ ShotAt, At, In(1.30f, 2.12f, 1.46f), In(1.34f, 2.14f, 1.44f), In(2.04f, 2.38f, 0.90f), In(2.04f, 2.38f, 0.90f), 40.f, 36.f }
 			: /* from this side the cord of the lamp hangs beside Lily, not across her face, and all three heads are in the picture */ FShot{ ShotAt, At, In(2.88f + 0.05f * g, 0.50f, 1.52f), In(2.81f + 0.05f * g, 0.60f, 1.48f), In(2.60f, 2.45f, 1.13f), In(2.60f, 2.45f, 1.12f), 58.f, 56.f };
 		// After the meal she leans back, away from the lamp and the camera.
@@ -1145,7 +1145,7 @@ void AGTScene::StartDinner()
 			else if (AGTPerson* P = Person(Hears == 'm' ? EGTWho::Mara : EGTWho::Lily)) P->LookAt(Speaks);
 		});
 		// His eyes leave the others now and then: down to his bowl while he says what is hard to say or only listens, to the girl while her mother talks, and up again on his name.
-		for (const FGlance& G : { FGlance{ TEXT("D06"), 1.7f, 1.0f, In(2.47f, 3.02f, 1.18f) }, FGlance{ TEXT("D06"), 4.2f, 0.8f, In(2.01f, 2.33f, 0.80f) }, FGlance{ TEXT("D08"), 0.25f, 1.15f, In(2.01f, 2.33f, 0.80f) }, FGlance{ TEXT("D09"), 0.95f, 1.35f, In(2.03f, 2.31f, 0.78f) }, FGlance{ TEXT("D09"), 3.75f, 0.9f, In(2.01f, 2.33f, 0.80f) } })
+		for (const FGlance& G : { FGlance{ TEXT("D06"), 1.7f, 1.0f, In(2.47f, 3.02f, 1.18f) }, FGlance{ TEXT("D06"), 4.2f, 0.8f, In(2.01f, 2.33f, 0.80f) }, FGlance{ TEXT("D08"), 0.25f, 1.15f, In(2.01f, 2.33f, 0.80f) }, FGlance{ TEXT("D09"), 0.95f, 0.55f, In(2.03f, 2.31f, 0.78f) } })
 			if (Id == G.Line) Cue(T + G.At, [this, G] { if (AGTCharacter* Him = Player()) { Him->GlanceSpot = G.Where; Him->GlanceUntil = GetWorld()->GetTimeSeconds() + G.Lasts; } });
 		if (L->Seconds > 1.5f && By != 'e' && !InLong(T, T + 0.1f)) Cue(T - 0.1f, [this, By] { if (AGTPerson* P = Person(By == 'm' ? EGTWho::Mara : EGTWho::Lily)) P->Act(TEXT("DinnerTalk"), false, 0.25f); });
 		if (By == 'e' && L->Seconds > 1.5f && !InLong(T, T + 0.1f)) HisAct(T - 0.1f, TEXT("DinnerTalk"), 3.6f, TEXT("DinnerListen"));
