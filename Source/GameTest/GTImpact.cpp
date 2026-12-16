@@ -271,10 +271,10 @@ void FGTImpact::Casing(UWorld* World, const FVector& At, const FVector& Speed, c
 	One->SetLifeSpan(60.f);
 }
 
-void FGTImpact::Magazine(UWorld* World, const FTransform& At, const FVector& Speed)
+AGTCasing* FGTImpact::Magazine(UWorld* World, const FTransform& At, const FVector& Speed)
 {
 	AGTCasing* One = World->SpawnActor<AGTCasing>(At.GetLocation(), At.Rotator());
-	if (!One) return;
+	if (!One) return nullptr;
 	One->Brass->SetMobility(EComponentMobility::Movable);
 	One->Brass->SetStaticMesh(Asset<UStaticMesh>(TEXT("/Game/Weapons/Models/SM_GT_PistolMag")));
 	One->Brass->SetCastShadow(true);
@@ -285,6 +285,7 @@ void FGTImpact::Magazine(UWorld* World, const FTransform& At, const FVector& Spe
 	One->Speed = Speed;
 	One->Spin = One->GetActorRightVector() * FMath::FRandRange(2.f, 5.f);
 	One->SetLifeSpan(120.f);
+	return One;
 }
 
 void AGTCasing::Tick(float DeltaTime)

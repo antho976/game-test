@@ -39,6 +39,13 @@ public:
 	/** Where his left hand has to be while it brings the magazine, as seen from the pistol, how much that counts, and how far it keeps clear of the grip after. */
 	void LeadLeft(FTransform& At, float& Much, FVector& Aside) const;
 
+	/** Somebody else moves the magazine and, where Slid is 0 to 1, the slide: the gun in front of his own eyes. */
+	bool bLed = false;
+	float Slid = -1.f;
+	int32 Warm = 40;
+	/** Where a point on the gun seems to be in the world, when it is drawn with a lens of its own. */
+	TFunction<FVector(const FVector&)> Map;
+
 	virtual void TickComponent(float DeltaTime, ELevelTick Type, FActorComponentTickFunction* This) override;
 
 private:

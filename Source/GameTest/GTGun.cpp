@@ -53,12 +53,13 @@ void UGTGun::Fit(UStaticMeshComponent* InFrame, USkeletalMeshComponent* InHands)
 	{
 		UStaticMeshComponent* Card = Part(TEXT("/Engine/BasicShapes/Plane.Plane"), Frame);
 		Card->SetCastShadow(false);
+		Card->SetRelativeTransform(FTransform(FQuat::Identity, MuzzleAt, FVector(0.0005f)));
 		if (UMaterialInterface* Look = LoadObject<UMaterialInterface>(nullptr, i < 2 ? TEXT("/Game/Weapons/Fx/MI_Flash.MI_Flash") : TEXT("/Game/Weapons/Fx/MI_FlashStar.MI_FlashStar"), nullptr, LOAD_Quiet | LOAD_NoWarn)) FireLook.Add(Card->CreateDynamicMaterialInstance(0, Look));
 		Fire3.Add(Card);
 	}
 }
 
-FVector UGTGun::Muzzle() const { return Frame->GetComponentTransform().TransformPosition(MuzzleAt); }
+FVector UGTGun::Muzzle() const { const FVector At = Frame->GetComponentTransform().TransformPosition(MuzzleAt); return Map ? Map(At) : At; }
 FVector UGTGun::Along() const { return Frame->GetForwardVector(); }
 
 void UGTGun::Show(bool bOn)
@@ -68,7 +69,7 @@ void UGTGun::Show(bool bOn)
 	bShown = bOn;
 	Frame->SetVisibility(bOn);
 	Slide->SetVisibility(bOn);
-	Magazine->SetVisibility(bOn && (Reload < 0.f || Step == 0 || Step >= 3));
+	Magazine->SetVisibility(bOn && !bLed && (Reload < 0.f || Step == 0 || Step >= 3));
 	if (!bOn) { Fresh->SetVisibility(false); for (UStaticMeshComponent* Card : Fire3) Card->SetVisibility(false); Light->SetIntensity(0.f); }
 }
 
@@ -153,14 +154,17 @@ void UGTGun::TickComponent(float DeltaTime, ELevelTick Type, FActorComponentTick
 
 	// Seen for at least one picture, however slow the game runs.
 	const bool bFire = bShown && (Frames == 0 ? Since < 0.2f : Since < 0.026f);
-	for (UStaticMeshComponent* Card : Fire3) Card->SetVisibility(bFire);
-	Light->SetIntensity(bShown && Since < 0.2f ? 8.f * (bFire ? 1.f : FMath::Exp(-(Since - 0.026f) * 60.f) * 0.5f) : 0.f);
+	// Far too small to see for the first second: without it the very first shot has no fire, because its material is not ready.
+	if (Warm > 0) --Warm;
+	for (UStaticMeshComponent* Card : Fire3) Card->SetVisibility(bFire || Warm > 0);
+	Light->SetIntensity(bShown && Since < 0.2f ? (bLed ? 34.f : 8.f) * (bFire ? 1.f : FMath::Exp(-(Since - 0.026f) * 60.f) * 0.5f) : 0.f);
 	if (bCase)
 	{
 		bCase = false;
 		const FTransform At = Frame->GetComponentTransform();
 		const FVector Throw = At.TransformVector(FVector(FMath::FRandRange(-70.f, -10.f), FMath::FRandRange(170.f, 250.f), FMath::FRandRange(150.f, 230.f)));
-		FGTImpact::Casing(GetWorld(), At.TransformPosition(PortAt), Throw + (GetOwner() ? GetOwner()->GetVelocity() : FVector::ZeroVector), At.Rotator());
+		const FVector Port = At.TransformPosition(PortAt);
+		FGTImpact::Casing(GetWorld(), Map ? Map(Port) : Port, Throw + (GetOwner() ? GetOwner()->GetVelocity() : FVector::ZeroVector), At.Rotator());
 	}
 	++Frames;
 
@@ -205,6 +209,7 @@ void UGTGun::TickComponent(float DeltaTime, ELevelTick Type, FActorComponentTick
 		if (K >= 1.f) { Reload = -1.f; Step = 0; }
 	}
 	if (Reload >= 0.f && Step == 3 && !bLocked) Want = FMath::SmoothStep(PullAt, PulledAt, Reload / ReloadSeconds);
+	if (Slid >= 0.f) Back = Want = Slid;
 	Back = FMath::FInterpConstantTo(Back, Want, DeltaTime, Want > Back ? 80.f : 24.f);
 	Slide->SetRelativeLocation(FVector(-SlideTravel * Back, 0, 0));
 }

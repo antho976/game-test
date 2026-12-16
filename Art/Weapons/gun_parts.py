@@ -29,6 +29,8 @@ out = {}; solid = {}
 for n in ("frame", "slide", "mag", "trigger", "hammer"):
     o = pistol(n) if n in ("frame", "slide", "mag") else alone(n); v, f, m, ps = pieces(o); out |= {n + "/v": v.astype(np.float32), n + "/f": f, n + "/m": m, n + "/mats": np.array([s.name for s in o.data.materials])}; solid[n] = (v, ps); print(n, v.min(0).round(2), v.max(0).round(2), len(f), "triangles", len(ps), "pieces")
 np.savez_compressed(OUT + "/parts.npz", **out)
+for n in ("frame", "trigger", "hammer"):      # the slide and the magazine are in the game already
+    o = bpy.data.objects[n if n != "frame" else "SM_GT_PistolFrame"]; bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.export_scene.fbx(filepath=f"{OUT}/SM_GT_View{n.title()}.fbx", use_selection=True, object_types={"MESH"}, mesh_smooth_type="FACE", use_tspace=True, add_leaf_bones=False)
 lo, hi, step = np.array([-11, -5, -11.]), np.array([17, 5, 12.]), .2; n = np.round((hi - lo) / step).astype(int) + 1; g = np.stack(np.meshgrid(*[lo[k] + step * np.arange(n[k]) for k in range(3)], indexing="ij"), -1).reshape(-1, 3); fields = dict(lo=lo, step=step)
 def field(name):
     best = np.full(len(g), 99.); v, ps = solid[name]

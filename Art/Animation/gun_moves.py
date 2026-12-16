@@ -32,7 +32,7 @@ def knock(t, at, hz=7., damp=.32, rise=.02):
     s = np.maximum(t - at, 0); w = 2 * np.pi * hz; y = np.exp(-damp * w * s) * np.sin(w * np.sqrt(1 - damp ** 2) * s); s0 = np.linspace(0, 1 / hz, 200); top = (np.exp(-damp * w * s0) * np.sin(w * np.sqrt(1 - damp ** 2) * s0)).max(); return y / top
 
 
-HIP = ((32, -7.8, -12.6), (3.5, 1.5, -4)); AIM = ((33, 0, -8.62), (0, 0, 0)); RAISED = ((31, -3.5, -9.5), (17, 24, 27))
+HIP = ((32, -7.8, -12.6), (3.5, 1.5, -4)); AIM = ((39, 0, -8.62), (0, 0, 0)); RAISED = ((32.5, -4, -7.2), (17, 24, 27))
 g = np.load(D + "/grips.npz"); GRIP = {n: (g[f"{n}/H"], g[f"{n}/p"], g[f"{n}/a"]) for n in ("right", "ready", "left", "hold", "push", "rack", "button", "catch", "over")}; OPEN = np.radians([8, 2, 14, 8, 10, 0, 16, 9, 12, 0, 18, 10, 14, 0, 20, 12, 0, 0, 0, 8, 8.]); REST = np.radians([24, 2, 32, 18, 30, 0, 36, 20, 34, 0, 38, 22, 36, 0, 38, 22, 0, 0, 0, 14, 14.])
 
 
@@ -200,9 +200,30 @@ def seen(name, times, out, size=(800, 450), eye=True, samples=10, cols=3, extra=
     return gun_scene.scene(ms, cams, out, range(len(ks)), size, ((45, -60, 215), (-50, -30, 190), (0, -55, 160)), samples, cols, [f"{name} {m.t[k]:.2f}" for k in ks])
 
 
+SAID = dict(cloth=1, magout=2, magtap=3, magin=4, slidehome=5, grab=6, up=7)      # what the game does when the clip's "Event" curve changes to this
+
+
+def make(names=("idle", "draw", "reload", "reload_empty")):
+    """Tracks and curves for the engine, and the few fixed places the code needs, so that no number is typed twice."""
+    import export; from rig import flip_p, flip_q, m2q
+    out = D + "/tracks"; os.makedirs(out, exist_ok=True); F = np.diag([1., -1, 1]); say = lambda v: ", ".join(f"{float(x):.5f}f" for x in v)
+    for n in names:
+        m, lr, lp, _ = built(n); G, Q = r.fk(lr, lp); k = m.T // 2; ev = np.zeros(m.T)
+        for at, what in m.events: ev[int(round(at * FPS)):] = SAID.get(what, 0)
+        depth = getattr(m, "depth", np.zeros(m.T)); sw = np.flatnonzero(m.new > .5); new = m.new.copy()
+        if len(sw): new[(m.new > .5) & (m.t >= .27 + .56 + .05)] = 2      # from here on it slides in the handle and no longer lies in the hand
+        json.dump(dict(name=n, fps=FPS, frames=m.T - 1, bones=export.bones(r, lr, lp), curves=dict(Slide=m.slide.tolist(), MagHome=m.mag.tolist(), MagNew=new.tolist(), MagDepth=depth.tolist(), Event=ev.tolist()), check={b: np.round(flip_p(Q[k, r.ix[b]]), 3).tolist() for b in ("hand_l", "hand_r", "index_03_r", "thumb_03_l", "lowerarm_l")}, at=k), open(f"{out}/{n}.json", "w")); print(n, m.T)
+    L = ["// Written by Art/Animation/gun_moves.py make. Centimetres. Eye space: x ahead, y to his right, z up.", f"static const FVector EyeInMesh({say(flip_p(EYE))});"]
+    for name, (H, p, _) in (("GunInRight", GRIP["right"]), ("MagInLeft", GRIP["hold"])): L.append(f"static const FTransform {name}(FQuat({say(flip_q(m2q(H.T[None])[0]))}), FVector({say(flip_p(-H.T @ p))}));")
+    SPRINT = ((30, -6.5, -10.5), (42, 4, -30))
+    for name, (p, t) in (("Hip", HIP), ("Sights", AIM), ("Run", SPRINT)): L.append(f"static const FTransform {name}At(FQuat({say(flip_q(m2q(turn(*t)[None])[0]))}), FVector({say(flip_p(np.array(p, float)))}));")
+    L.append(f"static const FVector WellWay({say(flip_p(WELL))});"); c = [r.curl["index", n, "r"] for n in ("02", "03")]; L += [f"static const FVector Squeeze{k}({say([-v[0], v[1], -v[2]])});" for k, v in zip((2, 3), c)]; open(rig.ROOT + "/Source/GameTest/GTViewPlaces.inl", "w").write("\n".join(L) + "\n")
+
+
 if __name__ == "__main__":
     what, *a = sys.argv[1:] or ["check"]
     if what in ("look", "side"): seen(a[0], [float(x) for x in a[1:]] or [0], f"{D}/{what}_{a[0]}.png", eye=what == "look")
+    if what == "make": make()
     if what == "check":
         for n in a or MOVES:
             m, lr, lp, o = built(n); v = np.diff(m.Lp, axis=0); print(f"{n:13} {m.T / FPS:.2f} s  short l {o['l']['short'].max():.1f} r {o['r']['short'].max():.1f}  wrist l {o['l']['wrist'].max():.0f} at {m.t[o['l']['wrist'].argmax()]:.2f}, r {o['r']['wrist'].max():.0f}  forearm turn l {np.abs(o['twist_l']).max():.0f} r {np.abs(o['twist_r']).max():.0f}  left hand up to {np.linalg.norm(v, axis=1).max() * FPS / 100:.1f} m/s")
