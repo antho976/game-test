@@ -38,7 +38,8 @@ g = np.load(D + "/grips.npz"); GRIP = {n: (g[f"{n}/H"], g[f"{n}/p"], g[f"{n}/a"]
 
 class Move:
     def __init__(self, seconds):
-        self.T = int(round(seconds * FPS)) + 1; self.t = np.arange(self.T) / FPS; n = self.T; self.slide = np.zeros(n); self.trigger = np.zeros(n); self.hammer = np.zeros(n); self.mag = np.ones(n); self.new = np.zeros(n); self.events = []; self.tail = []; self.Mg = None; self.right = np.repeat(GRIP["right"][2][None], n, 0)
+        self.T = 2 * int(round(seconds * FPS / 2)) + 1      # an even number of frames: the engine keeps clips at 30 a second too, and an odd one brings the editor down
+        self.t = np.arange(self.T) / FPS; n = self.T; self.slide = np.zeros(n); self.trigger = np.zeros(n); self.hammer = np.zeros(n); self.mag = np.ones(n); self.new = np.zeros(n); self.events = []; self.tail = []; self.Mg = None; self.right = np.repeat(GRIP["right"][2][None], n, 0)
     def gun(self, keys, knocks=()):
         """keys: (second, place, turn, stop?). knocks: (second, place, turn, hz, damping) on top."""
         x = through([(k[0], (*k[1], *k[2]), *k[3:]) for k in keys], self.t)
@@ -155,7 +156,7 @@ def reload_empty():
 
 
 def draw():
-    m = Move(.8); H = HIP; m.gun([(0, (24, -15, -42), (28, -62, -20)), (.10, (25, -14.5, -36), (26, -50, -18)), (.34, (31.5, -7.4, -11.4), (4, 8, 1)), (.48, (32.6, -8, -13), (3, 0, -5)), (.62, *H), (.8, *H)], [(.46, (0, 0, -.25), (0, -1.5, 0), 6, .4)]); m.magazine([(0, "gun", 0, (0, 0, 0)), (.8, "gun", 0, (0, 0, 0))]); m.left([(None, 0, ((22, 14, -40), ((.8, -.3, .3), (-.3, -1, -.1)))), (.12, .50, "left", (-1, 4, -2))]); w = 1 - soft((m.t - .45) / .12); m.right = GRIP["right"][2] * (1 - w[:, None]) + GRIP["ready"][2] * w[:, None]; return m.say((.02, "raise"), (.48, "grab"))
+    m = Move(.8); H = HIP; m.gun([(0, (24, -15, -42), (28, -62, -20)), (.10, (25, -14.5, -36), (26, -50, -18)), (.34, (31.5, -7.4, -11.4), (4, 8, 1)), (.48, (32.6, -8, -13), (3, 0, -5)), (.62, *H), (.8, *H)], [(.46, (0, 0, -.25), (0, -1.5, 0), 6, .4)]); m.magazine([(0, "gun", 0, (0, 0, 0)), (.8, "gun", 0, (0, 0, 0))]); m.left([(None, 0, ((22, 14, -40), ((.8, -.3, .3), (-.3, -1, -.1)))), (.12, .50, "left", (-1, 4, -2))]); w = 1 - soft((m.t - .45) / .12); m.right = GRIP["right"][2] * (1 - w[:, None]) + GRIP["ready"][2] * w[:, None]; return m.say((.02, "up"), (.48, "grab"))
 
 
 def shot(seed, base, hard, last=False):
@@ -192,7 +193,7 @@ def seen(name, times, out, size=(800, 450), eye=True, samples=10, cols=3, extra=
         V = []
         for k in ks:
             o = v.copy()
-            if n == "slide": o[:, 0] -= m.slide[k]
+            if n in ("slide", "bolt"): o[:, 0] -= m.slide[k]
             if n == "mag" and m.mag[k] < .5: o[:] = (0, 0, -900)
             V.append(E(o, m.Gp[k], m.GR[k]))
         ms.append((np.stack(V), f, n))
@@ -203,7 +204,7 @@ def seen(name, times, out, size=(800, 450), eye=True, samples=10, cols=3, extra=
 SAID = dict(cloth=1, magout=2, magtap=3, magin=4, slidehome=5, grab=6, up=7)      # what the game does when the clip's "Event" curve changes to this
 
 
-def make(names=("idle", "draw", "reload", "reload_empty")):
+def make(names=("idle", "draw", "reload", "reload_empty"), prefix="", places=None, name="Pistol", lined=.27 + .56 + .05):
     """Tracks and curves for the engine, and the few fixed places the code needs, so that no number is typed twice."""
     import export; from rig import flip_p, flip_q, m2q
     out = D + "/tracks"; os.makedirs(out, exist_ok=True); F = np.diag([1., -1, 1]); say = lambda v: ", ".join(f"{float(x):.5f}f" for x in v)
@@ -211,19 +212,21 @@ def make(names=("idle", "draw", "reload", "reload_empty")):
         m, lr, lp, _ = built(n); G, Q = r.fk(lr, lp); k = m.T // 2; ev = np.zeros(m.T)
         for at, what in m.events: ev[int(round(at * FPS)):] = SAID.get(what, 0)
         depth = getattr(m, "depth", np.zeros(m.T)); sw = np.flatnonzero(m.new > .5); new = m.new.copy()
-        if len(sw): new[(m.new > .5) & (m.t >= .27 + .56 + .05)] = 2      # from here on it slides in the handle and no longer lies in the hand
-        json.dump(dict(name=n, fps=FPS, frames=m.T - 1, bones=export.bones(r, lr, lp), curves=dict(Slide=m.slide.tolist(), MagHome=m.mag.tolist(), MagNew=new.tolist(), MagDepth=depth.tolist(), Event=ev.tolist()), check={b: np.round(flip_p(Q[k, r.ix[b]]), 3).tolist() for b in ("hand_l", "hand_r", "index_03_r", "thumb_03_l", "lowerarm_l")}, at=k), open(f"{out}/{n}.json", "w")); print(n, m.T)
-    L = ["// Written by Art/Animation/gun_moves.py make. Centimetres. Eye space: x ahead, y to his right, z up.", f"static const FVector EyeInMesh({say(flip_p(EYE))});"]
-    for name, (H, p, _) in (("GunInRight", GRIP["right"]), ("MagInLeft", GRIP["hold"])): L.append(f"static const FTransform {name}(FQuat({say(flip_q(m2q(H.T[None])[0]))}), FVector({say(flip_p(-H.T @ p))}));")
-    SPRINT = ((30, -6.5, -10.5), (42, 4, -30))
-    for name, (p, t) in (("Hip", HIP), ("Sights", AIM), ("Run", SPRINT)): L.append(f"static const FTransform {name}At(FQuat({say(flip_q(m2q(turn(*t)[None])[0]))}), FVector({say(flip_p(np.array(p, float)))}));")
-    L.append(f"static const FVector WellWay({say(flip_p(WELL))});"); c = [r.curl["index", n, "r"] for n in ("02", "03")]; L += [f"static const FVector Squeeze{k}({say([-v[0], v[1], -v[2]])});" for k, v in zip((2, 3), c)]; open(rig.ROOT + "/Source/GameTest/GTViewPlaces.inl", "w").write("\n".join(L) + "\n")
+        if len(sw) and lined: new[(m.new > .5) & (m.t >= lined)] = 2      # from here on it slides in the handle and no longer lies in the hand
+        json.dump(dict(name=prefix + n, fps=FPS, frames=m.T - 1, bones=export.bones(r, lr, lp), curves=dict(Slide=m.slide.tolist(), MagHome=m.mag.tolist(), MagNew=new.tolist(), MagDepth=depth.tolist(), Event=ev.tolist()), check={b: np.round(flip_p(Q[k, r.ix[b]]), 3).tolist() for b in ("hand_l", "hand_r", "index_03_r", "thumb_03_l", "lowerarm_l")}, at=k), open(f"{out}/{n}.json", "w")); print(n, m.T)
+    hip, sights, run = places or (HIP, AIM, ((30, -6.5, -10.5), (42, 4, -30))); T = lambda H, p: f"FTransform(FQuat({say(flip_q(m2q(H[None])[0]))}), FVector({say(flip_p(p))}))"; c = [r.curl["index", n, "r"] for n in ("02", "03")]
+    L = ["// Written by make in gun_moves.py and rifle_moves.py. Centimetres. Eye space: x ahead, y to his right, z up.", f"static const FGTViewPlaces {name}Places = {{", f"\tFVector({say(flip_p(EYE))}),"]
+    L += [f"\t{T(H.T, -H.T @ p)}," for H, p, _ in (GRIP["right"], GRIP["hold"])] + [f"\t{T(turn(*t), np.array(p, float))}," for p, t in (hip, sights, run)] + [f"\tFVector({say(flip_p(WELL))}),", "\t" + ", ".join(f"FVector({say([-v[0], v[1], -v[2]])})" for v in c) + " };"]
+    open(rig.ROOT + f"/Source/GameTest/GTView{name}.inl", "w").write("\n".join(L) + "\n")
+
+
+def check(names):
+    for n in names:
+        m, lr, lp, o = built(n); v = np.diff(m.Lp, axis=0); print(f"{n:13} {m.T / FPS:.2f} s  short l {o['l']['short'].max():.1f} r {o['r']['short'].max():.1f}  wrist l {o['l']['wrist'].max():.0f} at {m.t[o['l']['wrist'].argmax()]:.2f}, r {o['r']['wrist'].max():.0f}  forearm turn l {np.abs(o['twist_l']).max():.0f} r {np.abs(o['twist_r']).max():.0f}  left hand up to {np.linalg.norm(v, axis=1).max() * FPS / 100:.1f} m/s")
 
 
 if __name__ == "__main__":
     what, *a = sys.argv[1:] or ["check"]
     if what in ("look", "side"): seen(a[0], [float(x) for x in a[1:]] or [0], f"{D}/{what}_{a[0]}.png", eye=what == "look")
     if what == "make": make()
-    if what == "check":
-        for n in a or MOVES:
-            m, lr, lp, o = built(n); v = np.diff(m.Lp, axis=0); print(f"{n:13} {m.T / FPS:.2f} s  short l {o['l']['short'].max():.1f} r {o['r']['short'].max():.1f}  wrist l {o['l']['wrist'].max():.0f} at {m.t[o['l']['wrist'].argmax()]:.2f}, r {o['r']['wrist'].max():.0f}  forearm turn l {np.abs(o['twist_l']).max():.0f} r {np.abs(o['twist_r']).max():.0f}  left hand up to {np.linalg.norm(v, axis=1).max() * FPS / 100:.1f} m/s")
+    if what == "check": check(a or MOVES)

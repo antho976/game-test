@@ -15,8 +15,8 @@ def rvm(v):
 
 class Field:
     """Distance to whatever is named, each part moved by where (a 3-vector)."""
-    def __init__(self, parts, path=D + "/field.npz"):
-        z = np.load(path); self.lo, self.step = T_(z["lo"]), float(z["step"]); g = [(T_(z[p]), T_(m)) for p, m in parts.items()]; self.g = [(a[None, None], m) for a, m in g]; self.n = torch.tensor(g[0][0].shape, dtype=torch.float32)
+    def __init__(self, parts, path=None):
+        z = np.load(path or D + "/field.npz"); self.lo, self.step = T_(z["lo"]), float(z["step"]); g = [(T_(z[p]), T_(m)) for p, m in parts.items()]; self.g = [(a[None, None], m) for a, m in g]; self.n = torch.tensor(g[0][0].shape, dtype=torch.float32)
     def add(self, v, n):
         """A hand that is already there becomes part of the thing: the left one closes over the right."""
         from scipy.spatial import cKDTree
@@ -124,13 +124,16 @@ def grip(hands, name, done, how=None):
     print(name, end=""); return solve(h, thing, how, seed=seed)
 
 
-if __name__ == "__main__":
+def main(names=(), views=None, center=dict(hold=(-2, 0, -3), rack=(0, 0, 6))):
     import gun_scene; from PIL import Image
-    r = rig.elias(); hands = {s: Hand(r, s) for s in "lr"}; f = D + "/grips.npz"; done = {}
+    gun_scene.D, gun_scene.P_ = D, None; r = rig.elias(); hands = {s: Hand(r, s) for s in "lr"}; f = D + "/grips.npz"; done = {}
     if os.path.exists(f): z = np.load(f); done = {n: {k: z[f"{n}/{k}"] for k in "Hpavn"} for n in {x.split("/")[0] for x in z.files if "/" in x}}
-    rows = []; names = sys.argv[1:] or list(HOW)
+    rows = []; names = list(names) or list(HOW)
     for n in names:
         done[n] = o = grip(hands, n, done); left = n not in RIGHT; base = [m for m in gun_scene.gun() if n != "hold" or m[2] in HOW[n]["parts"]]; m = base + [(o["v"], hands["l" if left else "r"].f, "left" if left else "skin")]
         if HOW[n].get("over"): m.append((done["right"]["v"], hands["r"].f, "skin"))
-        c = dict(hold=(-2, 0, -3), rack=(0, 0, 6)).get(n, (0, 0, 0)); rows += gun_scene.scene(m, [((c[0] - 4, 38, 6), c, 34), ((c[0] - 4, -38, 6), c, 34), ((-30, 16, 22), c, 34), ((20, 28, -12), c, 34)], None, size=(400, 320))
+        c = center.get(n, (0, 0, 0)); rows += gun_scene.scene(m, [((c[0] - 4, 38, 6), c, 34), ((c[0] - 4, -38, 6), c, 34), ((c[0] - 30, 16, 22), c, 34), ((c[0] + 20, 28, -12), c, 34)], None, size=(400, 320))
     np.savez_compressed(f, fl=hands["l"].f, fr=hands["r"].f, **{f"{n}/{k}": o[k] for n, o in done.items() for k in "Hpavn"}); S = Image.new("RGB", (1600, 320 * len(names))); [S.paste(p, (i % 4 * 400, i // 4 * 320)) for i, p in enumerate(rows)]; S.save(D + "/grips.png")
+
+
+if __name__ == "__main__": main(sys.argv[1:])

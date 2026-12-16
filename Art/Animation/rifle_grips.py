@@ -1,0 +1,13 @@
+"""How his hands hold the carbine: $PY Art/Animation/rifle_grips.py [names]      into Saved/AnimFbx/rifle/grips.npz and grips.png. See grasp.py."""
+import sys, numpy as np, grasp, rig
+grasp.D = rig.ROOT + "/Saved/AnimFbx/rifle"; grasp.HOME = {k: (0, 0, 0) for k in ("frame", "bolt", "trigger", "mag")}; grasp.RIGHT = ("right", "ready", "button"); P = grasp.HOW
+WELL = np.array([.02, 0, 1.]) / np.hypot(.02, 1); ALL = grasp.ALL
+pins = [p for p in P["right"]["pins"] if p[0] not in ("index", "thumb")]
+grasp.HOW = dict(
+    right={**P["right"], "parts": ("frame", "trigger"), "web": (-6.2, 0, 2.2), "pins": [("index", (2.9, 0, 2.1), 3.), ("thumb", (0., 2.1, 3.0), 1.)] + [(a, (-6, 0, 2.4), w) if a == "web" else (a, b, w) for a, b, w in pins]},
+    ready=dict(parts=("frame", "trigger"), seed="right", only=("index",), pins=[("index", (5.2, -2., 4.6), 4.)], touch={("index", 3): 2.}, keep=.1),
+    button=dict(parts=("frame", "trigger"), seed="right", only=("index",), pins=[("index", (4.7, -2.1, 3.0), 5.)], touch={("index", 3): 2.}, keep=.05),
+    left=dict(parts=("frame",), fingers=(.5, -.8, .3), palm=(0, .25, 1), at=("palm", (21.5, 1.2, 5.9)), touch={**ALL, "palm": 2., ("thumb", 3): 3., ("thumb", 2): 1.}, pins=[("thumb", (25.0, 2.9, 9.6), 2.), ("index", (25.4, -2.8, 9.6), 1.5), ("middle", (23.4, -2.9, 10.0), 1.5), ("ring", (21.4, -2.9, 9.8), 1.5), ("pinky", (19.6, -2.8, 9.0), 1.), (("index", 2), (24.6, -2.0, None), .7), (("middle", 2), (22.7, -2.1, None), .7), (("ring", 2), (20.9, -2.1, None), .7)], start=dict(all=(25, 0, 35, 20)), keep=.1),
+    hold=dict(parts=("mag",), fingers=(.9, -.2, .4), palm=(.1, -1, 0), at=("palm", (9.4, 1.6, -7.6)), touch={**ALL, "palm": 1.5, ("thumb", 3): 3.}, pins=[("index", (10.6, -1.5, -3.4), 2.), ("middle", (10.4, -1.5, -5.6), 2.), ("ring", (10.6, -1.5, -7.6), 2.), ("pinky", (11.4, -1.5, -9.3), 1.5), (("index", 2), (13.0, None, -3.6), 1.), (("middle", 2), (13.1, None, -5.6), 1.), (("ring", 2), (13.3, None, -7.6), 1.), ("thumb", (7.6, 1.5, -2.6), 2.)], start=dict(all=(30, 0, 40, 20)), keep=.1),
+    rack=dict(parts=("frame", "bolt"), fingers=(.45, -.85, .2), palm=(-.85, -.45, .1), at=("palm", (14.4, 9.5, 8.8)), touch={("index", 3): 2., ("index", 2): 3., ("middle", 2): 3., ("middle", 3): 2., ("thumb", 3): 3.}, pins=[(("index", 2), (13.5, 4.6, 10.3), 4.), (("middle", 2), (13.4, 4.6, 8.8), 3.), ("index", (12.9, 3.0, 11.0), .5), ("thumb", (11.8, 5.0, 10.1), 3.)], start=dict(index=(35, 0, 35, 20), middle=(40, 0, 40, 25), all=(55, 0, 60, 40)), keep=.15, stiff=.6))
+if __name__ == "__main__": grasp.main(sys.argv[1:], center=dict(left=(20, 0, 4), hold=(9, 0, -5), rack=(13, 4, 8)))

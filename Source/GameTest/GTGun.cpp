@@ -9,9 +9,6 @@
 #include "GTImpact.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
-// Measured on the model, in cm from the middle of the grip: where the fire comes out, and where the brass does.
-static const FVector MuzzleAt(13.4f, 0.f, 6.6f), PortAt(3.4f, 1.6f, 7.8f);
-static constexpr float SlideTravel = 3.3f;
 // Measured on the reload clip, as parts of its length: the magazine drops, he has the new one in his hand, it starts into the grip and is home, and
 // he takes the slide back and lets it go.
 static constexpr float MagOutAt = 0.13f, MagSeenAt = 0.34f, MagLinedAt = 0.465f, MagInAt = 0.505f, PullAt = 0.685f, PulledAt = 0.722f, SlideAt = 0.735f;
@@ -35,7 +32,7 @@ void UGTGun::Fit(UStaticMeshComponent* InFrame, USkeletalMeshComponent* InHands)
 	Frame = InFrame;
 	Hands = InHands;
 	Frame->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Weapons/Models/SM_GT_PistolFrame.SM_GT_PistolFrame")));
-	Slide = Part(TEXT("/Game/Weapons/Models/SM_GT_PistolSlide.SM_GT_PistolSlide"), Frame);
+	Slide = Part(SlideMesh, Frame);
 	Magazine = Part(TEXT("/Game/Weapons/Models/SM_GT_PistolMag.SM_GT_PistolMag"), Frame);
 	Fresh = Part(TEXT("/Game/Weapons/Models/SM_GT_PistolMag.SM_GT_PistolMag"), Frame);
 	Light = NewObject<UPointLightComponent>(GetOwner());
@@ -101,9 +98,9 @@ void UGTGun::Fire(bool bLast, float Side)
 	bCase = true;
 	KickSpeed += 34.f * FMath::FRandRange(0.92f, 1.08f);
 	RollTo = FMath::FRandRange(-1.f, 1.f);
-	GTSound::Play(this, TEXT("GunShot"), Muzzle(), 1.f, FMath::FRandRange(0.97f, 1.03f));
-	GTSound::Play(this, TEXT("GunTail"), Muzzle(), 0.8f);
-	const float Big = FMath::FRandRange(0.8f, 1.2f), Turn = FMath::FRand() * 180.f;
+	GTSound::Play(this, Shot, Muzzle(), 1.f, FMath::FRandRange(0.97f, 1.03f));
+	GTSound::Play(this, TEXT("GunTail"), Muzzle(), Tail);
+	const float Big = Bright * FMath::FRandRange(0.8f, 1.2f), Turn = FMath::FRand() * 180.f;
 	for (int32 i = 0; i < Fire3.Num(); ++i)
 	{
 		UStaticMeshComponent* Card = Fire3[i];
@@ -157,14 +154,14 @@ void UGTGun::TickComponent(float DeltaTime, ELevelTick Type, FActorComponentTick
 	// Far too small to see for the first second: without it the very first shot has no fire, because its material is not ready.
 	if (Warm > 0) --Warm;
 	for (UStaticMeshComponent* Card : Fire3) Card->SetVisibility(bFire || Warm > 0);
-	Light->SetIntensity(bShown && Since < 0.2f ? (bLed ? 34.f : 8.f) * (bFire ? 1.f : FMath::Exp(-(Since - 0.026f) * 60.f) * 0.5f) : 0.f);
+	Light->SetIntensity(bShown && Since < 0.2f ? (bLed ? 34.f * Bright : 8.f) * (bFire ? 1.f : FMath::Exp(-(Since - 0.026f) * 60.f) * 0.5f) : 0.f);
 	if (bCase)
 	{
 		bCase = false;
 		const FTransform At = Frame->GetComponentTransform();
-		const FVector Throw = At.TransformVector(FVector(FMath::FRandRange(-70.f, -10.f), FMath::FRandRange(170.f, 250.f), FMath::FRandRange(150.f, 230.f)));
+		const FVector Throw = At.TransformVector(CaseLong > 1.f ? FVector(FMath::FRandRange(90.f, 170.f), FMath::FRandRange(250.f, 340.f), FMath::FRandRange(70.f, 150.f)) : FVector(FMath::FRandRange(-70.f, -10.f), FMath::FRandRange(170.f, 250.f), FMath::FRandRange(150.f, 230.f)));
 		const FVector Port = At.TransformPosition(PortAt);
-		FGTImpact::Casing(GetWorld(), Map ? Map(Port) : Port, Throw + (GetOwner() ? GetOwner()->GetVelocity() : FVector::ZeroVector), At.Rotator());
+		FGTImpact::Casing(GetWorld(), Map ? Map(Port) : Port, Throw + (GetOwner() ? GetOwner()->GetVelocity() : FVector::ZeroVector), At.Rotator(), CaseLong);
 	}
 	++Frames;
 
@@ -211,5 +208,5 @@ void UGTGun::TickComponent(float DeltaTime, ELevelTick Type, FActorComponentTick
 	if (Reload >= 0.f && Step == 3 && !bLocked) Want = FMath::SmoothStep(PullAt, PulledAt, Reload / ReloadSeconds);
 	if (Slid >= 0.f) Back = Want = Slid;
 	Back = FMath::FInterpConstantTo(Back, Want, DeltaTime, Want > Back ? 80.f : 24.f);
-	Slide->SetRelativeLocation(FVector(-SlideTravel * Back, 0, 0));
+	Slide->SetRelativeLocation(FVector(-Travel * Back, 0, 0));
 }

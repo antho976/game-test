@@ -14,9 +14,19 @@ class UGTClothes;
 class UGTGun;
 class UStaticMeshComponent;
 
+/** What a weapon's moves were made with: written by the scripts that make them. */
+struct FGTViewPlaces
+{
+	FVector EyeInMesh;
+	FTransform GunInRight, MagInLeft, HipAt, SightsAt, RunAt;
+	FVector WellWay, Squeeze2, Squeeze3;
+};
+struct FGTViewKind;
+
 /** What moves a gun in front of an eye, besides the clip that plays. Places are in eye space: x ahead, y right, z up. */
 struct FGTViewNow
 {
+	const FGTViewPlaces* Places = nullptr;
 	TObjectPtr<UAnimSequence> Rest = nullptr, Old = nullptr, Now = nullptr;
 	float OldAt = 0.f, OldMuch = 0.f, NowAt = 0.f, NowMuch = 0.f;
 	/** 0 at the hip, 1 with the sights in front of the eye; and running with the gun out of the way. */
@@ -49,7 +59,23 @@ protected:
 	virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override { return new FGTViewProxy(this); }
 };
 
-/** Seen through his own eyes, with a pistol: to find out how guns should move. Not part of the story. */
+/** One weapon he carries: its pieces, its clips and what is in it. */
+USTRUCT()
+struct FGTViewWeapon
+{
+	GENERATED_BODY()
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Frame;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Trigger;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Hammer;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Home;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Fresh;
+	UPROPERTY() TObjectPtr<UGTGun> Gun;
+	UPROPERTY() TArray<TObjectPtr<UAnimSequence>> Clips;
+	const FGTViewKind* Kind = nullptr;
+	int32 Loaded = 0;
+};
+
+/** Seen through his own eyes, with a gun: to find out how guns should move. Not part of the story. */
 UCLASS()
 class AGTGunner : public ACharacter
 {
@@ -58,7 +84,9 @@ public:
 	AGTGunner();
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
-	int32 Loaded = 8;
+	virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& Out) override;
+	int32 Rounds() const { return Hand().Loaded; }
+	int32 Holds() const;
 	float Aim = 0.f;
 	float LastHit = -10.f;
 	bool Busy() const { return Now != nullptr; }
@@ -68,17 +96,19 @@ private:
 	UPROPERTY() TObjectPtr<UCameraComponent> Eye;
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Arms;
 	UPROPERTY() TObjectPtr<UGTClothes> Sleeves;
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> Frame;
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> Trigger;
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> Hammer;
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> Home;
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> Fresh;
-	UPROPERTY() TObjectPtr<UGTGun> Gun;
-	UPROPERTY() TArray<TObjectPtr<UAnimSequence>> Clips;
+	UPROPERTY() TArray<FGTViewWeapon> Weapons;
 	UPROPERTY() TObjectPtr<UAnimSequence> Now;
 	UPROPERTY() TObjectPtr<UAnimSequence> Old;
 	float NowAt = 0.f, NowMuch = 0.f, OldAt = 0.f, OldMuch = 0.f, Run = 0.f, Squeeze = 0.f, Since = 10.f, Walked = 0.f, Breath = 0.f, Told = 0.f;
-	int32 Event = 0;
+	int32 Event = 0, Held = 0, WantHeld = 0, Burst = 0;
+	/** How far the old one is down before the next one comes up. */
+	float Away = 0.f;
+	/** Firing on, the aim itself climbs (yaw, pitch), and comes home when he stops. What the hand on the mouse takes back, it has taken back. */
+	FVector2D Climb = FVector2D::ZeroVector, ClimbTo = FVector2D::ZeroVector, Climbed = FVector2D::ZeroVector;
+	const FGTViewWeapon& Hand() const { return Weapons[Held]; }
+	FGTViewWeapon& Hand() { return Weapons[Held]; }
+	/** Another one in his hands, at once. */
+	void Take(int32 Which);
 	bool bMagHome = true, bPulled = false;
 	FSpring KickBack, KickTurn, Lag, Bump, View;
 	FRotator LookWas = FRotator::ZeroRotator;
@@ -90,6 +120,7 @@ private:
 	void Robot(float DeltaTime);
 	void PressKeys(float DeltaTime);
 	float RobotAt = 0.f;
+	bool bRobotHolds = false;
 	int32 RobotStep = 0;
 
 	void Play(int32 Clip);

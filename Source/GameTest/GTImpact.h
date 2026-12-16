@@ -23,9 +23,9 @@ struct FGTImpact
 	/** Under a body that stays where it is. */
 	static void Pool(UWorld* World, const FVector& At, const FVector& Normal);
 	/** A brass case leaves the gun, falls, rings and stays. */
-	static void Casing(UWorld* World, const FVector& At, const FVector& Speed, const FRotator& Turn);
+	static void Casing(UWorld* World, const FVector& At, const FVector& Speed, const FRotator& Turn, float Long = 1.f);
 	/** The empty magazine, dropped where it was. */
-	static class AGTCasing* Magazine(UWorld* World, const FTransform& At, const FVector& Speed);
+	static class AGTCasing* Magazine(UWorld* World, const FTransform& At, const FVector& Speed, UStaticMesh* Other = nullptr);
 	/** Smoke out of the muzzle. */
 	static void Smoke(UWorld* World, const FVector& At, const FVector& Way);
 };

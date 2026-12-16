@@ -2,11 +2,12 @@
 import os, subprocess, tempfile
 import numpy as np, rig
 from PIL import Image, ImageDraw
-D = rig.ROOT + "/Saved/AnimFbx/gun"; GREY = dict(frame=(.03, .03, .034, .5, 0, 1), slide=(.10, .105, .115, .35, .9, 1), mag=(.08, .08, .085, .4, .7, 1), trigger=(.5, .5, .5, .3, 1, 1), hammer=(.4, .4, .4, .3, 1, 1), skin=(.52, .33, .25, .5, 0, 1), left=(.42, .30, .24, .5, 0, 1), cloth=(.12, .10, .075, .85, 0, 1), brass=(.6, .4, .13, .3, 1, 1))
+# a gun of another folder: gun_scene.D = ..., gun_scene.P_ = None
+D = rig.ROOT + "/Saved/AnimFbx/gun"; GREY = dict(frame=(.03, .03, .034, .5, 0, 1), slide=(.10, .105, .115, .35, .9, 1), mag=(.08, .08, .085, .4, .7, 1), trigger=(.5, .5, .5, .3, 1, 1), hammer=(.4, .4, .4, .3, 1, 1), bolt=(.4, .4, .42, .3, 1, 1), wood=(.13, .062, .028, .5, 0, 1), skin=(.52, .33, .25, .5, 0, 1), left=(.42, .30, .24, .5, 0, 1), cloth=(.12, .10, .075, .85, 0, 1), brass=(.6, .4, .13, .3, 1, 1))
 P_ = None
 def parts():
     global P_
-    if P_ is None: z = np.load(D + "/parts.npz"); P_ = {n: (z[n + "/v"].astype(float), z[n + "/f"]) for n in ("frame", "slide", "mag", "trigger", "hammer")}
+    if P_ is None: z = np.load(D + "/parts.npz"); P_ = {n: (z[n + "/v"].astype(float), z[n + "/f"]) for n in [k[:-2] for k in z.files if k.endswith("/v")]}
     return P_
 def scene(meshes, cams, out, frames=(0,), size=(480, 360), light=((30, 40, 50), (-40, -50, 30), (0, 0, 0)), samples=12, cols=None, names=None):
     """meshes: [(v, f, colour name)], cams: [(eye, look, angle)]."""

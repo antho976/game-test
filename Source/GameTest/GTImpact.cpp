@@ -260,23 +260,28 @@ AGTCasing::AGTCasing()
 	Brass->SetCastShadow(false);
 }
 
-void FGTImpact::Casing(UWorld* World, const FVector& At, const FVector& Speed, const FRotator& Turn)
+void FGTImpact::Casing(UWorld* World, const FVector& At, const FVector& Speed, const FRotator& Turn, float Long)
 {
 	AGTCasing* One = World->SpawnActor<AGTCasing>(At, Turn);
 	if (!One) return;
 	One->Brass->SetMobility(EComponentMobility::Movable);
 	One->Brass->SetStaticMesh(Asset<UStaticMesh>(TEXT("/Game/Weapons/Fx/SM_Casing")));
+	if (Long > 1.f && One->Brass->GetStaticMesh())
+	{
+		const FVector Size = One->Brass->GetStaticMesh()->GetBoundingBox().GetSize();
+		One->Brass->SetRelativeScale3D(FVector(Size.X > Size.Y && Size.X > Size.Z ? Long : 1.1f, Size.Y > Size.X && Size.Y > Size.Z ? Long : 1.1f, Size.Z > Size.X && Size.Z > Size.Y ? Long : 1.1f));
+	}
 	One->Speed = Speed;
 	One->Spin = FMath::VRand() * FMath::FRandRange(14.f, 30.f);
 	One->SetLifeSpan(60.f);
 }
 
-AGTCasing* FGTImpact::Magazine(UWorld* World, const FTransform& At, const FVector& Speed)
+AGTCasing* FGTImpact::Magazine(UWorld* World, const FTransform& At, const FVector& Speed, UStaticMesh* Other)
 {
 	AGTCasing* One = World->SpawnActor<AGTCasing>(At.GetLocation(), At.Rotator());
 	if (!One) return nullptr;
 	One->Brass->SetMobility(EComponentMobility::Movable);
-	One->Brass->SetStaticMesh(Asset<UStaticMesh>(TEXT("/Game/Weapons/Models/SM_GT_PistolMag")));
+	One->Brass->SetStaticMesh(Other ? Other : Asset<UStaticMesh>(TEXT("/Game/Weapons/Models/SM_GT_PistolMag")));
 	One->Brass->SetCastShadow(true);
 	One->Sound = TEXT("MagFall");
 	One->Lies = 1.5f;
