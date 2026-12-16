@@ -1107,6 +1107,7 @@ void AGTScene::StartDinner()
 		ShotAt = At;
 		++Turn;
 	};
+	struct FGlance { const TCHAR* Line; float At, Lasts; FVector Where; };
 	for (const FTalk& One : Talk)
 	{
 		const FGTLine* L = FGTLine::Find(One.Id);
@@ -1143,6 +1144,9 @@ void AGTScene::StartDinner()
 			if (Hears == 'e') { if (AGTCharacter* Him = Player()) Him->EyesOn = Speaks; }
 			else if (AGTPerson* P = Person(Hears == 'm' ? EGTWho::Mara : EGTWho::Lily)) P->LookAt(Speaks);
 		});
+		// His eyes leave the others now and then: down to his bowl while he says what is hard to say or only listens, to the girl while her mother talks, and up again on his name.
+		for (const FGlance& G : { FGlance{ TEXT("D06"), 1.7f, 1.0f, In(2.47f, 3.02f, 1.18f) }, FGlance{ TEXT("D06"), 4.2f, 0.8f, In(2.01f, 2.33f, 0.80f) }, FGlance{ TEXT("D08"), 0.25f, 1.15f, In(2.01f, 2.33f, 0.80f) }, FGlance{ TEXT("D09"), 0.95f, 1.35f, In(2.03f, 2.31f, 0.78f) }, FGlance{ TEXT("D09"), 3.75f, 0.9f, In(2.01f, 2.33f, 0.80f) } })
+			if (Id == G.Line) Cue(T + G.At, [this, G] { if (AGTCharacter* Him = Player()) { Him->GlanceSpot = G.Where; Him->GlanceUntil = GetWorld()->GetTimeSeconds() + G.Lasts; } });
 		if (L->Seconds > 1.5f && By != 'e' && !InLong(T, T + 0.1f)) Cue(T - 0.1f, [this, By] { if (AGTPerson* P = Person(By == 'm' ? EGTWho::Mara : EGTWho::Lily)) P->Act(TEXT("DinnerTalk"), false, 0.25f); });
 		if (By == 'e' && L->Seconds > 1.5f && !InLong(T, T + 0.1f)) HisAct(T - 0.1f, TEXT("DinnerTalk"), 3.6f, TEXT("DinnerListen"));
 		T = Line(T, One.Id);

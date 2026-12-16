@@ -41,6 +41,9 @@ struct FAnimNode_GTUpperBody : public FAnimNode_Base
 	float LookYaw = 0.f, LookPitch = 0.f, LookRoll = 0.f;
 	/** For clips in which the head is acted: 1 steers it towards where LookYaw and LookPitch point, on top of what it does by itself, instead of adding them. */
 	float SteerHead = 0.f;
+	float OwnYaw() const { return HeadOwn.X; }
+	float AddYaw() const { return HeadAdd.X; }
+	float Leans() const { return HeadLean; }
 	/** Degrees by which the last steps were nodded, tilted or shaken: not part of where he looks. */
 	FVector3f NodOnly = FVector3f::ZeroVector;
 	/** Closes the right hand around a weapon. The fingers come from the aiming pose. */
@@ -75,6 +78,8 @@ private:
 	/** How the head is turned in the body at rest, where the acted head has pointed lately, and what is added to it now. Degrees. */
 	FQuat HeadRest = FQuat::Identity;
 	FVector2f HeadOwn = FVector2f::ZeroVector, HeadAdd = FVector2f::ZeroVector;
+	/** How far the clip tilts the head to one side, averaged over a moment. */
+	float HeadLean = 0.f;
 	float StepTime = 0.f;
 	bool bSteered = false;
 	TArray<FCompactPoseBoneIndex> Bend, Neck;

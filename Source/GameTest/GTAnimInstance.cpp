@@ -15,6 +15,8 @@ static constexpr float WalkClipSpeed = 300.f;
 static constexpr float SprintClipSpeed = 500.f, StrollClipSpeed = 185.f;
 static TAutoConsoleVariable<int32> CVarMotion(TEXT("gt.Motion"), 1, TEXT("1: standing, walking and running as made from a description with Kimodo. 0: the older clips, to compare."));
 
+static TAutoConsoleVariable<float> CVarUpright(TEXT("gt.HeadUpright"), 0.75f, TEXT("How much of a lasting sideways tilt is taken out of an acted head. 0: as acted."));
+static TAutoConsoleVariable<int32> CVarHeadLog(TEXT("gt.HeadLog"), 0, TEXT("1: writes where his head is told to look."));
 static TAutoConsoleVariable<float> CVarSteer(TEXT("gt.SteerHead"), 0.7f, TEXT("How much of the way an acted head is turned to whoever is looked at. 0: only the clip. 1: all the way."));
 
 // ---------------------------------------------------------------- upper body
@@ -134,8 +136,12 @@ void FAnimNode_GTUpperBody::SteerAround(FCompactPose& Pose)
 	// Where the clip itself points the head. Averaged over a moment, so that its nods and small turns stay.
 	const FVector Ahead = (MeshRotation(Pose, Neck.Last()) * HeadRest.Inverse()).RotateVector(FVector::YAxisVector);
 	const FVector2f Own(FMath::RadiansToDegrees(FMath::Atan2(-Ahead.X, Ahead.Y)), FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Ahead.Z, -1.0, 1.0))));
-	if (!bSteered) { HeadOwn = Own; HeadAdd = FVector2f::ZeroVector; bSteered = true; }
-	else HeadOwn += (Own - HeadOwn) * (1.f - FMath::Exp(-StepTime / 0.4f));
+	const FVector Aside = (MeshRotation(Pose, Neck.Last()) * HeadRest.Inverse()).RotateVector(FVector::XAxisVector);
+	const float Lean = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Aside.Z, -1.0, 1.0)));
+	if (!bSteered) { HeadOwn = Own; HeadLean = Lean; HeadAdd = FVector2f::ZeroVector; bSteered = true; }
+	else { HeadOwn += (Own - HeadOwn) * (1.f - FMath::Exp(-StepTime / 0.4f)); HeadLean += (Lean - HeadLean) * (1.f - FMath::Exp(-StepTime / 0.6f)); }
+	// A head that stays tilted for a whole line looks odd: what lasts is mostly taken out, what comes and goes is acted.
+	const float Upright = CVarUpright.GetValueOnAnyThread() * HeadLean;
 	// The eyes do the rest of the way.
 	const float Hold = CVarSteer.GetValueOnAnyThread();
 	const FVector2f Want(FMath::Clamp((LookYaw * 0.75f - HeadOwn.X) * Hold, -35.f, 35.f), FMath::Clamp((LookPitch * 0.6f - HeadOwn.Y) * Hold, -12.f, 12.f));
@@ -146,7 +152,7 @@ void FAnimNode_GTUpperBody::SteerAround(FCompactPose& Pose)
 	{
 		const float Part = Share[i] * SteerHead;
 		const FQuat Turn(FVector::ZAxisVector, FMath::DegreesToRadians((HeadAdd.X + NodOnly.X * 0.5f) * Part));
-		const FQuat Tip = FQuat(FVector::XAxisVector, FMath::DegreesToRadians((HeadAdd.Y + NodOnly.Y * 0.5f) * Part)) * FQuat(FVector::YAxisVector, FMath::DegreesToRadians(NodOnly.Z * 0.5f * Part));
+		const FQuat Tip = FQuat(FVector::XAxisVector, FMath::DegreesToRadians((HeadAdd.Y + NodOnly.Y * 0.5f) * Part)) * FQuat(FVector::YAxisVector, FMath::DegreesToRadians((NodOnly.Z * 0.5f + Upright) * Part));
 		const FQuat Parent = MeshRotation(Pose, Pose.GetParentBoneIndex(Neck[i]));
 		Pose[Neck[i]].SetRotation((Parent.Inverse() * Turn * Tip * Parent * Pose[Neck[i]].GetRotation()).GetNormalized());
 	}
@@ -436,13 +442,17 @@ void UGTAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		GripAlpha = FMath::FInterpTo(GripAlpha, Player->IsHoldingWeapon() ? 1.f : 0.f, DeltaSeconds, 12.f);
 		const FRotator Off = (Player->GetControlRotation() - Player->GetActorRotation()).GetNormalized();
 		const bool bLook = !bAim && !Player->IsBusy() && FMath::Abs(Off.Yaw) < 115.f;
-		LookYaw = FMath::FInterpTo(LookYaw, bLook ? FMath::Clamp(float(Off.Yaw), -58.f, 58.f) : 0.f, DeltaSeconds, 6.f);
-		if (Player->IsDirected() && Player->EyesOn.IsValid())
+		// One of the two, never both: they pulled against each other, and in a scene he only ever turned a third of the way to whoever spoke.
+		const bool bToldWhere = Player->IsDirected() && Player->EyesOn.IsValid();
+		if (!bToldWhere) LookYaw = FMath::FInterpTo(LookYaw, bLook ? FMath::Clamp(float(Off.Yaw), -58.f, 58.f) : 0.f, DeltaSeconds, 6.f);
+		if (bToldWhere)
 		{
-			const FVector To = AGTPerson::EyesOf(Player->EyesOn.Get());
+			const bool bGlances = Player->GetWorld()->GetTimeSeconds() < Player->GlanceUntil;
+			const FVector To = bGlances ? Player->GlanceSpot : AGTPerson::EyesOf(Player->EyesOn.Get());
 			const FRotator Way = ((To - AGTPerson::EyesOf(Player)).Rotation() - Player->GetActorRotation()).GetNormalized();
 			LookYaw = FMath::FInterpTo(LookYaw, FMath::Clamp(float(Way.Yaw), -58.f, 58.f) * 0.85f, DeltaSeconds, 3.f);
 			LookPitch = FMath::FInterpTo(LookPitch, FMath::Clamp(float(Way.Pitch), -28.f, 22.f) * 0.8f, DeltaSeconds, 3.f);
+			if (CVarHeadLog.GetValueOnGameThread() && GFrameCounter % 8 == 0) UE_LOG(LogTemp, Display, TEXT("HEAD %.2f eyes on %s%s way %.0f look %.0f own %.0f add %.0f lean %.0f steer %.2f"), Player->GetWorld()->GetTimeSeconds(), *Player->EyesOn->GetName(), bGlances ? TEXT(" glance") : TEXT(""), Way.Yaw, LookYaw, Now.OwnYaw(), Now.AddYaw(), Now.Leans(), SteerHead);
 			if (UGTFaceInstance* M = Player->Mien()) { M->LookAt = To; Nod = M->Nod; }
 			return;
 		}
