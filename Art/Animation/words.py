@@ -83,8 +83,14 @@ def runs(on, least=3):
     return [(a, b) for a, b in out if b - a >= least]
 
 
+def feet(down):
+    """[T, 4]: left heel, left toe, right heel, right toe. The 1.2 model gives six, with the tip of each toe as a third; read as four, the right foot was nailed down by the left one's steps."""
+    return down[:, [0, 1, 3, 4]] if down.shape[1] == 6 else down
+
+
 def plant(r, R, P, down):
     """His legs are not the model's legs, so steps land a little off. Each foot is held at one spot for as long as it is down, and eased between."""
+    down = feet(down)
     T = len(P); i = r.ix; lr, lp = soma.pose_from(r, R, P); gr, gp = r.fk(lr, lp); floor = r.gp0[i["ball_l"], 2]
     for side, s in enumerate("lr"):
         ball = gp[:, i["ball_" + s]]; off = np.zeros((T, 3)); known = np.zeros(T, bool)
@@ -102,6 +108,7 @@ def plant(r, R, P, down):
 
 
 def judge(r, lr, lp, down):
+    down = feet(down)
     gr, gp = r.fk(lr, lp); i = r.ix; slide = 0.
     for side, s in enumerate("lr"):
         for a, b in runs(down[:, 2 * side + 1]): slide = max(slide, float(np.linalg.norm(gp[a:b, i["ball_" + s], :2] - gp[a, i["ball_" + s], :2], axis=-1).max()))

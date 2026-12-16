@@ -150,3 +150,4 @@ Counted in the plugin's texts the same day: nothing on frames in which a dodge p
 - **Unreal's build accelerator and an agent shell's `rm` guard start each other for ever.** The build hangs after the link with one process at full load and says nothing. `-NoUBA` ends it, and `Tools/build.sh` passes it now. `ue_build` needs the same.
 - **A linked copy arrives without its big files**: only LFS placeholders until `git lfs install --local && git lfs pull`.
 - **Small errors in turns grow.** A correction that multiplies turns again and again has to clean them (nearest true rotation) at every step: without it 2 cm of error became 12.
+- A bug in how Kimodo's foot contacts are read (six columns read as four) nailed the right foot down at the left foot's steps in some walks (up to 47 cm of slide per step). Found only by counting footsteps per foot. `ue_film` and `motion_check.py` should count steps and slide per foot by themselves.

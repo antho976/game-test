@@ -62,6 +62,7 @@ How it works: a text-to-motion model (Kimodo, `~/tools/kimodo`) acts a sentence.
 - Root motion in clips fought the controls: he kept walking after the key was let go. Only the movement code moves a character (`GTAnimInstance`).
 - Guns pointed 90° left, rifles backwards. Photograph held things from the side.
 - Things floated in front of the hand or lagged a frame. `TakeInHand` ties them to the hand after the pose is known.
+- The 1.2 motion model reports three contacts per foot, the code read two, so the right foot could be planted at the left one's steps (fixed: `words.feet`). Clips made before 15 December 2026 keep it until made again. Measured slide of the right foot per step: `WalkSteady_0` 47 cm, `Brisk_0` 23, `CrewWalk_3` 9; `CrewWalk_4`, `CrewWalk_7`, `Stroll_0`, `TrenchRun_0` are fine (under 4). Others not measured.
 - Clips imported 24 cm too long in the body: set `retarget_source_asset`.
 - A new import rewrites clips nobody changed: `git checkout` those before committing.
 
