@@ -34,7 +34,7 @@ class Wear:
     def clip(self, lr, lp, every=2):
         G, Q = self.r.fk(lr, lp); at = range(0, len(G), every); x = [self.frame(G[t], Q[t]) for t in at]; return np.array(list(at)), {k: np.array([a[k] for a in x]) for k in x[0]}
 
-    def keep_out(self, lr, lp, gap=.8, rounds=5, steps=6):
+    def keep_out(self, lr, lp, gap=.8, rounds=5, steps=6, wide=9, soft=3):
         """The same clip with the arms carried round the coat instead of through it: each upper arm swings out as little as it has to."""
         r, i, lr = self.r, self.r.ix, lr.copy(); T = len(lr); far = 22
         G, Q = r.fk(lr, lp); coat = [(v, self.normals("Jacket", v)) for v in (self.posed("Jacket", G[t], Q[t]) for t in range(T))]; tree = [cKDTree(v[self.J_body]) for v, _ in coat]; total = {s: np.zeros(T) for s in "lr"}
@@ -55,9 +55,29 @@ class Wear:
                     D[t] = rig.m2rv(turn)
                 if np.linalg.norm(D, axis=1).max() < .004: break
                 from scipy.ndimage import gaussian_filter1d, maximum_filter1d
-                size = np.linalg.norm(D, axis=1); w = gaussian_filter1d(maximum_filter1d(size, 9, mode="nearest"), 3, mode="nearest"); dirs = gaussian_filter1d(D, 5, axis=0, mode="nearest"); D = rig.unit(dirs) * w[:, None]; total[s] += w
+                size = np.linalg.norm(D, axis=1); w = gaussian_filter1d(maximum_filter1d(size, wide, mode="nearest"), soft, mode="nearest"); dirs = gaussian_filter1d(D, max(5, soft), axis=0, mode="nearest"); D = rig.unit(dirs) * w[:, None]; total[s] += w
                 par = G[:, r.parent[up]]; lr[:, up] = np.swapaxes(par, 1, 2) @ rig.rv2m(D) @ G[:, up]
         return lr, {s: round(float(np.degrees(x.max())), 1) for s, x in total.items()}
+    def settle_arms(self, lr, lp, table=None, every=10, weight=.25):
+        """One turn of shoulder, elbow and wrist-keeping per arm for the WHOLE clip that clears the coat best: the arms rest elsewhere, everything they do stays as it was acted.
+        table: (height of its top, its thickness, how far forward it begins) in cm."""
+        from scipy.optimize import minimize
+        r, i, lr = self.r, self.r.ix, lr.copy(); G, Q = r.fk(lr, lp); at = range(0, len(lr), every); coat = []
+        for t in at: v = self.posed("Jacket", G[t], Q[t]); coat.append((v, self.normals("Jacket", v), cKDTree(v[self.J_body])))
+        told = {}
+        for s in "lr":
+            u, l, h = (i[b + s] for b in ("upperarm_", "lowerarm_", "hand_")); ku, kl, kh = ([b for b in range(len(r.names)) if self.under(b, x)] for x in (u, l, h)); hand, sl = self.hand[s][::8], self.sleeve[s][::7]; hinge = rig.unit(np.cross(G[:, l] @ np.eye(3)[0], np.eye(3)[2]))
+            hinge = rig.unit(np.median(np.einsum("tji,tj->ti", G[:, l], rig.unit(np.cross(Q[:, l] - Q[:, u], Q[:, h] - Q[:, l]))), 0))          # the axis the elbow bends round, in the forearm's own space
+            def apply(x): a = lr.copy(); chest = G[:, r.parent[u]]; a[:, u] = np.swapaxes(chest, 1, 2) @ (G[:, i["spine_05"]] @ rig.rv2m(x[:3]) @ np.swapaxes(G[:, i["spine_05"]], 1, 2)) @ G[:, u]; a[:, l] = a[:, l] @ rig.rv2m(hinge * x[3]); return a
+            def cost(x):
+                a = apply(x); g, q = r.fk(a[::every], lp[::every]); c = 0
+                for k, (v, n, tree) in enumerate(coat):
+                    pts = np.vstack([self.posed("Body", g[k], q[k], hand), self.posed("Jacket", g[k], q[k], sl)]); d, j = tree.query(pts, k=4, distance_upper_bound=22); ok = np.isfinite(d).all(1)
+                    if ok.any(): b = self.J_body[j[ok]]; dp = np.clip(.8 - np.median(np.einsum("nka,nka->nk", pts[ok][:, None] - v[b], n[b]), 1), 0, 15); c += dp.max() ** 2 + (dp ** 2).mean()
+                    if table: z, th, y = table; m = (-pts[:, 1] > y) & (pts[:, 2] < z) & (pts[:, 2] > z - th - 6); c += (np.minimum(z - pts[m, 2], -pts[m, 1] - y) ** 2).max() if m.any() else 0
+                return c / len(coat) + weight * np.degrees(np.linalg.norm(x)) ** 2 / 25
+            best = min((minimize(cost, x0, method="Powell", options=dict(maxfev=260, xtol=.01, ftol=.01)) for x0 in (np.zeros(4), np.array([0, 0, .2 if s == "l" else -.2, -.2]))), key=lambda o: o.fun); lr = apply(best.x); told[s] = (np.degrees(best.x).round(), round(float(cost(np.zeros(4))), 1), round(float(best.fun), 1))
+        return lr, told
     def under(self, b, top):
         while b >= 0:
             if b == top: return True
