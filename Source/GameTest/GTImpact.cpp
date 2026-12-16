@@ -20,16 +20,17 @@ namespace
 	void Light0(UPrimitiveComponent* C) { C->SetMobility(EComponentMobility::Movable); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->SetCastShadow(false); C->bAffectDistanceFieldLighting = false; C->bAffectDynamicIndirectLighting = false; }
 
 	/** A mark on a surface, one of the four or so drawn side by side in its picture. The oldest go first. */
-	void Mark(UWorld* World, const TCHAR* Material, const FVector& At, const FVector& Normal, float Size, float Spin, USceneComponent* On, float Life = 120.f, float Grow = 0.f)
+	void Mark(UWorld* World, const TCHAR* Material, const FVector& At, const FVector& Normal, float Size, float Spin, USceneComponent* On, float Life = 120.f, float Grow = 0.f, const FVector& Along = FVector::ZeroVector, float Thin = 1.f)
 	{
 		UMaterialInterface* Look = Fx(Material);
 		if (!Look) return;
 		static TArray<TWeakObjectPtr<UDecalComponent>> Made;
 		Made.RemoveAll([](const TWeakObjectPtr<UDecalComponent>& One) { return !One.IsValid(); });
-		if (Made.Num() > 90) { if (UDecalComponent* Old = Made[0].Get()) Old->DestroyComponent(); Made.RemoveAt(0); }
+		if (Made.Num() > 160) { if (UDecalComponent* Old = Made[0].Get()) Old->DestroyComponent(); Made.RemoveAt(0); }
 		FRotator Turn = (-Normal).Rotation();
 		Turn.Roll = Spin;
-		const FVector Box(FMath::Min(Size * 0.6f, 14.f), Size, Size);
+		if (!Along.IsNearlyZero()) Turn = FRotationMatrix::MakeFromXZ(-Normal, Along).Rotator();
+		const FVector Box(FMath::Min(Size * 0.6f, 14.f), Size * Thin, Size);
 		UDecalComponent* One = On && On->Mobility == EComponentMobility::Movable ? UGameplayStatics::SpawnDecalAttached(Look, Box, On, NAME_None, At, Turn, EAttachLocation::KeepWorldPosition, Life) : UGameplayStatics::SpawnDecalAtLocation(World, Look, Box, At, Turn, Life);
 		if (!One) return;
 		One->SetFadeScreenSize(0.0015f);
@@ -67,7 +68,7 @@ EGTStuff FGTImpact::StuffOf(const FHitResult& Hit)
 	const FString On = Under ? Under->GetName() : FString();
 	// The first word that fits decides. Names without any of them are walls and floors.
 	static const TPair<const TCHAR*, EGTStuff> Words[] = {
-		{ TEXT("Concrete"), EGTStuff::Stone }, { TEXT("Glass"), EGTStuff::Glass }, { TEXT("Lens"), EGTStuff::Glass }, { TEXT("Water"), EGTStuff::Water }, { TEXT("Puddle"), EGTStuff::Water },
+		{ TEXT("Rope"), EGTStuff::Cloth }, { TEXT("Concrete"), EGTStuff::Stone }, { TEXT("Glass"), EGTStuff::Glass }, { TEXT("Lens"), EGTStuff::Glass }, { TEXT("Water"), EGTStuff::Water }, { TEXT("Puddle"), EGTStuff::Water },
 		{ TEXT("Mud"), EGTStuff::Earth }, { TEXT("Earth"), EGTStuff::Earth }, { TEXT("Leaf"), EGTStuff::Earth }, { TEXT("Weed"), EGTStuff::Earth }, { TEXT("Duck"), EGTStuff::Wood }, { TEXT("Straw"), EGTStuff::Earth },
 		{ TEXT("Plastic"), EGTStuff::Cloth }, { TEXT("Curtain"), EGTStuff::Cloth }, { TEXT("Seat"), EGTStuff::Cloth }, { TEXT("Leather"), EGTStuff::Cloth }, { TEXT("Paper"), EGTStuff::Cloth }, { TEXT("Ceiling"), EGTStuff::Stone }, { TEXT("Wood"), EGTStuff::Wood }, { TEXT("Walnut"), EGTStuff::Wood },
 		{ TEXT("Metal"), EGTStuff::Metal }, { TEXT("Steel"), EGTStuff::Metal }, { TEXT("Rust"), EGTStuff::Metal }, { TEXT("Iron"), EGTStuff::Metal }, { TEXT("Chrome"), EGTStuff::Metal }, { TEXT("Alu"), EGTStuff::Metal },
@@ -116,6 +117,50 @@ void FGTImpact::Bullet(UWorld* World, const FHitResult& Hit, const FVector& Way)
 	GTSound::Play(World, Sound, At, 1.f);
 	// They hear where it lands too, not only where it came from.
 	World->GetSubsystem<UGTHiveSubsystem>()->ReportNoise(At + Out * 20.f, Stuff == EGTStuff::Earth || Stuff == EGTStuff::Cloth ? 350.f : 900.f, true);
+}
+
+bool FGTImpact::Cut(UWorld* World, const FHitResult& Hit, const FVector& Way, float Hard, bool bPoint)
+{
+	const EGTStuff Stuff = StuffOf(Hit);
+	const FVector At = Hit.ImpactPoint, Out = Hit.ImpactNormal, Off = (Out + Way * 0.9f).GetSafeNormal();
+	const bool bBites = Stuff != EGTStuff::Stone && Stuff != EGTStuff::Metal && Stuff != EGTStuff::Glass;
+	AGTBurst::FKind K;
+	const TCHAR* Hole = TEXT("MI_HoleEarth");
+	const float Long = (bPoint ? 2.6f : 8.5f) * (0.7f + 0.3f * Hard);
+	if (!bBites)
+	{
+		K.Bit = TEXT("MI_Spark"); K.Bits = 14; K.BitSize = 0.4f; K.BitSpeed = 420.f; K.BitLife = 0.3f; K.bSparks = true; K.Puffs = 1; K.PuffSize = 10.f; K.PuffAmount = 0.3f; K.Light = 24.f; Hole = TEXT("MI_HoleMetal");
+		GTSound::Play(World, TEXT("HitMetal"), At, 0.7f, 1.25f);
+	}
+	else if (Stuff == EGTStuff::Wood)
+	{
+		K.Bit = TEXT("MI_BitWood"); K.Bits = FMath::RoundToInt(9 * Hard); K.BitSize = 1.1f; K.BitSpeed = 210.f; K.Puffs = 1; K.PuffSize = 14.f; K.PuffAmount = 0.35f; K.Tint = FLinearColor(0.42f, 0.33f, 0.22f); Hole = TEXT("MI_HoleWood");
+		GTSound::Play(World, TEXT("HitWood"), At, 0.8f, 1.1f / FMath::Sqrt(Hard));
+	}
+	else
+	{
+		K.Bit = TEXT("MI_BitWood"); K.Bits = FMath::RoundToInt(16 * Hard); K.BitSize = 1.5f; K.BitSpeed = 170.f; K.BitLife = 2.2f; K.Puffs = 2; K.PuffSize = 15.f; K.PuffAmount = 0.4f; K.PuffLife = 0.6f; K.Tint = FLinearColor(0.46f, 0.38f, 0.25f);
+		GTSound::Play(World, TEXT("Stab"), At, 1.f, 1.f / FMath::Sqrt(Hard));
+		GTSound::Play(World, TEXT("HitBody"), At, 0.55f * Hard, 0.95f);
+	}
+	AGTBurst::Throw(World, At + Out * 1.5f, Off, K);
+	if (bPoint || !bBites) Mark(World, Hole, At, Out, Long, 0.f, Hit.GetComponent(), 120.f, 0.f, bPoint ? FVector::UpVector : Way, bPoint ? 0.5f : 0.11f);
+	return bBites;
+}
+
+void FGTImpact::Slit(UWorld* World, const FHitResult& Hit, const FVector& From)
+{
+	const FVector Along = Hit.ImpactPoint - From;
+	const float Long = Along.Size();
+	UMaterialInterface* Look = Fx(StuffOf(Hit) == EGTStuff::Wood ? TEXT("MI_SlitWood") : TEXT("MI_SlitCloth"));
+	if (!Look || Long < 0.5f || Long > 30.f || Hit.ImpactNormal.Z > 0.7f) return;
+	static TArray<TWeakObjectPtr<UDecalComponent>> Drawn;
+	Drawn.RemoveAll([](const TWeakObjectPtr<UDecalComponent>& One) { return !One.IsValid(); });
+	if (Drawn.Num() > 200) { if (UDecalComponent* Old = Drawn[0].Get()) Old->DestroyComponent(); Drawn.RemoveAt(0); }
+	UDecalComponent* One = UGameplayStatics::SpawnDecalAttached(Look, FVector(5.f, 0.55f, Long * 0.5f + 0.25f), Hit.GetComponent(), NAME_None, From + Along * 0.5f, FRotationMatrix::MakeFromXZ(-Hit.ImpactNormal, Along).Rotator(), EAttachLocation::KeepWorldPosition, 120.f);
+	if (!One) return;
+	One->SetFadeScreenSize(0.0003f);
+	Drawn.Add(One);
 }
 
 void FGTImpact::Blood(UWorld* World, const FVector& At, const FVector& Way, float Size)

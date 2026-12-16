@@ -25,6 +25,13 @@ for k, (x, y) in enumerate([(350, -260), (560, 170), (820, -60), (1000, 330), (7
     box(f"Table{k}", (x, y, 45), (70, 110, 90), stone)
     for j in range(3): box(f"Loose{k}{j}", (x, y - 34 + j * 34, 90 + 12.5), (14, 14, 24), (steel, crate, steel)[j], (cyl, cube, cyl)[j], (0, random.uniform(-20, 20), 0), True, 2.5)
 for k, (x, y) in enumerate([(480, 420), (900, -330), (1250, 60)]): box(f"Board{k}", (x, y, 105), (8, 60, 190), crate)
+def gallows(label, x, y, turn):      # a post, an arm, and a sack of straw that swings when it is hit
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn)); at = lambda a, b: (x + c * a - s * b, y + s * a + c * b)
+    box(label + "Post", (*at(0, 95), 160), (16, 16, 320), crate, rot=(0, turn, 0)); box(label + "Foot", (*at(0, 95), 8), (70, 70, 16), crate, rot=(0, turn, 0)); arm = box(label + "Arm", (*at(0, 38), 312), (14, 150, 14), crate, rot=(0, turn, 0)); box(label + "Brace", (*at(0, 70), 285), (9, 78, 9), crate, rot=(0, turn, 42))
+    sack = spawn(unreal.StaticMeshActor, label, (x, y, 304)); m = sack.static_mesh_component; m.set_mobility(unreal.ComponentMobility.MOVABLE); m.set_static_mesh(unreal.load_asset("/Game/Weapons/View/SM_GT_Sack")); m.set_collision_profile_name("PhysicsActor"); m.set_simulate_physics(True); m.set_mass_override_in_kg("None", 34, True); m.set_angular_damping(1.8); m.set_linear_damping(.15)
+    pin = spawn(unreal.PhysicsConstraintActor, label + "Pin", (x, y, 304)); k = pin.constraint_comp; k.set_editor_property("constraint_actor1", arm); k.set_editor_property("constraint_actor2", sack); k.set_disable_collision(True)
+gallows("Sack", -520, -250, -123); gallows("Sack2", -420, 300, -57)      # the post stands behind the sack, out of the way of a swing
+for i in range(4): box(f"Near{i}", (-586 - 14.6 * (i - 1.5) * math.sin(math.radians(75)), -78 + 14.6 * (i - 1.5) * math.cos(math.radians(75)), 95 - 2 * (i % 2)), (5, 14, 190), crate, rot=(0, 75, 0))
 light(unreal.RectLight, "Window", (-300, -740, 560), (-300, 100, 60), 11000, 7400, 2600, 220, 260); light(unreal.RectLight, "Window2", (700, -740, 560), (700, 100, 60), 11000, 7400, 2600, 220, 260); light(unreal.RectLight, "Back", (-1400, 300, 520), (-700, 0, 120), 9000, 5600, 2000, 200, 200)
 for k, (x, y) in enumerate([(-600, 500), (0, 500), (600, 500), (1200, 500), (0, -500), (1200, -500)]): box(f"Iron{k}", (x, y, 190), (14, 14, 14), steel); light(unreal.PointLight, f"Fire{k}", (x, y * .96, 210), (0, 0, 0), 2400, 2000, 1000)
 light(unreal.RectLight, "Far", (1500, 0, 640), (1300, 0, 0), 7000, 4600, 1800, 300, 300); spawn(unreal.SkyLight, "Sky", (0, 0, 300)).light_component.set_intensity(.35)

@@ -1,5 +1,5 @@
 """blender -b --factory-startup -P Art/Weapons/gun_parts.py -- Saved/AnimFbx/gun          the pistol
-blender -b --factory-startup -P Art/Weapons/gun_parts.py -- Saved/AnimFbx/rifle rifle  the rifle
+blender -b --factory-startup -P Art/Weapons/gun_parts.py -- Saved/AnimFbx/rifle rifle  the rifle (and the same with knife)
 The pistol taken apart into what moves by itself, for hands that have to close on it: parts.npz (cm, x along the barrel, y to its left, z up) and, for each way
 it can stand, how far every point around it is from its surface (field.npz, 2 mm apart)."""
 import sys, os
@@ -8,8 +8,8 @@ src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "build_weapo
 src = src.replace('prism([(0.020, 0.034), (0.027', 'if part in ("all", "trigger"): prism([(0.020, 0.034), (0.027').replace('prism([(-0.052, 0.054), (-0.046', 'if part in ("all", "hammer"): prism([(-0.052, 0.054), (-0.046').replace('"mag": "SM_GT_PistolMag"}[part]', '"mag": "SM_GT_PistolMag"}.get(part, part)')
 exec(compile(src, "build_weapons", "exec"))
 from mathutils.bvhtree import BVHTree
-RIFLE = sys.argv[-1] == "rifle"
-if RIFLE: exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "rifle.py")).read(), "rifle", "exec"))
+RIFLE, KNIFE = sys.argv[-1] == "rifle", sys.argv[-1] == "knife"
+for one in ("rifle",) * RIFLE + ("blade",) * KNIFE: exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), one + ".py")).read(), one, "exec"))
 
 
 def alone(which):      # the two small parts sit inside the frame's block in the builder
@@ -29,12 +29,12 @@ def pieces(o):
 
 
 out = {}; solid = {}
-for n in ("frame", "bolt", "mag", "trigger") if RIFLE else ("frame", "slide", "mag", "trigger", "hammer"):
-    o = rifle(n) if RIFLE else pistol(n) if n in ("frame", "slide", "mag") else alone(n); v, f, m, ps = pieces(o); out |= {n + "/v": v.astype(np.float32), n + "/f": f, n + "/m": m, n + "/mats": np.array([s.name for s in o.data.materials])}; solid[n] = (v, ps); print(n, v.min(0).round(2), v.max(0).round(2), len(f), "triangles", len(ps), "pieces")
+for n in ("frame", "bolt", "mag", "trigger") if RIFLE else ("blade", "grip") if KNIFE else ("frame", "slide", "mag", "trigger", "hammer"):
+    o = rifle(n) if RIFLE else blade(n) if KNIFE else pistol(n) if n in ("frame", "slide", "mag") else alone(n); v, f, m, ps = pieces(o); out |= {n + "/v": v.astype(np.float32), n + "/f": f, n + "/m": m, n + "/mats": np.array([s.name for s in o.data.materials])}; solid[n] = (v, ps); print(n, v.min(0).round(2), v.max(0).round(2), len(f), "triangles", len(ps), "pieces")
 np.savez_compressed(OUT + "/parts.npz", **out)
-for n in ("frame", "bolt", "mag", "trigger") if RIFLE else ("frame", "trigger", "hammer"):      # the slide and the magazine are in the game already
-    o = bpy.data.objects["SM_GT_Rifle" + n.title() if RIFLE else n if n != "frame" else "SM_GT_PistolFrame"]; bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; tri = o.modifiers.new("Triangles", "TRIANGULATE"); tri.keep_custom_normals = True; bpy.ops.object.modifier_apply(modifier="Triangles"); bpy.ops.export_scene.fbx(filepath=f"{OUT}/SM_GT_{'Rifle' if RIFLE else 'View'}{n.title()}.fbx", use_selection=True, object_types={"MESH"}, mesh_smooth_type="FACE", use_tspace=True, add_leaf_bones=False)
-lo, hi, step = np.array([-11, -6, -17.] if RIFLE else [-11, -5, -11.]), np.array([37, 8, 17.] if RIFLE else [17, 5, 12.]), .2; n = np.round((hi - lo) / step).astype(int) + 1; g = np.stack(np.meshgrid(*[lo[k] + step * np.arange(n[k]) for k in range(3)], indexing="ij"), -1).reshape(-1, 3); fields = dict(lo=lo, step=step)
+for n in ("frame", "bolt", "mag", "trigger") if RIFLE else ("blade", "grip") if KNIFE else ("frame", "trigger", "hammer"):      # the slide and the magazine are in the game already
+    o = bpy.data.objects["SM_GT_Rifle" + n.title() if RIFLE else "SM_GT_Knife" + n.title() if KNIFE else n if n != "frame" else "SM_GT_PistolFrame"]; bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; tri = o.modifiers.new("Triangles", "TRIANGULATE"); tri.keep_custom_normals = True; bpy.ops.object.modifier_apply(modifier="Triangles"); bpy.ops.export_scene.fbx(filepath=f"{OUT}/SM_GT_{'Rifle' if RIFLE else 'Knife' if KNIFE else 'View'}{n.title()}.fbx", use_selection=True, object_types={"MESH"}, mesh_smooth_type="FACE", use_tspace=True, add_leaf_bones=False)
+lo, hi, step = np.array([-11, -5, -7.] if KNIFE else [-11, -6, -17.] if RIFLE else [-11, -5, -11.]), np.array([13, 5, 7.] if KNIFE else [37, 8, 17.] if RIFLE else [17, 5, 12.]), .2; n = np.round((hi - lo) / step).astype(int) + 1; g = np.stack(np.meshgrid(*[lo[k] + step * np.arange(n[k]) for k in range(3)], indexing="ij"), -1).reshape(-1, 3); fields = dict(lo=lo, step=step)
 def field(name):
     best = np.full(len(g), 99.); v, ps = solid[name]
     for f in ps:

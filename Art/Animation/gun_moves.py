@@ -197,7 +197,8 @@ def seen(name, times, out, size=(800, 450), eye=True, samples=10, cols=3, extra=
             if n == "mag" and m.mag[k] < .5: o[:] = (0, 0, -900)
             V.append(E(o, m.Gp[k], m.GR[k]))
         ms.append((np.stack(V), f, n))
-    v, f = P["mag"]; ms.append((np.stack([E(v if m.new[k] > .5 else v * 0 - 900, m.Mp[k], m.MR[k]) for k in ks]), f, "mag")); look = EYE + np.array([0, -100, 0.]); cams = [(EYE, look, FOV)] if eye else [(EYE + np.array([75, -20, 5]), EYE + np.array([0, -28, -14.]), 45)]
+    if "mag" in P: v, f = P["mag"]; ms.append((np.stack([E(v if m.new[k] > .5 else v * 0 - 900, m.Mp[k], m.MR[k]) for k in ks]), f, "mag"))
+    look = EYE + np.array([0, -100, 0.]); cams = [(EYE, look, FOV)] if eye else [(EYE + np.array([75, -20, 5]), EYE + np.array([0, -28, -14.]), 45)]
     return gun_scene.scene(ms, cams, out, range(len(ks)), size, ((45, -60, 215), (-50, -30, 190), (0, -55, 160)), samples, cols, [f"{name} {m.t[k]:.2f}" for k in ks])
 
 

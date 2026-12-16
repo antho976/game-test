@@ -18,6 +18,10 @@ struct FGTImpact
 	static EGTStuff StuffOf(const struct FHitResult& Hit);
 	/** A round lands: chips, dust or sparks, the hole, and the sound. */
 	static void Bullet(UWorld* World, const FHitResult& Hit, const FVector& Way);
+	/** A blade goes in and along: Way is where it was going, Hard is 1 for a quick cut. True if it bit, false if it was thrown back. */
+	static bool Cut(UWorld* World, const FHitResult& Hit, const FVector& Way, float Hard, bool bPoint);
+	/** One more bit of a cut that is being drawn along something, from where it ended before. */
+	static void Slit(UWorld* World, const FHitResult& Hit, const FVector& From);
 	/** Into someone: a short dark mist, and what lands on the wall or the ground behind. */
 	static void Blood(UWorld* World, const FVector& At, const FVector& Way, float Size = 1.f);
 	/** Under a body that stays where it is. */

@@ -90,6 +90,7 @@ public:
 	float Aim = 0.f;
 	float LastHit = -10.f;
 	bool Busy() const { return Now != nullptr; }
+	bool Blade() const;
 
 private:
 	struct FSpring { FVector X = FVector::ZeroVector, V = FVector::ZeroVector; void Step(float Stiff, float Damp, const FVector& To, float Dt); };
@@ -103,6 +104,17 @@ private:
 	int32 Event = 0, Held = 0, WantHeld = 0, Burst = 0;
 	/** How far the old one is down before the next one comes up. */
 	float Away = 0.f;
+	/** A blade in something: time nearly stands still for the hand (Stuck, seconds), then comes back (Eases, 0 to 1). */
+	float Stuck = 0.f, Eases = 1.f;
+	bool bNext = false, bTipWas = false;
+	FVector TipWas = FVector::ZeroVector, RootWas = FVector::ZeroVector;
+	UPROPERTY() TArray<TObjectPtr<UPrimitiveComponent>> Struck;
+	/** The cut being drawn: where its end is on the thing, and which point of the blade draws it. */
+	TWeakObjectPtr<UPrimitiveComponent> Cutting;
+	FVector CutEnd = FVector::ZeroVector;
+	int32 CutBy = 0;
+	void Fight();
+	void Sweep();
 	/** Firing on, the aim itself climbs (yaw, pitch), and comes home when he stops. What the hand on the mouse takes back, it has taken back. */
 	FVector2D Climb = FVector2D::ZeroVector, ClimbTo = FVector2D::ZeroVector, Climbed = FVector2D::ZeroVector;
 	const FGTViewWeapon& Hand() const { return Weapons[Held]; }

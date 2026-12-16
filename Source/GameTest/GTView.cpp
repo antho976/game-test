@@ -21,10 +21,14 @@
 #include "TwoBoneIK.h"
 #include "GTViewPistol.inl"
 #include "GTViewRifle.inl"
+#include "GTViewKnife.inl"
 
-static TAutoConsoleVariable<int32> CVarRangeRobot(TEXT("gt.Range"), 0, TEXT("1: nobody plays, the gun is shown: draw, shots, both reloads, aiming, running. Then both reloads slowly. 2: the keys a player would press, pressed for him, to test that they work. 3: the rifle is shown."));
+static TAutoConsoleVariable<int32> CVarRangeRobot(TEXT("gt.Range"), 0, TEXT("1: nobody plays, the gun is shown: draw, shots, both reloads, aiming, running. Then both reloads slowly. 2: the keys a player would press, pressed for him, to test that they work. 3: the rifle is shown. 4: the knife."));
 static constexpr float Lens = 64.f;
 enum { ClipRest, ClipDraw, ClipReload, ClipReloadEmpty };
+enum { ClipSlash = 2, ClipBack, ClipStab, ClipHeavy };
+/** From when on the next blow can start out of this one: where each clip rests, and the next one's begins. */
+static const float NextFrom[] = { 0.f, 0.f, 0.30f, 0.32f, 0.40f, 0.86f };
 
 /** Everything that makes one gun feel unlike another. Pushes are speeds given to the springs: cm/s and degrees/s. */
 struct FGTViewKind
@@ -42,6 +46,7 @@ struct FGTViewKind
 	FVector TriggerAt, Muzzle, Port;
 	float Travel, CaseLong, Tail, Bright;
 	const TCHAR* Shot;
+	bool bBlade = false;
 };
 static const FGTViewKind Kinds[] = {
 	{ TEXT("Pistol"), PistolPlaces, TEXT("/Game/Weapons/View/SM_GT_ViewFrame.SM_GT_ViewFrame"), TEXT("/Game/Weapons/View/SM_GT_ViewTrigger.SM_GT_ViewTrigger"), TEXT("/Game/Weapons/View/SM_GT_ViewHammer.SM_GT_ViewHammer"),
@@ -51,7 +56,10 @@ static const FGTViewKind Kinds[] = {
 	{ TEXT("Rifle"), RiflePlaces, TEXT("/Game/Weapons/View/SM_GT_RifleFrame.SM_GT_RifleFrame"), TEXT("/Game/Weapons/View/SM_GT_RifleTrigger.SM_GT_RifleTrigger"), nullptr,
 		TEXT("/Game/Weapons/View/SM_GT_RifleMag.SM_GT_RifleMag"), TEXT("/Game/Weapons/View/SM_GT_RifleBolt.SM_GT_RifleBolt"), TEXT("rifle_"),
 		30, 0.1f, true, false, FVector(-82.f, 0.f, 10.f), FVector(14.f, 14.f, 8.f), FVector(6.f, 118.f, -14.f), FVector(48.f, 34.f, 95.f), 15.f, 1.3f, 60.f, 330.f,
-		FVector(2.2f, 0, 3.7f), FVector(55.f, 0.f, 9.25f), FVector(7.8f, 2.2f, 9.9f), 7.2f, 1.9f, 0.22f, 1.35f, TEXT("RifleShot") } };
+		FVector(2.2f, 0, 3.7f), FVector(55.f, 0.f, 9.25f), FVector(7.8f, 2.2f, 9.9f), 7.2f, 1.9f, 0.22f, 1.35f, TEXT("RifleShot") },
+	{ TEXT("Knife"), KnifePlaces, TEXT("/Game/Weapons/View/SM_GT_KnifeGrip.SM_GT_KnifeGrip"), nullptr, nullptr, nullptr, TEXT("/Game/Weapons/View/SM_GT_KnifeBlade.SM_GT_KnifeBlade"), TEXT("knife_"),
+		0, 0.1f, false, false, FVector::ZeroVector, FVector::ZeroVector, FVector::ZeroVector, FVector::ZeroVector, 0.f, 0.8f, 88.f, 0.f,
+		FVector::ZeroVector, FVector(25.4f, 0.f, 0.f), FVector::ZeroVector, 0.f, 1.f, 0.f, 0.f, TEXT("None"), true } };
 
 /** Where the aim goes while he holds the trigger down: degrees per shot, right and up. Fast at first, then he has it. The same every time, so that a hand can learn it. */
 static FVector2D Climbs(int32 Shot)
@@ -202,16 +210,20 @@ AGTGunner::AGTGunner()
 		W.Loaded = Kind.Rounds;
 		W.Frame = Piece(Name + TEXT("Frame"), Arms, nullptr, TEXT("hand_r"));
 		W.Frame->SetRelativeTransform(Kind.Places.GunInRight);
-		W.Trigger = Piece(Name + TEXT("Trigger"), W.Frame, Kind.Trigger);
+		if (Kind.Trigger) W.Trigger = Piece(Name + TEXT("Trigger"), W.Frame, Kind.Trigger);
 		if (Kind.Hammer) W.Hammer = Piece(Name + TEXT("Hammer"), W.Frame, Kind.Hammer);
-		W.Home = Piece(Name + TEXT("MagazineHome"), W.Frame, Kind.Magazine);
-		W.Fresh = Piece(Name + TEXT("MagazineInHand"), Arms, Kind.Magazine, TEXT("hand_l"));
-		W.Fresh->SetRelativeTransform(Kind.Places.MagInLeft);
-		W.Fresh->SetVisibility(false);
+		if (Kind.Magazine)
+		{
+			W.Home = Piece(Name + TEXT("MagazineHome"), W.Frame, Kind.Magazine);
+			W.Fresh = Piece(Name + TEXT("MagazineInHand"), Arms, Kind.Magazine, TEXT("hand_l"));
+			W.Fresh->SetRelativeTransform(Kind.Places.MagInLeft);
+			W.Fresh->SetVisibility(false);
+		}
 		W.Gun = CreateDefaultSubobject<UGTGun>(*(Name + TEXT("Gun")));
 		W.Gun->SetupAttachment(W.Frame);
 		W.Gun->MuzzleAt = Kind.Muzzle; W.Gun->PortAt = Kind.Port; W.Gun->Travel = Kind.Travel; W.Gun->CaseLong = Kind.CaseLong; W.Gun->Tail = Kind.Tail; W.Gun->Bright = Kind.Bright; W.Gun->Shot = Kind.Shot; W.Gun->SlideMesh = Kind.Slide;
-		for (const TCHAR* Clip : { TEXT("idle"), TEXT("draw"), TEXT("reload"), TEXT("reload_empty") }) W.Clips.Add(LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("/Game/Weapons/View/Anims/V_%s%s.V_%s%s"), Kind.Clips, Clip, Kind.Clips, Clip)));
+		const TArray<const TCHAR*> Moves = Kind.bBlade ? TArray<const TCHAR*>{ TEXT("idle"), TEXT("draw"), TEXT("slash"), TEXT("back"), TEXT("stab"), TEXT("heavy") } : TArray<const TCHAR*>{ TEXT("idle"), TEXT("draw"), TEXT("reload"), TEXT("reload_empty") };
+		for (const TCHAR* Clip : Moves) W.Clips.Add(LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("/Game/Weapons/View/Anims/V_%s%s.V_%s%s"), Kind.Clips, Clip, Kind.Clips, Clip)));
 		Weapons.Add(W);
 	}
 }
@@ -248,8 +260,8 @@ void AGTGunner::BeginPlay()
 	// The gun and the hands throw shadows on each other, which the engine leaves out for things in front of the eye unless told.
 	if (IConsoleVariable* Shade = IConsoleManager::Get().FindConsoleVariable(TEXT("r.FirstPerson.SelfShadow"))) Shade->Set(1, ECVF_SetByGameSetting);
 	const int32 Show = CVarRangeRobot.GetValueOnGameThread();
-	Take(WantHeld = Show == 3 ? 1 : 0);
-	if (Show != 1 && Show != 3) Play(ClipDraw);
+	Take(WantHeld = Show == 3 ? 1 : Show == 4 ? 2 : 0);
+	if (Show != 1 && Show != 3 && Show != 4) Play(ClipDraw);
 	else if (APlayerController* PC = Cast<APlayerController>(GetController())) PC->SetIgnoreLookInput(false);
 }
 
@@ -263,12 +275,14 @@ void AGTGunner::Take(int32 Which)
 		FGTViewWeapon& W = Weapons[i];
 		W.Gun->Show(i == Held);
 		for (UStaticMeshComponent* One : { W.Trigger.Get(), W.Hammer.Get(), W.Home.Get() }) if (One) One->SetVisibility(i == Held);
-		W.Fresh->SetVisibility(false);
+		if (W.Fresh) W.Fresh->SetVisibility(false);
 	}
+	Stuck = 0.f; Eases = 1.f; bNext = bTipWas = false;
 	Arms->SetRelativeTransform(FTransform(FRotator(0, 90, 0), Hand().Kind->Places.EyeInMesh).Inverse());
 }
 
 int32 AGTGunner::Holds() const { return Hand().Kind->Rounds; }
+bool AGTGunner::Blade() const { return Hand().Kind->bBlade; }
 
 void AGTGunner::CalcCamera(float DeltaTime, FMinimalViewInfo& Out)
 {
@@ -303,6 +317,7 @@ void AGTGunner::ReadKeys()
 	if (PC->WasInputKeyJustPressed(EKeys::F) && !Busy()) Play(ClipDraw);
 	if (PC->WasInputKeyJustPressed(EKeys::One)) WantHeld = 0;
 	if (PC->WasInputKeyJustPressed(EKeys::Two)) WantHeld = 1;
+	if (PC->WasInputKeyJustPressed(EKeys::Three)) WantHeld = 2;
 	if (PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Top) || PC->WasInputKeyJustPressed(EKeys::MouseScrollUp) || PC->WasInputKeyJustPressed(EKeys::MouseScrollDown)) WantHeld = (WantHeld + 1) % Weapons.Num();
 	if (PC->WasInputKeyJustPressed(EKeys::T)) UGameplayStatics::SetGlobalTimeDilation(this, UGameplayStatics::GetGlobalTimeDilation(this) < 0.9f ? 1.f : 0.3f);
 	if (PC->WasInputKeyJustPressed(EKeys::Escape)) const_cast<APlayerController*>(PC)->ConsoleCommand(TEXT("quit"));
@@ -317,6 +332,10 @@ static const FGTRobotStep Steps[] = {
 static const FGTRobotStep RifleSteps[] = {
 	{ 0.02f, 'd' }, { 2.1f, 'F' }, { 2.35f, 'x' }, { 2.9f, 'F' }, { 3.25f, 'x' }, { 4.0f, 'F' }, { 4.95f, 'x' }, { 5.8f, 'r' }, { 8.5f, 'W' }, { 9.4f, 'w' }, { 9.6f, 'A' }, { 10.5f, 'F' }, { 10.75f, 'x' }, { 11.5f, 'F' }, { 12.2f, 'x' }, { 12.9f, 'a' },
 	{ 13.3f, 'R' }, { 14.6f, 'w' }, { 15.2f, 'F' }, { 17.6f, 'x' }, { 18.0f, 'f' }, { 18.4f, 'r' }, { 21.5f, 'F' }, { 21.85f, 'x' }, { 22.6f, 'e' }, { 22.8f, 'S' }, { 22.85f, 'r' }, { 25.7f, 's' } };
+static const FGTRobotStep KnifeSteps[] = {
+	{ 0.02f, 'd' }, { 1.7f, 'f' }, { 2.6f, 'f' }, { 2.8f, 'f' }, { 3.1f, 'f' }, { 4.6f, 'h' }, { 4.7f, 'H' }, { 6.2f, 'W' }, { 7.05f, 'w' }, { 7.7f, 'f' }, { 8.9f, 'f' }, { 9.1f, 'f' }, { 9.6f, 'f' }, { 11.2f, 'h' }, { 11.3f, 'H' }, { 13.2f, 'f' }, { 13.4f, 'f' }, { 13.8f, 'f' },
+	{ 15.2f, 'h' }, { 15.3f, 'H' }, { 17.4f, 'S' }, { 17.5f, 'f' }, { 17.7f, 'f' }, { 18.2f, 'f' }, { 19.5f, 'h' }, { 19.6f, 'H' }, { 21.2f, 's' } };
+static const FVector3f KnifeLooks[] = { { 0.f, 0.f, 0.f }, { 1.6f, 0.f, 0.f }, { 5.7f, -2.f, 0.f }, { 6.3f, -33.3f, -11.f }, { 12.4f, -33.3f, -11.f }, { 13.1f, 75.f, -7.f }, { 16.4f, 75.f, -7.f }, { 17.2f, -33.3f, -12.f }, { 60.f, -33.3f, -12.f } };
 static const FVector3f RifleLooks[] = { { 0.f, 0.f, 0.f }, { 1.4f, 0.f, 0.f }, { 1.9f, -11.7f, -2.9f }, { 2.6f, -11.7f, -2.9f }, { 2.85f, -2.f, -2.1f }, { 3.5f, -2.f, -2.1f }, { 3.95f, 6.6f, -2.5f }, { 5.1f, 6.6f, -2.5f }, { 5.8f, 1.f, 0.f }, { 7.9f, 1.f, 0.f }, { 8.6f, -6.f, -1.f }, { 9.5f, -2.8f, -2.6f },
 	{ 10.9f, -2.8f, -2.6f }, { 11.4f, 13.1f, -2.4f }, { 12.4f, 13.1f, -2.4f }, { 13.3f, 0.f, -1.f }, { 14.5f, 2.f, -3.f }, { 15.1f, 3.4f, -3.4f }, { 18.2f, 3.4f, -3.4f }, { 19.f, 0.f, -1.f }, { 21.f, 0.f, -1.f }, { 21.4f, -5.8f, -6.f }, { 22.2f, -5.8f, -6.f }, { 22.8f, 0.f, -1.f }, { 60.f, 0.f, -1.f } };
 static const FVector3f Looks[] = { { 0.f, 0.f, 0.f }, { 1.7f, 0.f, 0.f }, { 2.2f, 4.f, -1.f }, { 2.8f, 4.f, -1.f }, { 3.4f, 5.f, -1.f }, { 4.4f, 1.f, 0.f }, { 6.4f, 1.f, 0.f }, { 7.0f, -14.f, 1.f }, { 7.8f, -14.f, 1.f }, { 8.8f, -5.f, -1.f }, { 10.2f, -5.f, -1.f }, { 10.6f, 7.f, -1.f },
@@ -324,9 +343,9 @@ static const FVector3f Looks[] = { { 0.f, 0.f, 0.f }, { 1.7f, 0.f, 0.f }, { 2.2f
 
 void AGTGunner::Robot(float DeltaTime)
 {
-	const bool bRifle = CVarRangeRobot.GetValueOnGameThread() == 3;
-	const TConstArrayView<FGTRobotStep> Does = bRifle ? MakeArrayView(RifleSteps) : MakeArrayView(Steps);
-	const TConstArrayView<FVector3f> Sees = bRifle ? MakeArrayView(RifleLooks) : MakeArrayView(Looks);
+	const bool bRifle = CVarRangeRobot.GetValueOnGameThread() == 3, bKnife = CVarRangeRobot.GetValueOnGameThread() == 4;
+	const TConstArrayView<FGTRobotStep> Does = bKnife ? MakeArrayView(KnifeSteps) : bRifle ? MakeArrayView(RifleSteps) : MakeArrayView(Steps);
+	const TConstArrayView<FVector3f> Sees = bKnife ? MakeArrayView(KnifeLooks) : bRifle ? MakeArrayView(RifleLooks) : MakeArrayView(Looks);
 	RobotAt += DeltaTime;
 	bool bOnce = false;
 	bWantReload = false;
@@ -342,6 +361,8 @@ void AGTGunner::Robot(float DeltaTime)
 		case 'W': WantMove = FVector2D(1, 0); break;
 		case 'R': WantMove = FVector2D(1, 0); bWantRun = true; break;
 		case 'w': WantMove = FVector2D::ZeroVector; bWantRun = false; break;
+		case 'h': bWantAim = true; break;
+		case 'H': bWantAim = false; break;
 		case 'F': bRobotHolds = true; break;
 		case 'x': bRobotHolds = false; break;
 		case 'e': Hand().Loaded = 0; if (Hand().Kind->bStaysOpen) Hand().Gun->Empty(true); break;
@@ -366,7 +387,7 @@ void AGTGunner::PressKeys(float DeltaTime)
 	APlayerController* PC = Cast<APlayerController>(GetController());
 	if (!PC) return;
 	struct FPress { float At, To; FKey Key; };
-	static const FPress Presses[] = { { 1.2f, 1.3f, EKeys::LeftMouseButton }, { 1.6f, 1.7f, EKeys::LeftMouseButton }, { 2.f, 2.1f, EKeys::R }, { 4.2f, 5.2f, EKeys::W }, { 5.4f, 7.f, EKeys::RightMouseButton }, { 6.2f, 6.3f, EKeys::LeftMouseButton }, { 7.2f, 8.2f, EKeys::LeftShift }, { 7.2f, 8.2f, EKeys::W }, { 8.5f, 8.6f, EKeys::SpaceBar }, { 9.5f, 9.6f, EKeys::Two }, { 11.2f, 11.9f, EKeys::LeftMouseButton }, { 12.4f, 12.5f, EKeys::R }, { 15.2f, 16.f, EKeys::RightMouseButton }, { 15.6f, 15.8f, EKeys::LeftMouseButton }, { 16.4f, 16.5f, EKeys::One }, { 18.f, 18.1f, EKeys::LeftMouseButton } };
+	static const FPress Presses[] = { { 1.2f, 1.3f, EKeys::LeftMouseButton }, { 1.6f, 1.7f, EKeys::LeftMouseButton }, { 2.f, 2.1f, EKeys::R }, { 4.2f, 5.2f, EKeys::W }, { 5.4f, 7.f, EKeys::RightMouseButton }, { 6.2f, 6.3f, EKeys::LeftMouseButton }, { 7.2f, 8.2f, EKeys::LeftShift }, { 7.2f, 8.2f, EKeys::W }, { 8.5f, 8.6f, EKeys::SpaceBar }, { 9.5f, 9.6f, EKeys::Two }, { 11.2f, 11.9f, EKeys::LeftMouseButton }, { 12.4f, 12.5f, EKeys::R }, { 15.2f, 16.f, EKeys::RightMouseButton }, { 15.6f, 15.8f, EKeys::LeftMouseButton }, { 16.4f, 16.5f, EKeys::One }, { 18.f, 18.1f, EKeys::LeftMouseButton }, { 18.6f, 18.7f, EKeys::Three }, { 20.f, 20.1f, EKeys::LeftMouseButton }, { 20.25f, 20.3f, EKeys::LeftMouseButton }, { 21.4f, 21.5f, EKeys::RightMouseButton }, { 23.f, 23.1f, EKeys::One } };
 	for (const FPress& One : Presses) for (const bool bDown : { true, false })
 	{
 		const float At = bDown ? One.At : One.To;
@@ -413,6 +434,78 @@ void AGTGunner::Shoot()
 	if (Hit.GetComponent() && Hit.GetComponent()->IsSimulatingPhysics()) { Hit.GetComponent()->AddImpulseAtLocation(Way * K.Hard * Hit.GetComponent()->GetMass(), Hit.ImpactPoint); LastHit = GetWorld()->GetTimeSeconds(); }
 }
 
+/** Left: cut, cut back, stab, each out of the one before if he presses again in time. Right: the heavy one. */
+void AGTGunner::Fight()
+{
+	const bool bPress = bWantFire && !bPulled;
+	if (bWantFire) bPulled = true;
+	const TArray<TObjectPtr<UAnimSequence>>& Clips = Hand().Clips;
+	const int32 Is = Now ? Clips.IndexOfByKey(Now) : INDEX_NONE;
+	auto Strike = [this](int32 Which) { Play(Which); Struck.Reset(); Cutting = nullptr; bNext = bTipWas = false; Stuck = 0.f; Eases = 1.f; };
+	if (Away > 0.f || Run > 0.6f) return;
+	if (Is < ClipSlash) { if (bPress) Strike(ClipSlash); else if (bWantAim) Strike(ClipHeavy); return; }
+	if (bPress) bNext = true;
+	if (NowAt < NextFrom[Is]) return;
+	if (bNext) Strike(Is == ClipSlash ? ClipBack : Is == ClipBack ? ClipStab : ClipSlash);
+	else if (bWantAim && Is != ClipHeavy) Strike(ClipHeavy);
+}
+
+/** What the blade passes over in the picture, within reach, it hits: from the eye through points along the blade, between where it was and where it is. */
+void AGTGunner::Sweep()
+{
+	const int32 Is = Hand().Clips.IndexOfByKey(Now);
+	const bool bCuts = Is >= ClipSlash && Now->EvaluateCurveData(FName(TEXT("Slide")), FAnimExtractContext(double(FMath::Min(NowAt, Now->GetPlayLength())))) > 0.5f;
+	const FTransform Grip = Hand().Frame->GetComponentTransform();
+	const FVector Tip = Seen(Grip.TransformPosition(FVector(24.f, 0, 0))), Root = Seen(Grip.TransformPosition(FVector(7.f, 0, 0)));
+	if (bCuts && bTipWas)
+	{
+		const FVector From = Eye->GetComponentLocation();
+		const bool bPoint = Is == ClipStab;
+		const float Reach = bPoint ? 185.f : Is == ClipHeavy ? 170.f : 155.f, Hard = Is == ClipHeavy ? 1.8f : bPoint ? 1.3f : 1.f;
+		FVector Way = (Tip - TipWas) + (Root - RootWas);
+		Way = (Way - Eye->GetForwardVector() * (bPoint ? 0.f : Way.Dot(Eye->GetForwardVector()))).GetSafeNormal();
+		if (bPoint) Way = Eye->GetForwardVector();
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(GTViewBlade), false, this);
+		Params.bReturnFaceIndex = true;
+		Params.bTraceComplex = true;      // the thing itself, not the box around it: the cut is drawn where it was met
+		for (int32 i = 0; i < 6; ++i) for (int32 j = 0; j < 4; ++j)
+		{
+			const float U = (i + 1) / 6.f, L = j / 3.f;
+			const FVector On = FMath::Lerp(FMath::Lerp(RootWas, TipWas, L), FMath::Lerp(Root, Tip, L), U);
+			const FVector Look = bPoint ? Eye->GetForwardVector() : (On - From).GetSafeNormal();
+			FHitResult Hit;
+			if (!GetWorld()->LineTraceSingleByChannel(Hit, From, From + Look * Reach, GT_TRACE_WEAPON, Params) || !Hit.GetComponent()) continue;
+			if (Cutting == Hit.GetComponent() && CutBy == j && FVector::Dist(CutEnd, Hit.GetComponent()->GetComponentTransform().InverseTransformPosition(Hit.ImpactPoint)) > 2.4f)
+			{
+				const FVector Before = Hit.GetComponent()->GetComponentTransform().TransformPosition(CutEnd);
+				CutEnd = Hit.GetComponent()->GetComponentTransform().InverseTransformPosition(Hit.ImpactPoint);
+				FGTImpact::Slit(GetWorld(), Hit, Before);
+			}
+			if (Struck.Contains(Hit.GetComponent())) continue;
+			// Not the floor below or the wall he slides along: something in front of him.
+			if (Hit.ImpactNormal.Z > 0.7f && Is != ClipHeavy) continue;
+			Struck.Add(Hit.GetComponent());
+			// The next plank of the same boards: the line goes on over it, and the hand is already in it.
+			const bool bMore = Struck.Num() > 1 && !Hit.GetComponent()->IsSimulatingPhysics();
+			if (bMore) { Cutting = Hit.GetComponent(); CutBy = j; CutEnd = Cutting->GetComponentTransform().InverseTransformPosition(Hit.ImpactPoint); FGTImpact::Slit(GetWorld(), Hit, Hit.ImpactPoint - Way * 1.5f); continue; }
+			const bool bBites = FGTImpact::Cut(GetWorld(), Hit, Way, Hard, bPoint);
+			if (bBites && !bPoint) { Cutting = Hit.GetComponent(); CutBy = j; CutEnd = Cutting->GetComponentTransform().InverseTransformPosition(Hit.ImpactPoint); }
+			LastHit = GetWorld()->GetTimeSeconds();
+			const bool bLight = Hit.GetComponent()->IsSimulatingPhysics() && Hit.GetComponent()->GetMass() < 8.f;
+			if (Hit.GetComponent()->IsSimulatingPhysics()) Hit.GetComponent()->AddImpulseAtLocation((Way + Eye->GetForwardVector() * 0.5f) * (bLight ? 260.f * Hit.GetComponent()->GetMass() : 1500.f * Hard), Hit.ImpactPoint);
+			Stuck = bLight ? 0.015f : (bPoint ? 0.085f : Is == ClipHeavy ? 0.11f : 0.055f) * (bBites ? 1.f : 0.5f);
+			Eases = bLight ? 0.7f : 0.f;
+			// The hand feels it: thrown back against the way it went, and the head with it.
+			const FVector Back = -Eye->GetComponentTransform().InverseTransformVectorNoScale(Way) * (bBites ? 1.f : 2.f) * Hard * (bLight ? 0.3f : 1.f);
+			KickBack.V += Back * 46.f + FVector(-14.f, 0, 0) * Hard;
+			KickTurn.V += FVector(Back.Y * 130.f, Back.Z * 130.f + FMath::FRandRange(-40.f, 40.f), FMath::FRandRange(-90.f, 90.f)) * (bLight ? 0.4f : 1.f);
+			View.V += FVector(Back.Y * 22.f, Back.Z * 22.f + (bPoint ? 16.f : 0.f), FMath::FRandRange(-14.f, 14.f)) * (bLight ? 0.4f : 1.f);
+			if (!bLight) { i = 6; break; }
+		}
+	}
+	TipWas = Tip; RootWas = Root; bTipWas = bCuts || (Is >= ClipSlash);
+}
+
 /** A clip says what happens and when; the sounds, the parts and the push on the view hang on it. */
 void AGTGunner::Happens(int32 What)
 {
@@ -439,7 +532,16 @@ void AGTGunner::Happens(int32 What)
 	case 4: GTSound::Play(this, TEXT("MagIn"), At, 0.95f); Hand().Loaded = Hand().Kind->Rounds; View.V += FVector(-3.f, 9.f, -7.f); break;
 	case 5: GTSound::Play(this, Held == 0 ? TEXT("GunSlide") : TEXT("RifleHome"), At, 0.9f); Hand().Gun->Empty(false); View.V += FVector(2.f, -8.f, 4.f); break;
 	case 6: GTSound::Play(this, TEXT("Cloth"), At, 0.3f, 1.2f); break;
-	case 7: Hand().Gun->Raise(); break;
+	case 7: if (Blade()) GTSound::Play(this, TEXT("KnifeGrab"), At, 0.6f, 1.1f); else Hand().Gun->Raise(); break;
+	case 9:
+	{
+		// The whole body goes with the blow: the head leans into it, and a step forward if he stands on something.
+		const int32 Which = Hand().Clips.IndexOfByKey(Now);
+		GTSound::Play(this, TEXT("Whoosh"), At, Which == ClipHeavy ? 0.9f : 0.6f, Which == ClipHeavy ? 0.95f : 1.35f);
+		View.V += Which == ClipSlash ? FVector(-26.f, -12.f, -20.f) : Which == ClipBack ? FVector(26.f, 4.f, 18.f) : Which == ClipStab ? FVector(-4.f, -10.f, 4.f) : FVector(-22.f, -62.f, -16.f);
+		if (!GetCharacterMovement()->IsFalling()) GetCharacterMovement()->AddImpulse(GetActorForwardVector() * (Which == ClipHeavy ? 330.f : Which == ClipStab ? 300.f : 130.f), true);
+		break;
+	}
 	}
 }
 
@@ -447,6 +549,7 @@ void AGTGunner::MoveParts()
 {
 	// The gun's own pieces, as the clip has them now.
 	FGTViewWeapon& W = Hand();
+	const bool bBlade = W.Kind->bBlade;
 	float Slide = -1.f, InHome = 1.f, New = 0.f, Depth = 0.f;
 	if (Now)
 	{
@@ -457,7 +560,8 @@ void AGTGunner::MoveParts()
 		const int32 Said = FMath::RoundToInt(Curve(TEXT("Event")));
 		if (Said != Event) { Event = Said; Happens(Said); }
 	}
-	W.Gun->Slid = Slide;
+	W.Gun->Slid = bBlade ? 0.f : Slide;
+	if (bBlade) return;
 	const bool bSliding = New > 1.5f;
 	W.Home->SetVisibility(InHome > 0.5f || bSliding);
 	W.Home->SetRelativeLocation(bSliding && InHome < 0.5f ? -W.Kind->Places.WellWay * Depth : FVector::ZeroVector);
@@ -468,21 +572,22 @@ void AGTGunner::MoveParts()
 void AGTGunner::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	if (CVarRangeRobot.GetValueOnGameThread() == 1 || CVarRangeRobot.GetValueOnGameThread() == 3) Robot(DeltaTime); else { if (CVarRangeRobot.GetValueOnGameThread() == 2) PressKeys(DeltaTime); ReadKeys(); }
+	if (CVarRangeRobot.GetValueOnGameThread() == 1 || CVarRangeRobot.GetValueOnGameThread() >= 3) Robot(DeltaTime); else { if (CVarRangeRobot.GetValueOnGameThread() == 2) PressKeys(DeltaTime); ReadKeys(); }
 	AddControllerYawInput(WantLook.X / 2.5f);
 	AddControllerPitchInput(-WantLook.Y / 2.5f);
 	const FGTViewKind& K = *Hand().Kind;
 	const bool bReloading = Now && Now != Hand().Clips[ClipDraw];
-	const bool bRunning = bWantRun && WantMove.X > 0.1f && !bWantAim && !bReloading && Since > 0.25f;
-	GetCharacterMovement()->MaxWalkSpeed = bRunning ? 620.f : bWantAim ? 220.f : 400.f;
+	const bool bRunning = bWantRun && WantMove.X > 0.1f && (!bWantAim || K.bBlade) && !bReloading && Since > 0.25f;
+	GetCharacterMovement()->MaxWalkSpeed = bRunning ? 620.f : bWantAim && !K.bBlade ? 220.f : 400.f;
 	AddMovementInput(GetActorForwardVector(), WantMove.X);
 	AddMovementInput(GetActorRightVector(), WantMove.Y);
 
 	// What he does.
 	Since += DeltaTime;
 	if (!bWantFire) { bPulled = false; Burst = 0; }
-	if (bWantFire && (!bPulled || (K.bOn && Hand().Loaded > 0)) && !Busy() && Away <= 0.f && Run < 0.5f && Since > K.Every - 0.004f) { bPulled = true; Shoot(); }
-	if (bWantReload && !Busy() && Away <= 0.f && Hand().Loaded < K.Rounds) Play(Hand().Loaded > 0 ? ClipReload : ClipReloadEmpty);
+	if (!K.bBlade && bWantFire && (!bPulled || (K.bOn && Hand().Loaded > 0)) && !Busy() && Away <= 0.f && Run < 0.5f && Since > K.Every - 0.004f) { bPulled = true; Shoot(); }
+	if (K.bBlade) Fight();
+	else if (bWantReload && !Busy() && Away <= 0.f && Hand().Loaded < K.Rounds) Play(Hand().Loaded > 0 ? ClipReload : ClipReloadEmpty);
 	// Another gun: this one goes down out of sight, and the other comes up by its own clip.
 	if (WantHeld != Held && Weapons.IsValidIndex(WantHeld) && !bReloading) { Away += DeltaTime / 0.2f; if (Away >= 1.f) { Take(WantHeld); Play(ClipDraw); Away = 0.f; } }
 	else Away = FMath::Max(0.f, Away - DeltaTime / 0.2f);
@@ -491,12 +596,17 @@ void AGTGunner::Tick(float DeltaTime)
 	if (ClimbTo.Y > 0.f && WantLook.Y < 0.f) { const float Less = FMath::Min(ClimbTo.Y, -WantLook.Y / 2.5f); ClimbTo.Y -= Less; Climb.Y -= Less; Climbed.Y -= Less; }
 	if (Since > 0.16f) ClimbTo = FMath::Vector2DInterpTo(ClimbTo, FVector2D::ZeroVector, DeltaTime, 5.5f);
 	Climb = FMath::Vector2DInterpTo(Climb, ClimbTo, DeltaTime, 26.f);
-	if (AController* C = GetController(); C && CVarRangeRobot.GetValueOnGameThread() != 3 && CVarRangeRobot.GetValueOnGameThread() != 1) C->SetControlRotation(C->GetControlRotation() + FRotator(Climb.Y - Climbed.Y, Climb.X - Climbed.X, 0));
+	if (AController* C = GetController(); C && CVarRangeRobot.GetValueOnGameThread() < 3 && CVarRangeRobot.GetValueOnGameThread() != 1) C->SetControlRotation(C->GetControlRotation() + FRotator(Climb.Y - Climbed.Y, Climb.X - Climbed.X, 0));
 	Climbed = Climb;
 	if (Now)
 	{
-		NowAt += DeltaTime;
+		// Stuck in something the blade hardly moves, and then it has to be dragged on before it is free.
+		const float Free = FMath::Max(0.f, DeltaTime - Stuck), Slow = Stuck > 0.f ? 0.04f : FMath::Lerp(0.30f, 1.f, FMath::SmoothStep(0.f, 1.f, Eases));
+		NowAt += (DeltaTime - Free) * 0.04f + Free * Slow;
+		Stuck = FMath::Max(0.f, Stuck - DeltaTime);
+		if (Stuck <= 0.f) Eases = FMath::Min(1.f, Eases + Free / 0.16f);
 		const float End = Now->GetPlayLength();
+		if (Blade()) Sweep();
 		NowMuch = NowAt < End ? FMath::Min(1.f, NowMuch + DeltaTime / 0.06f) : NowMuch - DeltaTime / 0.08f;
 		if (NowAt >= End && NowMuch <= 0.f) { Now = nullptr; NowMuch = 0.f; }
 	}
@@ -507,7 +617,7 @@ void AGTGunner::Tick(float DeltaTime)
 	const FRotator Look = GetControlRotation(), Turned = (Look - LookWas).GetNormalized();
 	LookWas = Look;
 	const float Dt = FMath::Max(DeltaTime, 0.001f), Speed = float(GetVelocity().Size2D()), Calm = FMath::Lerp(1.f, 0.22f, Aim);
-	Aim = FMath::FInterpConstantTo(Aim, bWantAim && !bReloading && !bRunning ? 1.f : 0.f, DeltaTime, bWantAim ? 5.5f : 6.5f);
+	Aim = FMath::FInterpConstantTo(Aim, bWantAim && !K.bBlade && !bReloading && !bRunning ? 1.f : 0.f, DeltaTime, bWantAim ? 5.5f : 6.5f);
 	Run = FMath::FInterpConstantTo(Run, bRunning && Speed > 300.f ? 1.f : 0.f, DeltaTime, 4.5f);
 	Squeeze = FMath::FInterpConstantTo(Squeeze, 0.f, DeltaTime, 8.f);
 	KickBack.Step(900.f, 30.f, FVector::ZeroVector, DeltaTime);
@@ -564,7 +674,7 @@ void AGTRangeHud::DrawHUD()
 		for (const FVector2D Way : { FVector2D(1, 0), FVector2D(-1, 0), FVector2D(0, 1), FVector2D(0, -1) }) DrawLine(X + Way.X * 9 * S, Y + Way.Y * 9 * S, X + Way.X * 16 * S, Y + Way.Y * 16 * S, Ink, 2.f * S);
 	}
 	if (GetWorld()->GetTimeSeconds() - Him->LastHit < 0.12f) for (const FVector2D Way : { FVector2D(1, 1), FVector2D(-1, 1), FVector2D(1, -1), FVector2D(-1, -1) }) DrawLine(X + Way.X * 7 * S, Y + Way.Y * 7 * S, X + Way.X * 13 * S, Y + Way.Y * 13 * S, FLinearColor::White, 2.f * S);
-	if (CVarRangeRobot.GetValueOnGameThread() == 0) DrawText(TEXT("1 pistol    2 rifle    R reload    T slow    Esc quit"), FLinearColor(0.92f, 0.88f, 0.78f, 0.5f), 48.f * S, Canvas->ClipY - 70.f * S, nullptr, 1.3f * S);
+	if (CVarRangeRobot.GetValueOnGameThread() == 0) DrawText(TEXT("1 pistol    2 rifle    3 knife    R reload    T slow    Esc quit"), FLinearColor(0.92f, 0.88f, 0.78f, 0.5f), 48.f * S, Canvas->ClipY - 70.f * S, nullptr, 1.3f * S);
 	const int32 All = Him->Holds();
 	const float Step = All > 12 ? 6.f : 13.f;
 	for (int32 i = 0; i < All; ++i) DrawRect(i < Him->Rounds() ? FLinearColor(0.92f, 0.88f, 0.78f, 0.85f) : FLinearColor(0.92f, 0.88f, 0.78f, 0.16f), Canvas->ClipX - (64.f + (All - 1 - i) * Step) * S, Canvas->ClipY - 70.f * S, FMath::Min(6.f, Step * 0.55f) * S, 22.f * S);
