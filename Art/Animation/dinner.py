@@ -5,7 +5,7 @@ DinnerLong they already had; nothing else is. Afterwards the feet and a hand tha
 breath go on top. There is no typed-in head, back or gesture.
     PY=~/tools/kimodo/venv-gpu/bin/python               with KIMODO_CPU=1 CUDA_VISIBLE_DEVICES= for everything but `grow`
     $PY Art/Animation/dinner.py read                    the sentences as numbers (8 GB for a minute)
-    $PY Art/Animation/dinner.py grow Elias 1 0          a performance, every part saved as soon as it is there. Another number: another performance. 0: the first piece only
+    $PY Art/Animation/dinner.py grow Elias 1 0          a performance, every part saved as soon as it is there. Another number: another performance. 0: the first piece only. Then, if you like, how many of the best go on and half the ways each (3 6); 2 4 is enough on the processor
     $PY Art/Animation/dinner.py make [DinnerOpen] [Lily]  the performances in KEPT become clips, and what their hands touch
     $PY Art/Animation/dinner.py times                   who says what when"""
 import glob, os, pickle, re, subprocess, sys, threading, time
@@ -24,20 +24,21 @@ STRESS = dict(D13=[("job", 1.65)], D14=[("book", .40)], D15=[("yeah", .30), ("mo
 # Measured on one start pose, six tries each: "listens, nods, shifts" over 8 s leaves 43% of the joints still and 4 s frozen, over 4.5 s 34% and 0.3 s. A small action
 # and a mild feeling ("nods slowly and leans back a little, proud and tired") 27% and none. So: parts of 3 to 5 s, each with something to do. "Upright": without it everyone
 # sinks over the table. "Calmly", "quietly": without them they talk with both arms. "Folded hands" end up in the lap. Nobody eats.
+M_ = "A strong man sits at a table, relaxed, his elbows wide apart and his forearms resting on the table"; MG_ = "A strong man sits at a table, relaxed, his elbows wide apart, and talks "; BROAD = {"narrow": 1.5, "sinks": 2.5, "looks down": 2.}          # performance 2 was broad, but from 12 s on he sank over the table with his head down
 T_ = "A person sits upright at a table "; I_ = T_ + "with their forearms on it"; G_ = T_ + "and talks "
 B_ = "A person sits at a table, leaning back in the chair, "; READS = {"looks down": 0, "looks": 0, "listens": 0, "lap": .5, "floats": 0, "hands in hands": .3, "still": .3}; REACHES = {"looks down": 0, "looks": 0, "lap": 0, "sinks": .2, "flies": .3, "listens": 0, "twins": 0}; LAPS = {"sinks": 0, "lap": -.3, "floats": 1.5, "listens": .2}; RESTS = {"floats": 2.5, "talks": 0}; UPRIGHT = {"looks down": 1.5, "sinks": 2.5, "lap": 2.5}; LEANS = {"sinks": 0, "lap": .4, "floats": .5}
 SAID = dict(
     # (first second, the clip it goes on from), parts with what counts differently there, (the clip it has to arrive in, when)
-    Elias=[((.2, None), [(4.4, I_ + ", listens to someone across the table and nods slowly."),
-                         (8.3, I_ + ", listens, smiles a little and shifts on the chair."),
-                         (12.0, I_ + ", listens quietly and leans back a little, tired."),
-                         (15.8, I_ + ", leans forward a little and listens to someone across the table."),
-                         (20.3, G_ + "quietly to someone across the table, a little tired, gesturing with one hand."),
-                         (24.6, I_ + ", nods slowly and smiles a little."),
-                         (29.0, I_ + ", turns their head to someone on their left and smiles a little."),
-                         (33.4, I_ + ", looks at someone on their left, curious, and shifts on the chair."),
-                         (38.0, I_ + ", looks at someone on their left, smiles, proud, and nods, their hands resting on the table.", RESTS),
-                         (42.4, I_ + ", looks at someone on their left, happy, and shifts on the chair, their hands resting on the table.", RESTS)], None),
+    Elias=[((.2, None), [(4.4, M_ + ", listens to someone across the table and nods slowly.", BROAD),
+                         (8.3, M_ + ", leans forward a little on his forearms, listens and smiles.", BROAD),
+                         (12.0, M_ + ", turns to someone on his left, listens and shifts his arms on the table.", BROAD),
+                         (15.8, M_ + ", sits upright, looks at someone across the table and listens.", BROAD),
+                         (20.3, MG_ + "to someone across the table with his head up, gesturing with one hand.", BROAD | {"talks": .4, "hurries": .3}),
+                         (24.6, M_ + ", listens to someone across the table, nods and shifts his arms on the table.", BROAD),
+                         (29.0, M_ + ", turns to someone on his left, smiles and leans forward a little.", BROAD),
+                         (33.4, M_ + ", looks at someone on his left, curious, and shifts on the chair.", BROAD),
+                         (38.0, M_ + ", looks at someone on his left, smiles, proud, and nods.", BROAD),
+                         (42.4, M_ + ", looks at someone on his left, happy, and shifts on the chair.", BROAD)], None),
            ((41.4, "DinnerLong"), [(43.9, I_ + ", listens to someone on their left and nods slowly."),
                          (46.6, T_ + "and takes a book from someone on their left with both hands.", REACHES),
                          (51.9, T_ + "and holds an open book in front of them with both hands, looks down at it, smiles and nods slowly.", READS),
@@ -115,26 +116,33 @@ def guard(need=7, least=4):
 
 
 # The pose every performance starts from, held for one frame: how high our chair and table are. (clip, second) of a clip that is right there.
-FROM = dict(Elias=("as Mara", 0), Mara=("DinnerLong", 2.), Lily=("DinnerLong", 1.)); LAP = 5          # frames that two parts share
+FROM = dict(Elias=("as himself", 0), Mara=("DinnerLong", 2.), Lily=("DinnerLong", 1.)); LAP = 5          # frames that two parts share
+
+
+def elbow_out(r, G, Q, s, deg):
+    """Turns an arm round the line from shoulder to wrist: the hand stays, the elbow goes out (and up)."""
+    from rig import rv2m
+    a, b, h = (r.ix[x + s] for x in ("upperarm_", "lowerarm_", "hand_")); u = Q[h] - Q[a]; M = rv2m(u / np.linalg.norm(u) * np.radians(deg) * (-1 if s == "r" else 1)); G[a], G[b] = M @ G[a], M @ G[b]; Q[b] = Q[a] + M @ (Q[b] - Q[a])
 
 
 def his_start():
-    """He has no clip in which he sits up with both hands on the table. So: Mara's pose, left and right changed, on his body and his chair, his hands laid on the table."""
+    """He has no clip in which he sits up with both hands on the table. So: Mara's pose, left and right changed, on his body and his chair, his hands laid on the table.
+    Left like that he sat like a small woman, elbows in, through the whole dinner ("timid"). So his elbows go out, as far as a broad man has them."""
     import acting, finish, make, soma
     m, r = make.rig_of("Mara"), make.rig_of("Elias"); m.who, r.who, r.clip = "Mara", "Elias", "DinnerLong"; gr, gp = m.fk(*pose_of("Mara", *FROM["Mara"])); R, _ = acting.mirrored(m, ({b: gr[:, m.ix[b]] for b in finish.MAIN}, gp[:, m.ix["pelvis"]]))
     R = {b: np.repeat(v @ m.rest[0][0][m.ix[b]].T @ r.rest[0][0][r.ix[b]], 30, 0) for b, v in R.items()}; lr, lp = feet(r, R, np.repeat(old(r)[1][:, r.ix["pelvis"]].mean(0)[None], 30, 0))
     for s in "lr": fingers(r, lr, s, np.zeros((30, 15, 3)), np.zeros(30), np.zeros(30))
     gr, gp = r.fk(lr, lp); keep = [j for n, j in r.ix.items() if n.startswith(FINGERS)]; shape = lr[:, keep].copy()
-    for s, to in (("l", (24, 29)), ("r", (-18, 33))):
+    for s, to in (("l", (21, 31)), ("r", (-22, 33))):
         j = r.ix["hand_" + s]; gr[:, j] = laid_hand(r, s, np.array([0, -1., 0]), 0, 10); q = soma.pose_from(r, {b: gr[:, r.ix[b]] for b in finish.MAIN}, gp[:, r.ix["pelvis"]]); q[0][:, keep] = shape; low = lowest(r, r.fk(*q)[1], s)
-        for f in range(30): acting.arm_to(r, gr[f], gp[f], s, point("Elias", (*to, 0)) * [1, 1, 0] + [0, 0, gp[f, j, 2] + TOP - low[f]])
+        for f in range(30): acting.arm_to(r, gr[f], gp[f], s, point("Elias", (*to, 0)) * [1, 1, 0] + [0, 0, gp[f, j, 2] + TOP - low[f]]); elbow_out(r, gr[f], gp[f], s, 32)
     lr, lp = soma.pose_from(r, {b: gr[:, r.ix[b]] for b in finish.MAIN}, gp[:, r.ix["pelvis"]]); lr[:, keep] = shape; return lr[:1], lp[:1]
 
 
 def pose_of(who, name, at, n=1):
     """n frames of a finished clip from second `at` of the clip on. The very first pose is kept apart: its clip may be made anew."""
     f = f"{OUT}/start_{who}.npz"; first = (name, at) == FROM[who]; kept = first and os.path.exists(f)
-    if name == "as Mara" and not kept: d = his_start(); np.savez(f, lr=d[0], lp=d[1]); return d
+    if name == "as himself" and not kept: d = his_start(); np.savez(f, lr=d[0], lp=d[1]); return d
     d = np.load(f if kept else f"{ROOT}/Saved/AnimFbx/final/{who}/{name}.npz"); a = 0 if kept else int(round(at * FPS)); lr, lp = d["lr"][a:a + n], d["lp"][a:a + n]
     if first and not kept: np.savez(f, lr=lr, lp=lp)
     return lr, lp
@@ -174,7 +182,7 @@ class Actor:
         return [(out["global_rot_mats"][q][:, self.sel], out["root_positions"][q] + o) for q in range(n)]
 
 
-WEIGH = {"sinks": 1.3, "lap": 1.5, "floats": 1., "flies": .8, "talks": .8, "hurries": .6, "listens": .5, "twins": .6, "jolt": 1.5, "hips": .5, "still": .7, "freezes": .5, "looks": .8, "looks down": .7, "in things": 1.2, "hands in hands": .8, "face": 1.}
+WEIGH = {"sinks": 1.3, "lap": 1.5, "floats": 1., "flies": .8, "talks": .8, "hurries": .6, "listens": .5, "twins": .6, "jolt": 1.5, "hips": .5, "still": .7, "freezes": .5, "looks": .8, "looks down": .7, "in things": 1.2, "hands in hands": .8, "face": 1., "narrow": 0.}
 AIM = dict(Lily=dict(Mara=57, Elias=-52), Mara=dict(Lily=-33, Elias=0), Elias=dict(Lily=38, Mara=0))           # where the others sit, degrees to the left
 
 
@@ -209,6 +217,7 @@ def marks(r, R, P, A):
     own = [on for on in ((t > a - .3) & (t < b) for _, by, a, b, _ in times() if by == me) if on.sum() > 25]; m["talks"] = float(np.mean([far(max(np.linalg.norm(np.ptp(H[s][on], axis=0)) for s in "lr") + .1, 10, 28) for on in own])) if own else 0.; m["hurries"] = over(np.array([max(v[s].max() for s in "lr")]), 70, 25)
     m["listens"] = far(max(v[s][~mine].mean() for s in "lr") + .01, 1.2, 4) if (~mine).sum() > 15 else 0.; m["twins"] = max(0, min(both) / max(both) - .75) * 2 if max(both) > 4 else 0.
     m["jolt"] = float(max(0, np.linalg.norm(np.diff(gp[:, [i[b] for b in ("hand_l", "hand_r", "head", "pelvis")]], 3, axis=0), axis=-1).max() - 1.2)); m["hips"] = max(0., 1 - float(np.linalg.norm(np.ptp(gp[:, i["pelvis"]], axis=0))) / .5) * .5
+    far_out = np.linalg.norm(gp[:, i["lowerarm_l"]] - gp[:, i["lowerarm_r"]], axis=1) / np.linalg.norm(gp[:, i["upperarm_l"]] - gp[:, i["upperarm_r"]], axis=1); m["narrow"] = float(((1.65 - far_out) / .2).clip(0, 3).mean())          # elbows near the ribs look timid on a big man
     w = stir(R); m["still"] = over((w < 1.5).mean(1), .25, .25); on = np.convolve(w.mean(1), np.ones(15) / 15, "valid") < 2.; m["freezes"] = over(np.array([longest(on) / FPS]), .8, 1.)
     yaw = yaw_of(r, gr[:, i["head"]], "head"); on = np.isfinite(to); m["looks"] = over(np.abs(yaw[on] - to[on]), 35, 25) if on.any() else over(np.abs(yaw), 60, 25)
     m["looks down"] = over(words.pitch(R, "head", r), 13, 10); p = {s: skin(r, gp, s) for s in "lr"}; m["in things"] = float(sum(((depth(q, th) - rad).min(1) < -1.).mean() for q, rad, _ in p.values() for th in things() if th[0] in ("bowl", "glass", "bottle", "salt", "loaf")))
@@ -445,9 +454,9 @@ def resting(r, gp, s, high=13., under=9., still=.25):
     return on
 
 
-def made(r, parts=(), grew=None, sit=(0, 0, 0), hand=None, high=13., under=9., meet=(), grip=None, laps=False):
+def made(r, parts=(), grew=None, sit=(0, 0, 0), hand=None, high=13., under=9., meet=(), grip=None, laps=False, wide=0.):
     """parts: see joined(). grew: (performance, which of its pieces). hand: {side: (left, ahead)} cm that hand is moved by while it does not rest, or [(second of the scene, left, ahead)]. high, under: see resting().
-    meet: [(second, side, (left, ahead, up) of the wrist)] for a thing that is passed on. grip: {side: [(second, 0 to 1)]} while it holds something. laps: hands may lie in the lap."""
+    meet: [(second, side, (left, ahead, up) of the wrist)] for a thing that is passed on. grip: {side: [(second, 0 to 1)]} while it holds something. laps: hands may lie in the lap. wide: degrees both elbows are turned out by through the whole clip, the hands stay where they are."""
     import acting, finish, soma
     from scipy.spatial.transform import Rotation as Rot
     from rig import rv2m, slerp
@@ -481,7 +490,7 @@ def made(r, parts=(), grew=None, sit=(0, 0, 0), hand=None, high=13., under=9., m
             a, b, h = (i[x + s] for x in ("upperarm_", "lowerarm_", "hand_")); was = None
             for f in range(T):
                 acting.arm_to(r, gr[f], gp[f], s, gp[f, h] + off[s][f])
-                if out[s][f] > .05: u = gp[f, h] - gp[f, a]; M = rv2m(u / np.linalg.norm(u) * np.radians(out[s][f]) * (1 if s == "r" else -1)); gr[f, a], gr[f, b] = M @ gr[f, a], M @ gr[f, b]; gp[f, b] = gp[f, a] + M @ (gp[f, b] - gp[f, a])
+                if out[s][f] + wide > .05: elbow_out(r, gr[f], gp[f], s, out[s][f] + wide)
                 if W[s][f] > .01:
                     d = (gp[f, h] - gp[f, b]) * [1, 1, 0]; turned = np.radians(V[s][f, 3]) * (1 if s == "l" else -1); d = rv2m(np.array([0, 0, -turned])) @ (d / np.linalg.norm(d)); q = Rot.from_matrix(gr[f, h].T @ laid_hand(r, s, d, V[s][f, 4], V[s][f, 5])).as_rotvec(); n = np.linalg.norm(q)
                     if was is not None and n > 1: q = min((q, q * (1 - 2 * np.pi / n)), key=lambda x: np.linalg.norm(x - was))          # the same way round as a frame ago, or the hand flips
@@ -600,7 +609,7 @@ def sheet(r, name, lr, lp, at, views=(-35,), wide=10, px=170):
 # ---------------------------------------------------------------- the takes that are kept
 HIS = (0, 8, 0)          # he was acted leaning back, so far from the table that his arms were straight when his hands lay on it
 KEPT = {
-    ("DinnerOpen", "Mara"): dict(grew=(2, 0)), ("DinnerOpen", "Elias"): dict(grew=(1, 0), sit=HIS, hand=dict(r=[(0, -3, -4), (15.2, -4.5, -4), (17.5, -5, -4), (25, -4, -4)])), ("DinnerOpen", "Lily"): dict(grew=(1, 0), hand=dict(l=[(2, 4.5, -1), (4.5, 1, 0), (20, 0, 0), (22.8, 1.5, -1), (28, 1.5, -1), (29.1, 0, 0)], r=[(16, 0, 0), (17.3, 0, -2), (18.6, 0, -2), (20, 0, 0)])), ("DinnerLong", "Elias"): dict(grew=(1, 0), sit=HIS, hand=dict(r=(-8, -4))),
+    ("DinnerOpen", "Mara"): dict(grew=(2, 0)), ("DinnerOpen", "Elias"): dict(grew=(3, 0), sit=HIS), ("DinnerOpen", "Lily"): dict(grew=(1, 0), hand=dict(l=[(2, 4.5, -1), (4.5, 1, 0), (20, 0, 0), (22.8, 1.5, -1), (28, 1.5, -1), (29.1, 0, 0)], r=[(16, 0, 0), (17.3, 0, -2), (18.6, 0, -2), (20, 0, 0)])), ("DinnerLong", "Elias"): dict(grew=(3, 0), sit=HIS),
     ("DinnerAsk", "Mara"): dict(grew=(2, 1)), ("DinnerAsk", "Elias"): dict(grew=(1, 1), sit=HIS, grip=dict(l=[(3.6, 0), (3.9, .3), (4.5, 1), (11.0, 1), (11.5, 0)], r=[(3.6, 0), (4.2, .3), (4.8, 1), (11.0, 1), (11.5, 0)])), ("DinnerAsk", "Lily"): dict(grew=(1, 1), grip=dict(r=[(1.8, 0), (2.2, .2), (2.9, .2), (3.2, 1), (5.1, 1), (5.5, 0)]), hand=dict(r=[(43.5, 0, 0), (44.3, -4, -10), (45, 0, 0), (53, 0, 0), (54, -6, -2), (56, -6, -2), (57, 0, 0)])),
     ("DinnerAfter", "Mara"): dict(grew=(2, 2), laps=True), ("DinnerAfter", "Elias"): dict(grew=(1, 2), sit=(0, 11, 0), high=20), ("DinnerAfter", "Lily"): dict(grew=(1, 2), laps=True),
     ("DinnerLong", "Lily"): dict(parts=[(0, 4, .25)], sit=(0, 7, 1.2), hand=dict(l=(1, 2.5), r=(-9, 1)), high=6, under=18),
@@ -653,7 +662,7 @@ if __name__ == "__main__":
         import words
         guard(10)
         for x in [x for p in SAID.values() for _, parts, _ in p for _, x, *_ in parts]: words.meaning(x); print("read", x, flush=True)
-    if do == "grow": guard(); grow(a[0], int(a[1]), [int(x) for x in a[2:]])
+    if do == "grow": guard(); grow(a[0], int(a[1]), [int(x) for x in a[2:3]], *[int(x) for x in a[3:5]])
     if do == "make": make_all(clips_, people)
     if do == "blends":
         for x in blends(): print(*x)
