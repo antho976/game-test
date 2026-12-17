@@ -1,6 +1,9 @@
 #include "GTFace.h"
 #include "Animation/AnimSequence.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "HAL/IConsoleManager.h"
+
+static TAutoConsoleVariable<int32> CVarFace(TEXT("gt.Face"), 1, TEXT("1: a line moves the brows instead of holding them up, the mouth works less, and eyes leave the other's face now and then. 0: as the speech tool made it."));
 
 namespace
 {
@@ -38,6 +41,17 @@ namespace
 	}
 }
 
+FAnimNode_GTFace::ETake FAnimNode_GTFace::TakeOf(const FString& Name)
+{
+	// The head moves with the body's neck, and the eyes are looked after by the instance.
+	if (!Name.StartsWith(TEXT("CTRL_expressions_")) || Name.Contains(TEXT("eyeLook")) || Name.Contains(TEXT("eyeBlink"))) return ETake::No;
+	for (const TCHAR* Part : { TEXT("_brow"), TEXT("eyeWiden"), TEXT("eyeSquint"), TEXT("eyeCheek"), TEXT("eyeRelax"), TEXT("noseNostril"), TEXT("noseWrinkle") }) if (Name.Contains(Part)) return ETake::Upper;
+	for (const TCHAR* Part : { TEXT("mouthStretch"), TEXT("mouthUpperLipRaise"), TEXT("mouthLowerLipDepress") }) if (Name.Contains(Part)) return ETake::Teeth;
+	// Not the ones that close the lips: without them there is no b, m or p.
+	for (const TCHAR* Part : { TEXT("jawOpen"), TEXT("mouthCorner"), TEXT("mouthSharpCorner"), TEXT("mouthDimple"), TEXT("mouthLipsPull") }) if (Name.Contains(Part)) return ETake::Mouth;
+	return ETake::Whole;
+}
+
 void FAnimNode_GTFace::Evaluate_AnyThread(FPoseContext& Output)
 {
 	Body.Evaluate(Output);
@@ -46,24 +60,40 @@ void FAnimNode_GTFace::Evaluate_AnyThread(FPoseContext& Output)
 	for (const TPair<FName, float>& One : Rest) Add(One.Key, One.Value * (1.f - 0.8f * LineAlpha));
 	if (Line && LineAlpha > ZERO_ANIMWEIGHT_THRESH)
 	{
+		const bool bPlain = CVarFace.GetValueOnAnyThread() == 0;
 		FBlendedCurve Said;
 		Said.InitFrom(Output.Curve);
 		Line->EvaluateCurveData(Said, FAnimExtractContext(double(LineTime)));
 		Said.ForEachElement([&](const UE::Anim::FCurveElement& E)
 		{
-			const bool* Known = Takes.Find(E.Name);
-			if (!Known)
+			const ETake* Known = Takes.Find(E.Name);
+			if (!Known) Known = &Takes.Add(E.Name, TakeOf(E.Name.ToString()));
+			const ETake How = *Known == ETake::No || !bPlain ? *Known : ETake::Whole;
+			if (How == ETake::Whole) Add(E.Name, E.Value * LineAlpha);
+			// Wide mouths become less wide, small ones stay.
+			else if (How == ETake::Mouth) Add(E.Name, E.Value * (1.f - 0.3f * E.Value) * LineAlpha);
+			// Both rows of teeth bared is a threat, not a smile.
+			else if (How == ETake::Teeth) Add(E.Name, E.Value * (0.72f - 0.22f * E.Value) * LineAlpha);
+			else if (How == ETake::Upper)
 			{
-				// The head moves with the body's neck, and the eyes are looked after below.
-				const FString Name = E.Name.ToString();
-				Known = &Takes.Add(E.Name, Name.StartsWith(TEXT("CTRL_expressions_")) && !Name.Contains(TEXT("eyeLook")) && !Name.Contains(TEXT("eyeBlink")));
+				// The speech tool holds the brows at the top for a whole line, which looks startled. Their movement stays, most of the holding goes.
+				const float* Held = Level.Find(E.Name);
+				const float Mean = Held ? *Held : 0.f;
+				Add(E.Name, FMath::Clamp(Mean * 0.22f + (E.Value - Mean) * 1.15f, 0.f, 0.8f) * LineAlpha);
 			}
-			if (*Known) Add(E.Name, E.Value * LineAlpha);
 		});
+		// A smile that stops below the eyes looks false, and so does one under sad brows. The speech tool gives both.
+		if (!bPlain)
+		{
+			static const FName Pull[2] = { Curve(TEXT("mouthCornerPullL")), Curve(TEXT("mouthCornerPullR")) }, Cheek[2] = { Curve(TEXT("eyeCheekRaiseL")), Curve(TEXT("eyeCheekRaiseR")) };
+			static const FName Lid[2] = { Curve(TEXT("eyeSquintInnerL")), Curve(TEXT("eyeSquintInnerR")) }, Sad[2] = { Curve(TEXT("browRaiseInL")), Curve(TEXT("browRaiseInR")) };
+			const float Smile = 0.5f * (Output.Curve.Get(Pull[0]) + Output.Curve.Get(Pull[1])) * LineAlpha;
+			for (int32 s = 0; s < 2; ++s) { Add(Cheek[s], Smile * 0.42f); Add(Lid[s], Smile * 0.12f); Output.Curve.Set(Sad[s], Output.Curve.Get(Sad[s]) * (1.f - 0.65f * Smile)); }
+		}
 	}
 	static const FName BlinkL = Curve(TEXT("eyeBlinkL")), BlinkR = Curve(TEXT("eyeBlinkR")), DownLidL = Curve(TEXT("eyeLidPressL")), DownLidR = Curve(TEXT("eyeLidPressR"));
 	// Upper lids follow the eyes down.
-	const float Lid = FMath::Clamp(FMath::Max(Blink, FMath::Max(0.f, -Eyes.Y) * 0.45f), 0.f, 1.f);
+	const float Lid = FMath::Clamp(FMath::Max(Blink, /* a head thrown back with eyes on somebody must not close them */ FMath::Min(0.2f, FMath::Max(0.f, -Eyes.Y) * 0.35f)), 0.f, 1.f);
 	Output.Curve.Set(BlinkL, Lid); Output.Curve.Set(BlinkR, Lid);
 	static const FName Looks[4][2] = { { Curve(TEXT("eyeLookLeftL")), Curve(TEXT("eyeLookLeftR")) }, { Curve(TEXT("eyeLookRightL")), Curve(TEXT("eyeLookRightR")) }, { Curve(TEXT("eyeLookUpL")), Curve(TEXT("eyeLookUpR")) }, { Curve(TEXT("eyeLookDownL")), Curve(TEXT("eyeLookDownR")) } };
 	const float Amount[4] = { -Eyes.X, Eyes.X, Eyes.Y, -Eyes.Y };
@@ -85,6 +115,7 @@ void FGTFaceProxy::PreUpdate(UAnimInstance* Instance, float DeltaSeconds)
 	Face.Line = Owner->Line;
 	Face.LineTime = Owner->LineTime;
 	Face.LineAlpha = Owner->LineAlpha;
+	Face.Level = Owner->Level;
 	Face.Blink = Owner->Blink;
 	Face.Eyes = Owner->Eyes;
 	Face.Rest.Reset();
@@ -100,7 +131,26 @@ void UGTFaceInstance::Say(const TCHAR* Id)
 	const FString Name = FString::Printf(TEXT("F_%s"), Id);
 	UAnimSequence* Next = LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("/Game/Voice/Faces/%s.%s"), *Name, *Name), nullptr, LOAD_Quiet | LOAD_NoWarn);
 	LineWant = Next ? 1.f : 0.f;
-	if (Next) { Line = Next; LineTime = 0.f; }
+	if (!Next) return;
+	Line = Next;
+	LineTime = 0.f;
+	// What the line holds all the way through: ten looks a second are enough.
+	Level.Reset();
+	NodLevel = FVector3f::ZeroVector;
+	{
+		const float Long = Line->GetPlayLength();
+		const int32 Looks = FMath::Max(2, FMath::CeilToInt(Long * 10.f));
+		for (int32 i = 0; i < Looks; ++i)
+		{
+			FMemMark Mark(FMemStack::Get());
+			FBlendedCurve Said;
+			Line->EvaluateCurveData(Said, FAnimExtractContext(double(Long * (i + 0.5f) / Looks)));
+			Said.ForEachElement([&](const UE::Anim::FCurveElement& E) { if (FAnimNode_GTFace::TakeOf(E.Name.ToString()) == FAnimNode_GTFace::ETake::Upper) Level.FindOrAdd(E.Name) += E.Value / Looks; });
+			NodLevel += FVector3f(Said.Get(TEXT("HeadYaw")), Said.Get(TEXT("HeadPitch")), Said.Get(TEXT("HeadRoll"))) / float(Looks);
+		}
+	}
+	// Who starts to speak often looks away first, and back when it matters.
+	if (LookAt && FMath::FRand() < 0.6f) { AsideFor = FMath::FRandRange(0.4f, 0.8f); Aside = FVector2f(FMath::RandBool() ? 0.3f : -0.3f, FMath::FRandRange(-0.35f, 0.05f)); BlinkIn = FMath::Min(BlinkIn, 0.02f); }
 }
 
 void UGTFaceInstance::NativeUpdateAnimation(float DeltaSeconds)
@@ -115,7 +165,11 @@ void UGTFaceInstance::NativeUpdateAnimation(float DeltaSeconds)
 		static const FName Yaw(TEXT("HeadYaw")), Pitch(TEXT("HeadPitch")), Roll(TEXT("HeadRoll"));
 		Want = FVector3f(Line->EvaluateCurveData(Yaw, At), Line->EvaluateCurveData(Pitch, At), Line->EvaluateCurveData(Roll, At)) * LineAlpha;
 	}
+	// A head is not held tilted from the first word to the last.
+	const bool bPlain = CVarFace.GetValueOnGameThread() == 0;
+	if (!bPlain) Want = (Want - NodLevel * LineAlpha) * 0.8f;
 	Nod = Want;
+	const bool bTalks = LineWant > 0.f;
 	for (int32 m = 0; m < 6; ++m) Wear[m] = FMath::FInterpTo(Wear[m], m == int32(Mood) ? 1.f : 0.f, DeltaSeconds, 3.5f);
 
 	// Blinks come every few seconds, sometimes two in a row, and more often when afraid.
@@ -123,7 +177,7 @@ void UGTFaceInstance::NativeUpdateAnimation(float DeltaSeconds)
 	if (Mood != EGTMood::Blank && (BlinkIn -= DeltaSeconds) < 0.f)
 	{
 		BlinkAge = 0.f;
-		BlinkIn = FMath::FRand() < 0.18f ? 0.28f : FMath::FRandRange(Mood == EGTMood::Afraid ? 1.2f : 2.2f, Mood == EGTMood::Afraid ? 3.f : 6.f);
+		BlinkIn = FMath::FRand() < 0.18f ? 0.28f : FMath::FRandRange(Mood == EGTMood::Afraid ? 1.2f : bTalks && !bPlain ? 1.3f : 2.2f, Mood == EGTMood::Afraid ? 3.f : bTalks && !bPlain ? 3.6f : 5.5f);
 	}
 	Blink = BlinkAge < 0.07f ? BlinkAge / 0.07f : FMath::Clamp(1.f - (BlinkAge - 0.10f) / 0.13f, 0.f, 1.f);
 
@@ -135,7 +189,17 @@ void UGTFaceInstance::NativeUpdateAnimation(float DeltaSeconds)
 		Dart = FVector2f(FMath::FRandRange(-Wide, Wide), FMath::FRandRange(-Wide, Wide) * 0.6f);
 		DartIn = FMath::FRandRange(0.35f, LookAt ? 1.4f : 2.6f);
 	}
+	// Nobody stares at the other without a break, unless afraid: down to the table or past them, less than a second, with a blink on the way.
+	if (bPlain || !LookAt || Mood == EGTMood::Blank || Mood == EGTMood::Afraid || Mood == EGTMood::Tense) AsideFor = 0.f;
+	else if (AsideFor > 0.f) { if ((AsideFor -= DeltaSeconds) <= 0.f) AsideIn = FMath::FRandRange(1.8f, 4.2f); }
+	else if ((AsideIn -= DeltaSeconds) < 0.f)
+	{
+		AsideFor = FMath::FRandRange(0.35f, 0.9f);
+		Aside = FMath::FRand() < 0.55f ? FVector2f(FMath::FRandRange(-0.12f, 0.12f), FMath::FRandRange(-0.45f, -0.28f)) : FVector2f((FMath::RandBool() ? 1.f : -1.f) * FMath::FRandRange(0.2f, 0.35f), FMath::FRandRange(-0.15f, 0.08f));
+		if (FMath::FRand() < 0.6f) BlinkIn = 0.f;
+	}
 	FVector2f To = Dart;
+	if (AsideFor > 0.f) To += Aside;
 	const USkeletalMeshComponent* Mesh = GetSkelMeshComponent();
 	if (LookAt && Mesh && Mesh->DoesSocketExist(TEXT("head")) && Mesh->DoesSocketExist(TEXT("FACIAL_L_Eye")))
 	{

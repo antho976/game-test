@@ -121,6 +121,9 @@ public:
 	class UGTFaceInstance* Mien() const;
 	/** In a scene: who or what he looks at. */
 	TWeakObjectPtr<AActor> EyesOn;
+	/** In a scene: until this time (seconds of the world) he looks at GlanceSpot instead. Nobody looks at the other all the time. */
+	FVector GlanceSpot = FVector::ZeroVector;
+	double GlanceUntil = 0.0;
 	/** Plays one of his clips with the whole body, for a scene. No name stops at once. Without a blend out, the clip holds to its last frame. */
 	UFUNCTION(BlueprintCallable, Category = "GT") void Perform(const FString& Clip, bool bLoop, float BlendIn, float BlendOut = 0.3f, bool bLedHands = false);
 	/** Stops: darker or lighter than the room is usually seen. */

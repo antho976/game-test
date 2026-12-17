@@ -51,6 +51,7 @@ How it works: a text-to-motion model (Kimodo, `~/tools/kimodo`) acts a sentence.
   If a take is wrong, change the sentence and make more takes. `used.py` has to say `ok`.
 - A correction lasts only around a touch, and moves the hand less than 15 cm. More bends the elbow badly. Put the thing where the hand goes instead.
 - One long performance per person per scene, not small clips put together. The model does 10 s per sentence and can go on from one to the next.
+- Calm is not still. "Listens calmly" for 8 s freezes the model. Write parts of 4 to 5 s with one small act each ("nods slowly and smiles a little").
 - Give the model few demands: fewer than 20 fixed frames of each kind, and short sentences. Too many, and it ignores them or twists.
 - Film every clip in its own scene, with the real camera, before calling it done. Look at the frames in between, at key release, and at hands close up.
 - It loses the floor about 15 m from its start: short clips for runs. "Walk" over 200 cm/s turns into a half jog.
@@ -61,6 +62,7 @@ How it works: a text-to-motion model (Kimodo, `~/tools/kimodo`) acts a sentence.
 - Root motion in clips fought the controls: he kept walking after the key was let go. Only the movement code moves a character (`GTAnimInstance`).
 - Guns pointed 90° left, rifles backwards. Photograph held things from the side.
 - Things floated in front of the hand or lagged a frame. `TakeInHand` ties them to the hand after the pose is known.
+- The 1.2 motion model reports three contacts per foot, the code read two, so the right foot could be planted at the left one's steps (fixed: `words.feet`). Clips made before 15 December 2026 keep it until made again. Measured slide of the right foot per step: `WalkSteady_0` 47 cm, `Brisk_0` 23, `CrewWalk_3` 9; `CrewWalk_4`, `CrewWalk_7`, `Stroll_0`, `TrenchRun_0` are fine (under 4). Others not measured.
 - Clips imported 24 cm too long in the body: set `retarget_source_asset`.
 - A new import rewrites clips nobody changed: `git checkout` those before committing.
 
@@ -76,6 +78,10 @@ How it works: a text-to-motion model (Kimodo, `~/tools/kimodo`) acts a sentence.
 - **Fixed.** Glass faded as soon as the camera moved, and a bottle was only a cap over a label. See-through materials on things that are held or filmed need `output_translucent_velocity`.
 - **Rule.** Skin close to a warm lamp runs out of red and looks like wax. Close-ups at dinner are 0.5 to 0.7 stops darker than the room (`FShot::Stops`).
 - **Open.** White specks on the crew's coats, and white glints in Maria's parting. Twelve settings tried, none of them is the cause.
+
+- **Fixed, don't undo.** Faces looked uncanny: the speech tool holds brows and lids up for a whole line, tilts the head until it ends, bares both rows of teeth and smiles without the eyes. `GTFace.cpp` corrects all four (`gt.Face=0` shows the old way).
+- **Fixed.** Things on the table floated 2 cm: they were placed from Elias's feet, and he sits 2 cm off the floor. Place things on the table top (`OnTop`).
+- **Rule.** Nobody is seen eating: cutlery in hands is hard and adds nothing. The user's idea: food just served, dark for a moment, empty bowls.
 
 ## Building, importing, packaging
 - **Rule.** New C++ names clash with members or with other files (`Turn`, `Now`, `Shoulder`, `Speed`). It broke the build again and again. Pick longer names.
@@ -104,6 +110,9 @@ How it works: a text-to-motion model (Kimodo, `~/tools/kimodo`) acts a sentence.
 - **Rule.** Character models and `Tools/Characters` belong to whoever claimed them. Ask first.
 - **Rule.** Don't go around a guardrail. Change the plan or use `guardrail.request`.
 - The shell is zsh: quote globs, and it doesn't split words in a variable. Python starts Blender without scipy.
+
+## Notes for Relay and the plugin
+- **Rule.** The user plans a rewrite of Relay. Whatever gets in your way in Relay, its tools or the Unreal plugin goes into `planning/relay-ideas.md` ("Notes for the rewrite") right when you notice it.
 
 ## Writing, voices, look
 - Plain talk between people. No lines written to sound good, no jokes of today. Let actions speak.

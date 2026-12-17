@@ -43,6 +43,14 @@ fade = m.e("DecalLifetimeOpacity"); m.out(m.code("float2 e = step(0, P) * step(P
 for n, k in dict(HoleStone=dict(Rough=.95), HoleMetal=dict(Rough=.38, Metal=.85), HoleWood=dict(Rough=.85), HoleEarth=dict(Rough=.95, Specular=.2), HoleGlass=dict(Rough=.5), BloodSplat=dict(Rough=.16, Specular=.5, BumpAmount=.6), BloodPool=dict(Rough=.07, Specular=.5, BumpAmount=.5)).items():
     instance(n, mark, Colour=own(n + "_D"), Bump=own(n + "_N"), **k)
 
+# A cut drawn by a blade: pieces laid end to end along its way, a dark gap with a frayed, lighter lip on both sides.
+m = Fx("M_Slit", material_domain=MD.MD_DEFERRED_DECAL, blend_mode=BM.BLEND_TRANSLUCENT); uv = m.e("TextureCoordinate")
+y = m.code("return abs(P.y * 2 - 1);", 1, P=uv); n = m.code("return frac(sin(floor(P.x * 9) * 12.99 + (P.y > .5) * 4.1) * 4375.5);", 1, P=uv)
+m.out(m.code("return lerp(Gap, Lip, smoothstep(.34, .5, Y));", 3, Y=y, Gap=m.col("Gap", (.01, .008, .006)), Lip=m.col("Lip", (.4, .33, .2))), P.MP_BASE_COLOR)
+m.out(m.num("Rough", .95), P.MP_ROUGHNESS); m.out(m.num("Specular", .1), P.MP_SPECULAR)
+m.out(m.code("return (1 - smoothstep(.62 + N * .22, .72 + N * .26, Y)) * F;", 1, Y=y, N=n, F=m.e("DecalLifetimeOpacity")), P.MP_OPACITY); slit = m.done()
+instance("SlitWood", slit, Gap=(.016, .009, .005), Lip=(.42, .27, .14)); instance("SlitCloth", slit, Gap=(.012, .010, .006), Lip=(.40, .34, .18))
+
 # Dust, smoke and mist: one soft lump on a card, lit by the place it hangs in.
 m = Fx("M_Puff", blend_mode=BM.BLEND_TRANSLUCENT, translucency_lighting_mode=TL.TLM_VOLUMETRIC_NON_DIRECTIONAL, two_sided=True); uv = m.e("TextureCoordinate")
 M = m.tex("Lump", own("Puff_M"), m.code(CELL, 2, P=uv, Cell=m.num("Cell", 0)), "MASKS"); m.out(m.code("return Tint * (.75 + M.g * .5);", 3, M=(M, "RGB"), Tint=m.col("Tint", (.5, .48, .45))), P.MP_BASE_COLOR); m.out(m.num("Rough", 1), P.MP_ROUGHNESS); m.out(m.num("Specular", 0), P.MP_SPECULAR)

@@ -39,6 +39,18 @@ public:
 	/** Where his left hand has to be while it brings the magazine, as seen from the pistol, how much that counts, and how far it keeps clear of the grip after. */
 	void LeadLeft(FTransform& At, float& Much, FVector& Aside) const;
 
+	/** Somebody else moves the magazine and, where Slid is 0 to 1, the slide: the gun in front of his own eyes. */
+	bool bLed = false;
+	/** Measured on the model, in cm from the middle of the grip: where the fire comes out, where the brass does, and how far the slide or bolt goes. */
+	FVector MuzzleAt = FVector(13.4f, 0.f, 6.6f), PortAt = FVector(3.4f, 1.6f, 7.8f);
+	float Travel = 3.3f, CaseLong = 1.f, Tail = 0.8f, Bright = 1.f;
+	const TCHAR* Shot = TEXT("GunShot");
+	const TCHAR* SlideMesh = TEXT("/Game/Weapons/Models/SM_GT_PistolSlide.SM_GT_PistolSlide");
+	float Slid = -1.f;
+	int32 Warm = 40;
+	/** Where a point on the gun seems to be in the world, when it is drawn with a lens of its own. */
+	TFunction<FVector(const FVector&)> Map;
+
 	virtual void TickComponent(float DeltaTime, ELevelTick Type, FActorComponentTickFunction* This) override;
 
 private:
