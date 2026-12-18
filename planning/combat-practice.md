@@ -8,6 +8,12 @@ Said on 14 December 2026: "maybe we should try to focus more of the gameplay on 
 ## The five minutes it is about
 He walks into a round hall. The door closes. One large enemy. He shoots, dodges, learns three attacks, dies a few times, and wins because **he** got better. No numbers grew.
 
+## Decided
+- **Through his eyes** (the user, 15 December 2026). The real game is first person. The boss is the animation test: he is always seen from outside.
+- So step 1 also needs arms, hands and a gun that look good 40 cm from the camera. They are drawn with their own field of view, and the gun lags and sways a little behind the view.
+- A blow from outside the picture has to be announced: by sound first, then by a mark at the edge of the screen.
+- The dodge must not turn or roll the camera. A short dip and a little more field of view, and it can be switched off.
+
 ## Build order. Each step ends with the user playing it and answering one question
 | | What | Done when | Question |
 |---|---|---|---|
@@ -38,5 +44,4 @@ All in one table in the code, so that they can be changed in a minute. They are 
 
 ## Open
 - **Co-op or alone?** Only for the real game. This hall is for one.
-- **View over the shoulder or through the eyes?** Remnant is over the shoulder, Destiny through the eyes. Proposal: over the shoulder, since bodies, dodge and boss read better that way.
 - **What does the plugin learn from it?** Every number that the user liked or hated goes into `unreal-gameplay`, marked [tested].

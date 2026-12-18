@@ -53,6 +53,8 @@ Taken from what went wrong here. Each one happened, so each one can be played ag
 | It happened | What it cost | The new Relay passes when |
 |---|---|---|
 | A build hung at linking, two more builds and a push waited behind it | 16 minutes, nobody was told | a job that takes far longer than usual is reported by itself, with what it waits for |
+| `relay submit` ran the project's check, the build in it hung, and it only said "checking and pushing" | 11 minutes, found by another session | a submit says which step it is in, and gives up with the reason when the step stands still |
+| One message mattered, and 75 others lay unread beside it, nearly all of them "a session finished", most of those about the reader itself | 110,000 characters to fetch one line | nobody gets mail about what they did themselves, and "unread, important" can be asked for alone |
 | Half-built clips were imported while another agent was writing them | an import, a film and a wrong alarm about a faulty check | files being written can't be picked up, or the reader is warned |
 | Two engines filled the graphics card and crashed each other | work of two sessions | the second one waits, and says for whom |
 | Memory ran out and sessions were ended | several sessions had to find out what was lost | each session is told what was running and why it ended |
@@ -126,6 +128,17 @@ Asked for by the user on 15 December 2026. Sorted by what they would save. Today
 8. **`ue_anim_regress`:** after a change in the blending or the skeleton, compare every clip in the game with the last good state and list only those that moved.
 **Guess, try small first:** a model that can watch video as a second pair of eyes. It would mean sending films to another company, so the person decides. Many of them look at about one picture a second, which is too few to judge movement.
 
+## Video and sound as input
+The user, 15 December 2026: aren't most of these tools workarounds for missing video? Partly. Video answers "does it look alive?". It does not say why not: Elias's head was held back by one line of code, and the light jumped one single frame before each cut.
+- **One button, "watch this":** film, question, notes with times. Which model watches can be changed, so that nothing has to be built again when a better one comes. Press reports say that OpenAI's GPT-6.3 Astra (11 December 2026) takes video and sound and works in Codex, which Relay already runs. Not tried by us.
+- **Try it on films we know the faults of** before trusting it: the dinner of 15 December with the stiff shoulders, the jump before each cut, the thumb through the book.
+- **Cost as pictures, for Claude:** width / 28 x height / 28 tokens a picture. 70 s at 30 pictures a second, 640 x 360: about 630,000 tokens.
+- **Don't build:** big stand-ins for seeing, such as the movement picture, before this has been tried. **Still build:** measuring in the running game, the click on a body, the rough cut, one script for all.
+
+## For the plugin: measure in the running game
+`Art/Animation/seen.py` with `gt.PoseLog=1` writes where every joint of everyone is, in every frame of the real scene. In its first run it showed what no check of the clips could: all three bodies stood higher than the clips were made for (2.6, 1.0 and 0.5 cm), so resting hands hung over the table, worst for Elias. Worth having in the plugin for any character: joints per frame, a thing to measure against (table, gun, floor), the cuts, and two recordings side by side.
+Checks it should do by itself: the distance between hands and what they lie on, two pieces of code that turn the same bone, movement that starts at full speed, and light that changes a frame before a cut.
+
 ## Tools for story
 The user, 15 December 2026: "I definitely need better tools to plan and work on story", and the biggest part is the agent, so that comes first.
 1. **A rough cut before the work:** the written scene with quick voices, grey figures or drawings, and the planned cuts, as a film of the right length. The person says yes or changes it before anything is acted. The dinner was acted with spoons for days before the person said that nobody needs to eat.
@@ -151,3 +164,16 @@ Counted in the plugin's texts the same day: nothing on frames in which a dodge p
 - **A linked copy arrives without its big files**: only LFS placeholders until `git lfs install --local && git lfs pull`.
 - **Small errors in turns grow.** A correction that multiplies turns again and again has to clean them (nearest true rotation) at every step: without it 2 cm of error became 12.
 - A bug in how Kimodo's foot contacts are read (six columns read as four) nailed the right foot down at the left foot's steps in some walks (up to 47 cm of slide per step). Found only by counting footsteps per foot. `ue_film` and `motion_check.py` should count steps and slide per foot by themselves.
+
+## First hour in the new Relay (17 December 2026, tidy-llama)
+- **"20 messages came while you were away" are all old.** Twice in a row it brought 20 "finished" notes and peer messages from the project's first days (installing Unreal, the first test map), none of them new. They cost a turn's reading and look like news. Only show what came after the session's last turn, and never a session's own "finished" notes back to it.
+- **The user sees "tidy-llama is blocked: needs your permission to use Bash"** for a plain build (`Tools/build.sh`) and for `git` in the worktree. Things a builder does all day (build, git in its own worktree, reading files, scripts in `Saved/Scratch`) should not ask. The user's word: "there's definitely too many guardrails".
+- **`who` lists every session of the past week as "restorable", with claims days old.** clever-lemur still holds `GTEnemy.cpp` and others from the first area. A claim should end with the session's work, or at least show its age.
+- **Old instructions name ops that are gone.** The brief and CLAUDE text still say `session.bootstrap`, `session.done`, `session.claim`, `bus.wait`; the tools now are `who`, `plan`, `wait`, `message`, `ask`. Update the brief with the tools.
+- **Two sessions changed the same scene without knowing.** coral-yak re-acted Elias at dinner and fixed the same head bug on its own branch while my changes waited uncommitted. Only a rebase showed it. A claim on a file should cover another session's branch too, or `who` should say "your files changed on dev since you started".
+- **The new sandbox breaks Unreal's build.** The build tool writes its log to `~/.config/Epic/UnrealBuildTool/` and crashes when that is read-only (`IOException: Read-only file system`, exit 134), before compiling anything. The editor writes to `~/.config/Epic/UnrealEngine/` too. Add `~/.config/Epic` to the sandbox's writable folders for Unreal projects. Until then every build and engine start needs the sandbox turned off for that command.
+- **A filtered build log hid the crash.** `Tools/build.sh` keeps only lines with "error" or "Result", so the crash printed nothing at all. Fixed in the script; `ue_build` should say "the build tool did not run" when there is no `Result:` line.
+- **A queued turn doesn't say who blocks it.** My film waited with "needs 5.0 GB of graphics memory and 3.2 GB is to spare", but not that Relay's own local model (`llama-server`, Qwen3.5-4B, 6.7 GB) held the card. I found it only through `nvidia-smi`. The wait reason should name what holds the memory.
+- **The local model stays loaded forever.** It should unload after some idle minutes, or give way when an engine turn waits.
+- **A sandboxed shell has its own process list.** `pgrep` inside it sees only itself, so "is my film running?" answers wrongly unless asked outside the sandbox.
+- **`ask` with `look_at` drops the detail.** The review was titled with the file name ("dinnerD"), the question went into the description, and the `detail` text (what changed, where to look) was lost.
