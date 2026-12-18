@@ -177,3 +177,4 @@ Counted in the plugin's texts the same day: nothing on frames in which a dodge p
 - **The local model stays loaded forever.** It should unload after some idle minutes, or give way when an engine turn waits.
 - **A sandboxed shell has its own process list.** `pgrep` inside it sees only itself, so "is my film running?" answers wrongly unless asked outside the sandbox.
 - **`ask` with `look_at` drops the detail.** The review was titled with the file name ("dinnerD"), the question went into the description, and the `detail` text (what changed, where to look) was lost.
+- **`relay submit` exits 0 when it did nothing.** Its first `git fetch` failed (GitHub briefly unreachable), it printed the error and ended with exit code 0, so it looked pushed. A failed fetch should be a failed submit, and it could retry the fetch a few times first.
