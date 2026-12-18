@@ -23,6 +23,7 @@
 #include "GTHome.h"
 #include "GTHud.h"
 #include "GTScreens.h"
+#include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -30,6 +31,7 @@
 
 static TAutoConsoleVariable<int32> CVarScene(TEXT("gt.Scene"), 1, TEXT("Where the game starts. 0: the empty flat, 1: the opening, 2: setting the table, 3: dinner, 4: nine o'clock, 5: three years later, 6: the street, 7: the trench, 8: the dugout, 9: the gate."));
 static TAutoConsoleVariable<int32> CVarLongTakes(TEXT("gt.LongTakes"), 1, TEXT("0: the dinner is put together from short clips all the way. 1: where there is one, each person plays one long take."));
+static TAutoConsoleVariable<int32> CVarPoseLog(TEXT("gt.PoseLog"), 0, TEXT("1: writes where everyone's joints are in every frame to Saved/poses.csv, to measure what is really seen. Art/Animation/seen.py reads it."));
 static TAutoConsoleVariable<int32> CVarFilm(TEXT("gt.Film"), 0, TEXT("1: the opening plays itself from start to end, to be filmed."));
 
 namespace
@@ -312,6 +314,11 @@ void AGTScene::Go(EGTBeat Next)
 	Shots.Reset();
 	Walk.Reset();
 	Gaze.Reset();
+	if (Next != EGTBeat::Dinner && Next != EGTBeat::Nine)
+	{
+		for (const TPair<TWeakObjectPtr<USceneComponent>, double>& One : Lowered) if (USceneComponent* Body = One.Key.Get()) { FVector At = Body->GetRelativeLocation(); At.Z = One.Value; Body->SetRelativeLocation(At); }
+		Lowered.Reset();
+	}
 	ShotFrom = -1.f;
 	BreachAt = PulledAt = DroppedAt = RadioAt = BookFrom = BookHis = LocketShut = -1.f;
 	bRun = false;
@@ -399,6 +406,7 @@ void AGTScene::TickShots()
 	{
 		ShotFrom = Now->From;
 		if (const APlayerController* C = Cast<APlayerController>(Him->GetController()); C && C->PlayerCameraManager) C->PlayerCameraManager->SetGameCameraCutThisFrame();
+		if (Now->OnCut) Now->OnCut();
 	}
 	const float A = FMath::InterpEaseInOut(0.f, 1.f, FMath::Clamp((Time - Now->From) / (Now->To - Now->From), 0.f, 1.f), Now->Ease);
 	FVector Eye = FMath::Lerp(Now->EyeA, Now->EyeB, A), To = FMath::Lerp(Now->LookA, Now->LookB, A);
@@ -481,6 +489,7 @@ void AGTScene::Tick(float DeltaTime)
 	TickStep();
 	TickHands();
 	TickShots();
+	LogPoses();
 	if (Beat == EGTBeat::Dinner) TickDinner();
 }
 
@@ -1015,6 +1024,7 @@ void AGTScene::SeatEveryone()
 	}
 	if (Maria) { Maria->SetActorLocationAndRotation(MaraSeat, FRotator(0, 180.f, 0), false, nullptr, ETeleportType::TeleportPhysics); Maria->Act(TEXT("DinnerListen"), true, 0.f); if (UGTFaceInstance* M = Maria->Mien()) M->Mood = EGTMood::Warm; }
 	if (Lily) { Lily->SetActorLocationAndRotation(LilySeat, FRotator(0, 90.f, 0), false, nullptr, ETeleportType::TeleportPhysics); Lily->Act(TEXT("DinnerListen"), true, 0.f); if (UGTFaceInstance* M = Lily->Mien()) M->Mood = EGTMood::Warm; }
+	LetDown();
 	// On the wood itself. Measured from somebody's feet it was 2 cm off: his capsule does not touch the floor.
 	auto OnTop = [](const FVector& At) { return FVector(At.X, At.Y, TableAt.Z + 0.02f); };
 	bEaten = false;
@@ -1044,6 +1054,22 @@ void AGTScene::SeatEveryone()
 	Thing(TEXT("SM_Board"), Middle, 14.f);
 	Thing(TEXT("SM_BreadLoaf"), Middle + FVector(0, 0, 2.05f), 20.f);
 	Thing(TEXT("SM_SaltJar"), In(2.86f, 2.55f, 0.751f), 30.f);
+}
+
+void AGTScene::LetDown()
+{
+	if (Lowered.Num()) return;
+	// The height of the body the takes were made with: UP in Art/Animation/dinner.py.
+	const TPair<ACharacter*, double> Everyone[] = { { Player(), 2.0 }, { Person(EGTWho::Mara), 0.0 }, { Person(EGTWho::Lily), 0.0 } };
+	for (const TPair<ACharacter*, double>& One : Everyone)
+	{
+		USkeletalMeshComponent* Body = One.Key ? One.Key->GetMesh() : nullptr;
+		if (!Body) continue;
+		Lowered.Add({ Body, Body->GetRelativeLocation().Z });
+		const double Down = One.Value - Body->GetComponentLocation().Z;
+		Body->AddWorldOffset(FVector(0, 0, Down));
+		UE_LOG(LogTemp, Display, TEXT("SEATED %s let down by %.2f"), *One.Key->GetName(), Down);
+	}
 }
 
 void AGTScene::AfterMeal()
@@ -1096,12 +1122,12 @@ void AGTScene::StartDinner()
 		// The lamp hangs right over the two of them: at the room's exposure the red in their skin runs out and it looks like wax.
 		S.Stops = Last == 'l' ? -0.7f : bLeansBack ? 0.f : Last == 'm' ? -0.5f : Last == 'w' ? -0.35f : 0.f;
 		// What the table throws back goes to the face that is seen, and puts a light in the eyes.
-		if (Last != 'b') Cue(ShotAt - 0.02f, [this, Last]
+		if (Last != 'b') S.OnCut = [this, Last]
 		{
 			if (Last == 'm') Fill(In(2.72f, 2.66f, 1.05f), In(3.42f, 2.34f, 1.22f), 1.5f, 3300.f);
 			else if (Last == 'l') Fill(In(2.78f, 2.28f, 1.05f), In(2.47f, 2.94f, 1.24f), 1.4f, 3300.f);
 			else Fill(In(2.28f, 2.02f, 1.02f), In(1.72f, 2.35f, 1.30f), 1.6f, 3000.f);
-		});
+		};
 		Shots.Add(S);
 		Last = Next;
 		ShotAt = At;
@@ -1129,7 +1155,8 @@ void AGTScene::StartDinner()
 		else Show(T - 0.22f, One.See);
 		Said.Add({ T, T + L->Seconds, By });
 		const bool bLate = InLong(T, T + 0.1f);
-		Cue(T - 0.15f, [this, By, To, bLate]
+		// Before the cut to them, or every picture starts with a head that swings round.
+		Cue(FMath::Max(T - 0.7f, 1.f), [this, By, To, bLate]
 		{
 			AGTPerson* Maria = Person(EGTWho::Mara); AGTPerson* Lily = Person(EGTWho::Lily); AGTCharacter* Him = Player();
 			auto Who = [&](TCHAR C) -> AActor* { return C == 'm' ? static_cast<AActor*>(Maria) : C == 'l' ? static_cast<AActor*>(Lily) : static_cast<AActor*>(Him); };
@@ -1185,7 +1212,10 @@ void AGTScene::StartDinner()
 	{
 		const FString Clip = Long[i].Clip;
 		// The first starts on the cut, the last behind the black picture.
-		const float Into = Long[i].From < 1.f || Long[i].From > 65.f ? 0.f : 0.35f;
+		float Into = Long[i].From < 1.f || Long[i].From > 65.f ? 0.f : 0.35f;
+		// A cut inside the blend showed the old pose on its first frame and the new one right after: Lily's head and hair jumped 5 cm at 29.4 s.
+		// The blend ends two frames before such a cut instead.
+		for (const FShot& S : Shots) if (S.From > Long[i].From && S.From < Long[i].From + Into + 0.07f) Into = FMath::Max(0.f, S.From - Long[i].From - 0.07f);
 		Cue(Long[i].From, [this, ActedHeads, Clip, Into]
 		{
 			for (const EGTWho Who : { EGTWho::Mara, EGTWho::Lily }) if (AGTPerson* P = Person(Who)) P->Act(Clip, false, Into);
@@ -1343,6 +1373,38 @@ TFunction<void(FVector&, FVector&)> AGTScene::OnHim(FName Bone) const
 	};
 }
 
+void AGTScene::LogPoses()
+{
+	if (!CVarPoseLog.GetValueOnGameThread()) return;
+	static const TCHAR* const Names[] = { TEXT("pelvis"), TEXT("spine_03"), TEXT("spine_05"), TEXT("clavicle_l"), TEXT("clavicle_r"), TEXT("upperarm_l"), TEXT("upperarm_r"), TEXT("lowerarm_l"), TEXT("lowerarm_r"), TEXT("hand_l"), TEXT("hand_r"), TEXT("head"),
+		TEXT("thumb_03_l"), TEXT("index_03_l"), TEXT("middle_03_l"), TEXT("ring_03_l"), TEXT("pinky_03_l"), TEXT("middle_01_l"), TEXT("thumb_03_r"), TEXT("index_03_r"), TEXT("middle_03_r"), TEXT("ring_03_r"), TEXT("pinky_03_r"), TEXT("middle_01_r") };
+	auto Put = [this](const FString& Row) { const FTCHARToUTF8 Text(*(Row + TEXT("\n"))); PoseFile->Serialize(const_cast<ANSICHAR*>(reinterpret_cast<const ANSICHAR*>(Text.Get())), Text.Length()); };
+	if (!PoseFile)
+	{
+		PoseFile.Reset(IFileManager::Get().CreateFileWriter(*(FPaths::ProjectSavedDir() / TEXT("poses.csv"))));
+		if (!PoseFile) return;
+		FString Head = TEXT("beat,time,shot,who");
+		for (const TCHAR* Name : Names) Head += FString::Printf(TEXT(",%s x,y,z,qx,qy,qz,qw"), Name);
+		Put(Head);
+	}
+	auto Row = [&](const TCHAR* Who, const TArray<FTransform>& At)
+	{
+		FString Out = FString::Printf(TEXT("%d,%.4f,%.3f,%s"), int32(Beat), Time, ShotFrom, Who);
+		for (const FTransform& X : At) { const FVector P = X.GetLocation(); const FQuat Q = X.GetRotation(); Out += FString::Printf(TEXT(",%.3f,%.3f,%.3f,%.5f,%.5f,%.5f,%.5f"), P.X, P.Y, P.Z, Q.X, Q.Y, Q.Z, Q.W); }
+		Put(Out);
+	};
+	const ACharacter* Everyone[3] = { Player(), Person(EGTWho::Mara), Person(EGTWho::Lily) };
+	static const TCHAR* const Called[3] = { TEXT("Elias"), TEXT("Mara"), TEXT("Lily") };
+	for (int32 i = 0; i < 3; ++i) if (Everyone[i])
+	{
+		TArray<FTransform> At;
+		for (const TCHAR* Name : Names) At.Add(Everyone[i]->GetMesh()->GetSocketTransform(Name));
+		Row(Called[i], At);
+	}
+	if (Page && !Page->IsHidden()) Row(TEXT("Page"), { Page->GetActorTransform() });
+	PoseFile->Flush();
+}
+
 void AGTScene::Fill(const FVector& From, const FVector& To, float Candela, float Kelvin)
 {
 	Bounce->SetWorldLocationAndRotation(From, (To - From).Rotation());
@@ -1405,13 +1467,20 @@ void AGTScene::TickHands()
 	if (Page && Him && BookFrom > 0.f && Who[2])
 	{
 		const float T = Time - BookFrom;
-		const FVector Hers = Between(Who[2], TEXT("thumb_03_r"), TEXT("middle_02_r")), His = Between(Him, TEXT("middle_02_l"), TEXT("middle_02_r"));
+		const FVector Hers = Between(Who[2], TEXT("thumb_03_r"), TEXT("middle_02_r"));
+		// In his hands it lies as hold_page() in Art/Animation/dinner.py laid the hands on it: fingers under it and pointing inwards and up, thumbs on top.
+		const FVector WristL = JointAt(Him, TEXT("hand_l")), WristR = JointAt(Him, TEXT("hand_r")), Across = (WristR - WristL).GetSafeNormal();
+		const FVector Fingers = (JointAt(Him, TEXT("middle_01_l")) - WristL).GetSafeNormal() + (JointAt(Him, TEXT("middle_01_r")) - WristR).GetSafeNormal();
+		const FVector Head = (Fingers - Across * (Fingers | Across)).GetSafeNormal();
+		FVector Face = Across ^ Head;
+		if (Face.Z < 0.f) Face = -Face;
+		const FVector His = (WristL + WristR) * 0.5f + Head * 4.f + Face * 2.9f;
 		const FVector Ahead = Him->GetActorForwardVector();
 		const float K = FMath::SmoothStep(2.35f, 3.35f, T);
-		const FQuat Up = FRotationMatrix::MakeFromZY((-Ahead * 0.55f + FVector(0, 0, 0.83f)).GetSafeNormal(), -(Ahead * 0.83f + FVector(0, 0, 0.55f))).ToQuat();
+		const FQuat Up = FRotationMatrix::MakeFromZY(Face, -Head).ToQuat();
 		const FQuat Low = FRotationMatrix::MakeFromZY((Who[2]->GetActorForwardVector() * -0.25f + FVector(0, 0, 0.96f)).GetSafeNormal(), -Ahead).ToQuat();
 		Page->SetActorHiddenInGame(T < 1.3f || (BookHis > 0.f && Time >= BookHis));
-		Page->SetActorLocationAndRotation(FMath::Lerp(Hers + Who[2]->GetActorForwardVector() * 9.f + FVector(0, 0, 1.5f), His + Ahead * 2.f + FVector(0, 0, 2.2f), K), FQuat::Slerp(Low, Up, FMath::SmoothStep(2.3f, 3.3f, T)));
+		Page->SetActorLocationAndRotation(FMath::Lerp(Hers + Who[2]->GetActorForwardVector() * 9.f + FVector(0, 0, 1.5f), His, K), FQuat::Slerp(Low, Up, FMath::SmoothStep(2.3f, 3.3f, T)));
 	}
 	if (Worn.Num() == 3 && Him)
 	{

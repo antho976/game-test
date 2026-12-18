@@ -338,6 +338,7 @@ HANDS = dict(flat=dict(roll=10, bend=((12, 15, 6), (14, 17, 7), (17, 19, 8), (21
              up=dict(roll=118, bend=((14, 18, 8), (20, 24, 10), (26, 27, 12), (30, 27, 12)), thumb=(9.0, 5.2, 3.2)),
              air=dict(roll=0, bend=((13, 18, 9), (19, 23, 11), (25, 27, 13), (31, 29, 14)), thumb=(8.8, 5.0, 4.2)),
              open=dict(roll=0, bend=((4, 7, 3), (6, 9, 4), (9, 11, 5), (13, 13, 6)), thumb=(8.6, 5.8, 3.8)),
+             page=dict(roll=0, bend=((5, 8, 4), (6, 9, 4), (7, 9, 4), (8, 10, 5)), thumb=(8.8, 4.0, 4.3)),
              hold=dict(roll=0, bend=((30, 36, 18), (33, 38, 20), (37, 40, 20), (40, 40, 20)), thumb=(8.6, 2.6, 5.2)))
 CLOSE = dict(index=-9., middle=-7., ring=-5., pinky=-2.)          # the way each finger points in the plane of the palm, degrees: side by side. The rest pose of the body spreads them by 21
 JOINTS = [f"{f}_{n}" for f in ("thumb", "index", "middle", "ring", "pinky") for n in ("01", "02", "03")]
@@ -399,10 +400,10 @@ def plan(r, s, n):
     return v
 
 
-def fingers(r, lr, s, rest, w, stroke, grip=0.):
+def fingers(r, lr, s, rest, w, stroke, grip=0., how="hold"):
     """rest: finger turns while the hand rests [T, 15, 3]. w: how much it does. stroke: how much it opens in a gesture. grip: how much it holds something flat. Every finger a little on its own."""
     from rig import rv2m
-    T = len(lr); t = np.arange(T) / FPS; one = lambda x: np.broadcast_to(np.asarray(x, float), (T,))[:, None, None]; rng = np.random.default_rng(sum(map(ord, r.who + s))); q = shaped(r, s, "air")[0]; q = q + (shaped(r, s, "open")[0] - q) * one(stroke); q = rest * one(w) + q * (1 - one(w)); q = q + (shaped(r, s, "hold")[0] - q) * one(grip)
+    T = len(lr); t = np.arange(T) / FPS; one = lambda x: np.broadcast_to(np.asarray(x, float), (T,))[:, None, None]; rng = np.random.default_rng(sum(map(ord, r.who + s))); q = shaped(r, s, "air")[0]; q = q + (shaped(r, s, "open")[0] - q) * one(stroke); q = rest * one(w) + q * (1 - one(w)); q = q + (shaped(r, s, how)[0] - q) * one(grip)
     for j in (j for n, j in r.ix.items() if "_metacarpal_" + s in n): lr[:, j] = r.lr[j]
     for k, f in enumerate(("thumb", "index", "middle", "ring", "pinky")):
         z = sum(a * np.sin(2 * np.pi * (u * t + p)) for a, u, p in zip((.030, .020, .012), rng.uniform((.11, .27, .55), (.19, .41, .8)), rng.uniform(0, 1, 3))) * (1 - .4 * w)
@@ -456,7 +457,7 @@ def resting(r, gp, s, high=13., under=9., still=.25):
     return on
 
 
-def made(r, parts=(), grew=None, sit=(0, 0, 0), hand=None, high=13., under=9., meet=(), grip=None, laps=False, wide=0., settle=False):
+def made(r, parts=(), grew=None, sit=(0, 0, 0), hand=None, high=13., under=9., meet=(), grip=None, laps=False, wide=0., settle=False, how="hold"):
     """parts: see joined(). grew: (performance, which of its pieces). hand: {side: (left, ahead)} cm that hand is moved by while it does not rest, or [(second of the scene, left, ahead)]. high, under: see resting().
     meet: [(second, side, (left, ahead, up) of the wrist)] for a thing that is passed on. grip: {side: [(second, 0 to 1)]} while it holds something. laps: hands may lie in the lap. wide: degrees both elbows are turned out by through the whole clip, the hands stay where they are. settle: wherever a hand waits it lies on the wood, however high the take held it: one that hovers for seconds looks like a puppet's."""
     import acting, finish, soma
@@ -485,7 +486,7 @@ def made(r, parts=(), grew=None, sit=(0, 0, 0), hand=None, high=13., under=9., m
     lr[:, keep] = bare
     for s in "lr":
         beat = [x for _, x in strokes(r)] if r.clip == "DinnerLong" and strokes(r) else [x for x, _ in beats(r, P0, s)]
-        fingers(r, lr, s, V[s][:, 6:].reshape(T, 15, 3), W[s], np.clip(sum((np.exp(-((t - x + .05) / .22) ** 2) for x in beat), np.zeros(T)), 0, 1) * (1 - W[s]), hold[s])
+        fingers(r, lr, s, V[s][:, 6:].reshape(T, 15, 3), W[s], np.clip(sum((np.exp(-((t - x + .05) / .22) ** 2) for x in beat), np.zeros(T)), 0, 1) * (1 - W[s]), hold[s], how)
     shape = lr[:, keep].copy(); out = {s: np.zeros(T) for s in "lr"}; table = things()[0]
     for again in range(14):          # fingers that still go into the table lift the hand a little more, and an elbow that takes the forearm into its edge goes out
         gr, gp = G0.copy(), P0.copy()
@@ -504,8 +505,30 @@ def made(r, parts=(), grew=None, sit=(0, 0, 0), hand=None, high=13., under=9., m
         give = {s: dodge(r, now, s) for s in "lr"}
         if max(np.abs(x).max() for x in [*left.values(), *arm.values(), *give.values()]) < .3: break
         for s in "lr": off[s] += give[s]; off[s][:, 2] += gaussian_filter1d(maximum_filter1d(left[s], 11), 2.5); out[s] += gaussian_filter1d(maximum_filter1d(arm[s], 21), 5) * 5
+    if how == "page": lr, lp, say["page"] = hold_page(r, lr, lp, hold)
     for s in "lr": say[s] |= dict(moved=round(float(np.linalg.norm(off[s], axis=-1).max()), 1), elbow_out=round(float(out[s].max()), 1), forearm_in=round(float(arm[s].max()), 1))
     return lr, lp, say
+
+
+PAGE = dict(half=21.4, low=-4., deep=2.9, inward=.80, over=4.0)          # cm. SM_Sketchbook lies open 43 x 30. AGTScene::TickHands puts it back between the hands by the same numbers
+
+
+def hold_page(r, lr, lp, hold):
+    """Both hands on the open book, for as long as `hold` says: wrists outside its edges, fingers flat under it, pointing inwards and up the page, thumbs on top. The book itself goes where the acted hands go."""
+    import acting, finish, soma
+    from rig import frame, slerp, unit
+    from scipy.ndimage import gaussian_filter1d
+    i = r.ix; gr, gp = r.fk(lr, lp); keep = [j for n, j in i.items() if n.startswith(FINGERS)]; shape = lr[:, keep].copy(); H = {s: gp[:, i["hand_" + s]].copy() for s in "lr"}; mid = gaussian_filter1d((H["l"] + H["r"]) / 2, 5, axis=0, mode="nearest"); far = 0.
+    right, ahead, up = np.array([-1., 0, 0]), np.array([0, -1., 0]), np.array([0, 0, 1.]); face = unit(-.55 * ahead + .83 * up); head = unit(.83 * ahead + .55 * up); a = PAGE["inward"]; least = TOP - UP[r.who] + 7.
+    for f in range(len(gr)):
+        if max(hold[s][f] for s in "lr") < .002: continue
+        c = mid[f] - head * PAGE["low"] + face * PAGE["deep"]; c = c + up * max(0, least - (c - head * 14.9)[2])          # its lower edge stays off the bowl
+        for s, d in (("l", -right), ("r", right)):
+            w = float(hold[s][f])
+            if w < .002: continue
+            f_ = unit(-d * a + head * np.sqrt(1 - a * a)); to = c + d * (PAGE["half"] + PAGE["over"] * a) + head * PAGE["low"] - face * PAGE["deep"]; acted = gr[f, i["hand_" + s]].copy(); far = max(far, float(np.linalg.norm(to - H[s][f])))
+            acting.arm_to(r, gr[f], gp[f], s, H[s][f] + w * (to - H[s][f])); gr[f, i["hand_" + s]] = slerp(acted, frame(f_, face) @ r.palm[s].T, w)
+    lr, lp = soma.pose_from(r, {b: gr[:, i[b]] for b in finish.MAIN}, gp[:, i["pelvis"]]); lr[:, keep] = shape; return lr, lp, dict(moved=round(far, 1))
 
 
 def tracks(r, lr, lp):
@@ -613,7 +636,7 @@ def sheet(r, name, lr, lp, at, views=(-35,), wide=10, px=170):
 HIS = (0, 8, 0)          # he was acted leaning back, so far from the table that his arms were straight when his hands lay on it
 KEPT = {
     ("DinnerOpen", "Mara"): dict(grew=(2, 0)), ("DinnerOpen", "Elias"): dict(grew=(4, 0), sit=HIS, high=20, settle=True), ("DinnerOpen", "Lily"): dict(grew=(1, 0), hand=dict(l=[(2, 4.5, -1), (4.5, 1, 0), (20, 0, 0), (22.8, 1.5, -1), (28, 1.5, -1), (29.1, 0, 0)], r=[(16, 0, 0), (17.3, 0, -2), (18.6, 0, -2), (20, 0, 0)])), ("DinnerLong", "Elias"): dict(grew=(4, 0), sit=HIS, high=20, settle=True),
-    ("DinnerAsk", "Mara"): dict(grew=(2, 1)), ("DinnerAsk", "Elias"): dict(grew=(1, 1), sit=HIS, grip=dict(l=[(3.6, 0), (3.9, .3), (4.5, 1), (11.0, 1), (11.5, 0)], r=[(3.6, 0), (4.2, .3), (4.8, 1), (11.0, 1), (11.5, 0)])), ("DinnerAsk", "Lily"): dict(grew=(1, 1), grip=dict(r=[(1.8, 0), (2.2, .2), (2.9, .2), (3.2, 1), (5.1, 1), (5.5, 0)]), hand=dict(r=[(43.5, 0, 0), (44.3, -4, -10), (45, 0, 0), (53, 0, 0), (54, -6, -2), (56, -6, -2), (57, 0, 0)])),
+    ("DinnerAsk", "Mara"): dict(grew=(2, 1)), ("DinnerAsk", "Elias"): dict(grew=(1, 1), sit=HIS, how="page", hand=dict(r=[(44.4, 0, 0), (45.1, -4, 0), (45.7, -4, 0), (46.4, 0, 0)]), grip=dict(l=[(3.6, 0), (3.9, .3), (4.5, 1), (11.0, 1), (11.5, 0)], r=[(3.6, 0), (4.2, .3), (4.8, 1), (11.0, 1), (11.5, 0)])), ("DinnerAsk", "Lily"): dict(grew=(1, 1), grip=dict(r=[(1.8, 0), (2.2, .2), (2.9, .2), (3.2, 1), (5.1, 1), (5.5, 0)]), hand=dict(r=[(43.5, 0, 0), (44.3, -4, -10), (45, 0, 0), (53, 0, 0), (54, -6, -2), (56, -6, -2), (57, 0, 0)])),
     ("DinnerAfter", "Mara"): dict(grew=(2, 2), laps=True), ("DinnerAfter", "Elias"): dict(grew=(1, 2), sit=(0, 11, 0), high=20), ("DinnerAfter", "Lily"): dict(grew=(1, 2), laps=True),
     ("DinnerLong", "Lily"): dict(parts=[(0, 4, .25)], sit=(0, 7, 1.2), hand=dict(l=(1, 2.5), r=(-9, 1)), high=6, under=18),
     ("DinnerLong", "Mara"): dict(parts=[(0, 23, 1.1)], sit=(0, 6, 0), hand=dict(l=(8, 4), r=[(40, -6, -3), (41, -4, -8)]), high=6)}

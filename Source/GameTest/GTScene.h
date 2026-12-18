@@ -114,7 +114,13 @@ protected:
 private:
 	struct FCue { float At; TFunction<void()> Do; };
 	/** Positions are in the world, in cm. Stop is how open the lens is: 0 keeps everything sharp. */
-	struct FShot { float From, To; FVector EyeA, EyeB, LookA, LookB; float FovA, FovB; float Ease = 1.f; float Hand = 0.35f; float Stops = 0.f; float Blur = 0.f; TFunction<void(FVector&, FVector&)> Follow; };
+	struct FShot { float From, To; FVector EyeA, EyeB, LookA, LookB; float FovA, FovB; float Ease = 1.f; float Hand = 0.35f; float Stops = 0.f; float Blur = 0.f; TFunction<void(FVector&, FVector&)> Follow; /** In the same frame as the cut to it: a light that moves a frame earlier darkens the last picture. */ TFunction<void()> OnCut; };
+	/** gt.PoseLog: a line per person and frame, with the places of the bones that people look at. */
+	void LogPoses();
+	/** Bodies stand as much higher as their soles are thick. At the table that lifts the hands off the wood, so they are let down while they sit. */
+	void LetDown();
+	TArray<TPair<TWeakObjectPtr<USceneComponent>, double>> Lowered;
+	TUniquePtr<FArchive> PoseFile;
 
 	void Cue(float At, TFunction<void()> Do) { Cues.Add({ At, MoveTemp(Do) }); }
 	/** Says a line at a moment in this beat. Returns when it is over. */
