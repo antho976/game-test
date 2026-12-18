@@ -19,6 +19,11 @@ static TAutoConsoleVariable<float> CVarUpright(TEXT("gt.HeadUpright"), 0.75f, TE
 static TAutoConsoleVariable<int32> CVarHeadLog(TEXT("gt.HeadLog"), 0, TEXT("1: writes where his head is told to look."));
 static TAutoConsoleVariable<float> CVarSteer(TEXT("gt.SteerHead"), 0.7f, TEXT("How much of the way an acted head is turned to whoever is looked at. 0: only the clip. 1: all the way."));
 
+static TAutoConsoleVariable<float> CVarLiven(TEXT("gt.Liven"), 1.f, TEXT("How much back, chest and collarbones go along in long acted takes. 0: only the clip."));
+
+/** Starts slowly and stops slowly. FInterpTo starts at full speed, and on a cut that looks like a jerk. */
+static void EaseTo(float& At, float& Rate, float Want, float DeltaSeconds, float Within) { if (DeltaSeconds > 0.f) FMath::CriticallyDampedSmoothing(At, Rate, Want, 0.f, DeltaSeconds, Within); }
+
 // ---------------------------------------------------------------- upper body
 
 void FAnimNode_GTUpperBody::Initialize_AnyThread(const FAnimationInitializeContext& Context)
@@ -52,6 +57,9 @@ void FAnimNode_GTUpperBody::CacheBones_AnyThread(const FAnimationCacheBonesConte
 	{
 		if (const FCompactPoseBoneIndex Bone = Find(Name); Bone != INDEX_NONE) Neck.Add(Bone);
 	}
+	Collar[0] = Find(TEXT("clavicle_l"));
+	Collar[1] = Find(TEXT("clavicle_r"));
+	bLivened = false;
 	HeadRest = FQuat::Identity;
 	if (!Neck.IsEmpty()) for (FCompactPoseBoneIndex Bone = Neck.Last(); Bone != INDEX_NONE; Bone = Bones.GetParentBoneIndex(Bone)) HeadRest = Bones.GetRefPoseTransform(Bone).GetRotation() * HeadRest;
 	static const TCHAR* const ArmNames[2][3] = { { TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l") }, { TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r") } };
@@ -132,7 +140,7 @@ static FTransform MeshPlace(const FCompactPose& Pose, FCompactPoseBoneIndex Bone
 
 void FAnimNode_GTUpperBody::SteerAround(FCompactPose& Pose)
 {
-	if (Neck.Num() < 3 || SteerHead < 0.005f) { bSteered = false; return; }
+	if (Neck.Num() < 3 || SteerHead < 0.005f) { bSteered = bLivened = false; return; }
 	// Where the clip itself points the head. Averaged over a moment, so that its nods and small turns stay.
 	const FVector Ahead = (MeshRotation(Pose, Neck.Last()) * HeadRest.Inverse()).RotateVector(FVector::YAxisVector);
 	const FVector2f Own(FMath::RadiansToDegrees(FMath::Atan2(-Ahead.X, Ahead.Y)), FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Ahead.Z, -1.0, 1.0))));
@@ -146,16 +154,85 @@ void FAnimNode_GTUpperBody::SteerAround(FCompactPose& Pose)
 	const float Hold = CVarSteer.GetValueOnAnyThread();
 	const FVector2f Want(FMath::Clamp((LookYaw * 0.75f - HeadOwn.X) * Hold, -35.f, 35.f), FMath::Clamp((LookPitch * 0.6f - HeadOwn.Y) * Hold, -12.f, 12.f));
 	HeadAdd = FVector2f(FMath::Vector2DInterpTo(FVector2D(HeadAdd), FVector2D(Want), StepTime, 6.f));
+	LivenTorso(Pose, HeadAdd);
 	// The top of the neck turns most.
 	static constexpr float Share[3] = { 0.2f, 0.3f, 0.5f };
+	const FVector2f Left = HeadAdd - ChestAdd;
 	for (int32 i = 0; i < 3; ++i)
 	{
 		const float Part = Share[i] * SteerHead;
-		const FQuat Turn(FVector::ZAxisVector, FMath::DegreesToRadians((HeadAdd.X + NodOnly.X * 0.5f) * Part));
-		const FQuat Tip = FQuat(FVector::XAxisVector, FMath::DegreesToRadians((HeadAdd.Y + NodOnly.Y * 0.5f) * Part)) * FQuat(FVector::YAxisVector, FMath::DegreesToRadians((NodOnly.Z * 0.5f + Upright) * Part));
+		const FQuat Turn(FVector::ZAxisVector, FMath::DegreesToRadians((Left.X + NodOnly.X * 0.5f) * Part));
+		const FQuat Tip = FQuat(FVector::XAxisVector, FMath::DegreesToRadians((Left.Y + NodOnly.Y * 0.5f) * Part)) * FQuat(FVector::YAxisVector, FMath::DegreesToRadians((NodOnly.Z * 0.5f + Upright) * Part));
 		const FQuat Parent = MeshRotation(Pose, Pose.GetParentBoneIndex(Neck[i]));
 		Pose[Neck[i]].SetRotation((Parent.Inverse() * Turn * Tip * Parent * Pose[Neck[i]].GetRotation()).GetNormalized());
 	}
+}
+
+void FAnimNode_GTUpperBody::ArmTo(FCompactPose& Pose, int32 Side, const FTransform& Goal) const
+{
+	const FCompactPoseBoneIndex Upper = Arm[Side][0], Lower = Arm[Side][1], Hand = Arm[Side][2];
+	const FTransform Shoulder = MeshPlace(Pose, Upper), Elbow = MeshPlace(Pose, Lower), Wrist = MeshPlace(Pose, Hand);
+	FVector NewElbow, NewWrist;
+	AnimationCore::SolveTwoBoneIK(Shoulder.GetLocation(), Elbow.GetLocation(), Wrist.GetLocation(), Elbow.GetLocation(), Goal.GetLocation(), NewElbow, NewWrist, false, 1.0, 1.0);
+	const FQuat Swing = FQuat::FindBetweenVectors(Elbow.GetLocation() - Shoulder.GetLocation(), NewElbow - Shoulder.GetLocation());
+	const FQuat UpperNow = Swing * Shoulder.GetRotation();
+	const FQuat LowerNow = FQuat::FindBetweenVectors(Swing.RotateVector(Wrist.GetLocation() - Elbow.GetLocation()), NewWrist - NewElbow) * Swing * Elbow.GetRotation();
+	Pose[Upper].SetRotation((MeshRotation(Pose, Pose.GetParentBoneIndex(Upper)).Inverse() * UpperNow).GetNormalized());
+	Pose[Lower].SetRotation((UpperNow.Inverse() * LowerNow).GetNormalized());
+	Pose[Hand].SetRotation((LowerNow.Inverse() * Goal.GetRotation()).GetNormalized());
+}
+
+void FAnimNode_GTUpperBody::LivenTorso(FCompactPose& Pose, const FVector2f& HeadTurned)
+{
+	const float Much = CVarLiven.GetValueOnAnyThread() * SteerHead * LivenMore;
+	if (Bend.Num() < 3 || Spine == INDEX_NONE || Collar[0] == INDEX_NONE || Collar[1] == INDEX_NONE || Arm[0][2] == INDEX_NONE || Arm[1][2] == INDEX_NONE) return;
+	const FCompactPoseBoneIndex Back[4] = { Spine, Bend[0], Bend[1], Bend[2] };
+	const FTransform Hands[2] = { MeshPlace(Pose, Arm[0][2]), MeshPlace(Pose, Arm[1][2]) };
+	if (!bLivened)
+	{
+		for (int32 i = 0; i < 4; ++i) SlowBack[i] = Pose[Back[i]].GetRotation();
+		for (int32 s = 0; s < 2; ++s) { SlowCollar[s] = Pose[Collar[s]].GetRotation(); SlowHand[s] = Hands[s].GetLocation(); CollarAdd[s] = CollarRate[s] = FVector2f::ZeroVector; }
+		ChestAdd = ChestRate = FVector2f::ZeroVector;
+		bLivened = true;
+	}
+	const float Follow = 1.f - FMath::Exp(-StepTime / 2.5f);
+	// The take moves back and shoulders the right way at the right moment, only too little to be seen through a coat.
+	auto More = [Follow, Much](FQuat& Slow, const FQuat& Own, float Gain)
+	{
+		Slow = FQuat::Slerp(Slow, Own, Follow).GetNormalized();
+		FQuat Off = Slow.Inverse() * Own;
+		Off.EnforceShortestArcWith(FQuat::Identity);
+		FVector Axis; double Angle;
+		Off.ToAxisAndAngle(Axis, Angle);
+		// Soft at the end: a big lean of the take stays what it was.
+		const double Most = FMath::DegreesToRadians(5.0);
+		return (Own * FQuat(Axis, Most * FMath::Tanh(Angle * Gain * Much / Most))).GetNormalized();
+	};
+	for (int32 i = 0; i < 4; ++i) Pose[Back[i]].SetRotation(More(SlowBack[i], Pose[Back[i]].GetRotation(), i == 0 ? 0.5f : 1.2f));
+	for (int32 s = 0; s < 2; ++s) Pose[Collar[s]].SetRotation(More(SlowCollar[s], Pose[Collar[s]].GetRotation(), 1.f));
+	// Nobody turns to someone with the neck alone: a third of it is the chest, and it comes a little later.
+	EaseTo(ChestAdd.X, ChestRate.X, HeadTurned.X * 0.34f * Much, StepTime, 0.38f);
+	EaseTo(ChestAdd.Y, ChestRate.Y, HeadTurned.Y * 0.2f * Much, StepTime, 0.38f);
+	for (const FCompactPoseBoneIndex Bone : Bend)
+	{
+		const FQuat Parent = MeshRotation(Pose, Pose.GetParentBoneIndex(Bone));
+		const FQuat Add = FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(ChestAdd.X / Bend.Num())) * FQuat(FVector::XAxisVector, FMath::DegreesToRadians(ChestAdd.Y / Bend.Num()));
+		Pose[Bone].SetRotation((Parent.Inverse() * Add * Parent * Pose[Bone].GetRotation()).GetNormalized());
+	}
+	// A hand that goes up or out takes its shoulder along.
+	for (int32 s = 0; s < 2; ++s)
+	{
+		const FVector Off = Hands[s].GetLocation() - SlowHand[s];
+		SlowHand[s] += Off * Follow;
+		EaseTo(CollarAdd[s].X, CollarRate[s].X, FMath::Clamp(float(Off.Z) * 0.55f, -3.f, 9.f) * Much, StepTime, 0.16f);
+		EaseTo(CollarAdd[s].Y, CollarRate[s].Y, FMath::Clamp(float(Off.Y) * 0.4f, -5.f, 7.f) * Much, StepTime, 0.16f);
+		// In the mesh, forward is +Y and his left is +X. Up for the left one is a turn the other way round than for the right one.
+		const float Way = s == 0 ? -1.f : 1.f;
+		const FQuat Add = FQuat(FVector::YAxisVector, FMath::DegreesToRadians(CollarAdd[s].X * Way)) * FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(CollarAdd[s].Y * -Way));
+		const FQuat Parent = MeshRotation(Pose, Pose.GetParentBoneIndex(Collar[s]));
+		Pose[Collar[s]].SetRotation((Parent.Inverse() * Add * Parent * Pose[Collar[s]].GetRotation()).GetNormalized());
+	}
+	for (int32 s = 0; s < 2; ++s) ArmTo(Pose, s, Hands[s]);
 }
 
 void FAnimNode_GTUpperBody::LookAround(FCompactPose& Pose)
@@ -345,6 +422,7 @@ void FGTAnimProxy::PreUpdate(UAnimInstance* Instance, float DeltaSeconds)
 	Upper.LookYaw = Owner->LookYaw;
 	Upper.NodOnly = Owner->Nod;
 	Upper.SteerHead = Owner->SteerHead;
+	Upper.LivenMore = Owner->LivenMore;
 	Upper.GripAlpha = Owner->GripAlpha;
 	Upper.Recoil = Owner->Recoil;
 	Upper.Twist = Owner->Twist;
@@ -389,6 +467,7 @@ UGTEliasAnimInstance::UGTEliasAnimInstance()
 	Idle = IdleAsset.Object;
 	Walk = WalkAsset.Object;
 	PistolIdle = PistolAsset.Object;
+	LivenMore = 1.5f;
 }
 
 void UGTAnimInstance::PlayMove(UAnimSequence* Move, bool bWholeBody, float Rate, float BlendIn, float BlendOut, float StartAt)
@@ -444,19 +523,22 @@ void UGTAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		const bool bLook = !bAim && !Player->IsBusy() && FMath::Abs(Off.Yaw) < 115.f;
 		// One of the two, never both: they pulled against each other, and in a scene he only ever turned a third of the way to whoever spoke.
 		const bool bToldWhere = Player->IsDirected() && Player->EyesOn.IsValid();
-		if (!bToldWhere) LookYaw = FMath::FInterpTo(LookYaw, bLook ? FMath::Clamp(float(Off.Yaw), -58.f, 58.f) : 0.f, DeltaSeconds, 6.f);
+		if (!bToldWhere) { LookYaw = FMath::FInterpTo(LookYaw, bLook ? FMath::Clamp(float(Off.Yaw), -58.f, 58.f) : 0.f, DeltaSeconds, 6.f); LookYawRate = LookPitchRate = 0.f; }
 		if (bToldWhere)
 		{
 			const bool bGlances = Player->GetWorld()->GetTimeSeconds() < Player->GlanceUntil;
 			const FVector To = bGlances ? Player->GlanceSpot : AGTPerson::EyesOf(Player->EyesOn.Get());
 			const FRotator Way = ((To - AGTPerson::EyesOf(Player)).Rotation() - Player->GetActorRotation()).GetNormalized();
-			LookYaw = FMath::FInterpTo(LookYaw, FMath::Clamp(float(Way.Yaw), -58.f, 58.f) * 0.85f, DeltaSeconds, 3.f);
-			LookPitch = FMath::FInterpTo(LookPitch, FMath::Clamp(float(Way.Pitch), -28.f, 22.f) * 0.8f, DeltaSeconds, 3.f);
+			EaseTo(LookYaw, LookYawRate, FMath::Clamp(float(Way.Yaw), -58.f, 58.f) * 0.85f, DeltaSeconds, 0.26f);
+			EaseTo(LookPitch, LookPitchRate, FMath::Clamp(float(Way.Pitch), -28.f, 22.f) * 0.8f, DeltaSeconds, 0.26f);
 			if (CVarHeadLog.GetValueOnGameThread() && GFrameCounter % 8 == 0) UE_LOG(LogTemp, Display, TEXT("HEAD %.2f eyes on %s%s way %.0f look %.0f own %.0f add %.0f lean %.0f steer %.2f"), Player->GetWorld()->GetTimeSeconds(), *Player->EyesOn->GetName(), bGlances ? TEXT(" glance") : TEXT(""), Way.Yaw, LookYaw, Now.OwnYaw(), Now.AddYaw(), Now.Leans(), SteerHead);
 			if (UGTFaceInstance* M = Player->Mien()) { M->LookAt = To; Nod = M->Nod; }
 			return;
 		}
 		if (UGTFaceInstance* M = Player->Mien()) { M->LookAt.Reset(); Nod = M->Nod; }
+		// Only here: before somebody he was looking at, it pulled his head two thirds of the way back to the front.
+		LookYaw = FMath::FInterpTo(LookYaw, bLook ? FMath::Clamp(float(Off.Yaw), -58.f, 58.f) : 0.f, DeltaSeconds, 6.f);
+		LookYawRate = LookPitchRate = 0.f;
 		// The aiming pose hangs its head, so it is lifted until he looks along the sights.
 		LookPitch = FMath::FInterpTo(LookPitch, bAim ? 24.f : bLook ? FMath::Clamp(float(Off.Pitch), -32.f, 26.f) : 0.f, DeltaSeconds, bAim ? 14.f : 6.f);
 	}
@@ -465,9 +547,9 @@ void UGTAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		if (const UGTFaceInstance* M = Person->Mien()) Nod = Person->WrongTurn > 0.f ? FVector3f::ZeroVector : M->Nod;
 		// Slowly, when something else is turning it.
 		const FVector2D Turn = Person->HeadTurn();
-		const float HeadSpeed = Person->WrongTurn > 0.f ? 0.9f : 3.f;
-		LookYaw = FMath::FInterpTo(LookYaw, float(Turn.X), DeltaSeconds, HeadSpeed);
-		LookPitch = FMath::FInterpTo(LookPitch, float(Turn.Y), DeltaSeconds, HeadSpeed);
+		const float Within = Person->WrongTurn > 0.f ? 0.9f : 0.26f;
+		EaseTo(LookYaw, LookYawRate, float(Turn.X), DeltaSeconds, Within);
+		EaseTo(LookPitch, LookPitchRate, float(Turn.Y), DeltaSeconds, Within);
 	}
 	// The pistol pose itself points a little high.
 	AimPitch = FMath::Clamp(FRotator::NormalizeAxis(Body->GetBaseAimRotation().Pitch), -70.f, 70.f) - 11.f;

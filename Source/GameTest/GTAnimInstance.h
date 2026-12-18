@@ -46,6 +46,8 @@ struct FAnimNode_GTUpperBody : public FAnimNode_Base
 	float Leans() const { return HeadLean; }
 	/** Degrees by which the last steps were nodded, tilted or shaken: not part of where he looks. */
 	FVector3f NodOnly = FVector3f::ZeroVector;
+	/** How much more than the others: his coat hides most of it. */
+	float LivenMore = 1.f;
 	/** Closes the right hand around a weapon. The fingers come from the aiming pose. */
 	float GripAlpha = 0.f;
 	/** The gun jumps in his hands: 0 at rest, 1 at the top of a shot. Twist turns it sideways with that. */
@@ -67,6 +69,16 @@ private:
 	void Pitch(FCompactPose& Pose, float Degrees) const;
 	void LookAround(FCompactPose& Pose);
 	void SteerAround(FCompactPose& Pose);
+	/** Back, chest and collarbones go along with what the clip, the head and the hands do. The hands stay where they were acted. */
+	void LivenTorso(FCompactPose& Pose, const FVector2f& HeadTurned);
+	void ArmTo(FCompactPose& Pose, int32 Side, const FTransform& Goal) const;
+	FCompactPoseBoneIndex Collar[2] = { FCompactPoseBoneIndex(INDEX_NONE), FCompactPoseBoneIndex(INDEX_NONE) };
+	/** Slow averages of the acted turns, to know what is movement and what is posture. */
+	FQuat SlowBack[4], SlowCollar[2];
+	FVector SlowHand[2];
+	FVector2f ChestAdd = FVector2f::ZeroVector, ChestRate = FVector2f::ZeroVector;
+	FVector2f CollarAdd[2] = { FVector2f::ZeroVector, FVector2f::ZeroVector }, CollarRate[2] = { FVector2f::ZeroVector, FVector2f::ZeroVector };
+	bool bLivened = false;
 	void ReachWith(FCompactPose& Pose, int32 Side) const;
 	void HoldGun(FCompactPose& Pose) const;
 
@@ -145,10 +157,14 @@ public:
 	/** The right hand closing round a thing, 0 to 1, and the palm turning up under it, in degrees. */
 	float HoldClose = 0.f, HoldTurn = 0.f;
 	float LookYaw = 0.f, LookPitch = 0.f;
+	/** Degrees a second: a head that turns starts and stops slowly. */
+	float LookYawRate = 0.f, LookPitchRate = 0.f;
 	/** Added by what the face is saying: yaw, pitch, roll. */
 	FVector3f Nod = FVector3f::ZeroVector;
 	/** The clip that plays has its own acted head: see FAnimNode_GTUpperBody::SteerHead. */
 	bool bActedHead = false;
+	/** See gt.Liven. A thick coat needs more. */
+	float LivenMore = 1.f;
 	float SteerHead = 0.f;
 	float GripAlpha = 0.f;
 	float Pistol = 0.f, Magazine = 0.f;
