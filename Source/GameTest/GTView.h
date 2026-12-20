@@ -6,6 +6,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/HUD.h"
+#include "GameFramework/DamageType.h"
 #include "GTView.generated.h"
 
 class UAnimSequence;
@@ -92,6 +93,28 @@ public:
 	bool Busy() const { return Now != nullptr; }
 	bool Blade() const;
 
+	// The boss fight (planning/boss-lamplighter.md): health, a dodge, stamina and syringes.
+	float Health = 100.f, Stamina = 100.f;
+	int32 Syringes = 3;
+	float DodgedAt = -10.f, HealedAt = -10.f, SpentAt = -10.f, HurtAt = -10.f;
+	FVector DodgeWay = FVector::ZeroVector;
+	/** Moving out of the way, 0.35 s; and nothing can be done until 0.6 s. */
+	bool IsDodging() const { return Since0() - DodgedAt < DodgeMove; }
+	bool DodgeBusy() const { return Since0() - DodgedAt < DodgeWhole; }
+	/** Nothing that can be dodged hurts him: from the press for 0.30 s. */
+	bool IsProtected() const { return Since0() - DodgedAt < DodgeSafe; }
+	bool IsHealing() const { return Since0() - HealedAt < HealTakes; }
+	static constexpr float DodgeMove = 0.35f, DodgeWhole = 0.6f, DodgeSafe = 0.30f, DodgeFar = 350.f, DodgeCost = 25.f, HealTakes = 1.2f, HealGives = 40.f;
+	/** Back at the start with everything full. */
+	void StartAgain(const FTransform& At);
+	/** Someone else presses the keys, such as the boss robot. Returns false to let the keys be read. */
+	struct FWants { FVector2D Move = FVector2D::ZeroVector; FRotator Look = FRotator::ZeroRotator; bool bLook = false, bFire = false, bAim = false, bDodge = false, bReload = false, bHeal = false; };
+	TFunction<bool(float, FWants&)> Driver;
+	virtual float TakeDamage(float Amount, struct FDamageEvent const& Event, AController* By, AActor* Causer) override;
+	/** What hurt him last, for the log of deaths. */
+	FString HurtBy;
+	float Since0() const;
+
 private:
 	struct FSpring { FVector X = FVector::ZeroVector, V = FVector::ZeroVector; void Step(float Stiff, float Damp, const FVector& To, float Dt); };
 	UPROPERTY() TObjectPtr<UCameraComponent> Eye;
@@ -127,7 +150,11 @@ private:
 
 	// What the player, or the robot, wants.
 	FVector2D WantMove = FVector2D::ZeroVector, WantLook = FVector2D::ZeroVector;
-	bool bWantAim = false, bWantFire = false, bWantRun = false, bWantReload = false;
+	bool bWantAim = false, bWantFire = false, bWantRun = false, bWantReload = false, bWantDodge = false, bWantHeal = false;
+	/** A dodge pressed while he could not yet: kept for 0.3 s. */
+	float DodgeAskedAt = -10.f;
+	bool bHealed = true;
+	void DodgeAndHeal(float DeltaTime);
 	void ReadKeys();
 	void Robot(float DeltaTime);
 	void PressKeys(float DeltaTime);
@@ -141,6 +168,13 @@ private:
 	void MoveParts();
 	/** Where something in front of the eye seems to be in the world: the gun is drawn with a narrower lens than the place. */
 	FVector Seen(const FVector& At) const;
+};
+
+/** Fire on the floor: no dodge saves him from it, only getting out. */
+UCLASS()
+class UGTFireDamage : public UDamageType
+{
+	GENERATED_BODY()
 };
 
 /** Crosshair and rounds. */

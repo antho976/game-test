@@ -6,6 +6,7 @@
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Canvas.h"
+#include "Engine/DamageEvents.h"
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -313,7 +314,9 @@ void AGTGunner::ReadKeys()
 	bWantFire = Down(EKeys::LeftMouseButton) || PC->GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis) > 0.4f;
 	bWantRun = Down(EKeys::LeftShift) || Down(EKeys::Gamepad_LeftThumbstick);
 	bWantReload = Down(EKeys::R) || Down(EKeys::Gamepad_FaceButton_Left);
-	if (PC->WasInputKeyJustPressed(EKeys::SpaceBar) || PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom)) Jump();
+	// Space dodges where the keys point, or back. There is nothing to jump onto.
+	if (PC->WasInputKeyJustPressed(EKeys::SpaceBar) || PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom)) bWantDodge = true;
+	bWantHeal = PC->WasInputKeyJustPressed(EKeys::H) || PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down);
 	if (PC->WasInputKeyJustPressed(EKeys::F) && !Busy()) Play(ClipDraw);
 	if (PC->WasInputKeyJustPressed(EKeys::One)) WantHeld = 0;
 	if (PC->WasInputKeyJustPressed(EKeys::Two)) WantHeld = 1;
@@ -400,6 +403,56 @@ void AGTGunner::PressKeys(float DeltaTime)
 	if (RobotAt > 3.9f && RobotAt < 4.1f) PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::MouseX, IE_Axis, 12.f));
 }
 
+float AGTGunner::Since0() const { return GetWorld() ? float(GetWorld()->GetTimeSeconds()) : 0.f; }
+
+void AGTGunner::DodgeAndHeal(float DeltaTime)
+{
+	const float T = Since0();
+	if (bWantDodge) DodgeAskedAt = T;
+	bWantDodge = false;
+	// One point of stamina is enough: it may go below nothing, and the price is the longer wait.
+	if (T - DodgeAskedAt < 0.3f && !DodgeBusy() && !IsHealing() && Stamina > 0.f && Health > 0.f)
+	{
+		DodgeAskedAt = -10.f;
+		DodgedAt = SpentAt = T;
+		Stamina -= DodgeCost;
+		const FVector Ahead = GetActorForwardVector().GetSafeNormal2D(), Right = GetActorRightVector().GetSafeNormal2D();
+		DodgeWay = WantMove.Size() < 0.2f ? -Ahead : (Ahead * WantMove.X + Right * WantMove.Y).GetSafeNormal2D();
+		GTSound::Play(this, TEXT("Cloth"), GetActorLocation(), 0.8f, 0.8f);
+		View.V += FVector(DodgeWay.Dot(Right) * -40.f, -12.f, 0.f);
+	}
+	if (T - SpentAt > 0.6f) Stamina = FMath::Min(100.f, Stamina + 45.f * DeltaTime);
+	if (bWantHeal && Syringes > 0 && !IsHealing() && !DodgeBusy() && Health > 0.f && Health < 100.f) { HealedAt = T; --Syringes; bHealed = false; GTSound::Play(this, TEXT("Cloth"), GetActorLocation(), 0.5f, 1.3f); }
+	bWantHeal = false;
+	if (!bHealed && T - HealedAt >= HealTakes) { bHealed = true; Health = FMath::Min(100.f, Health + HealGives); }
+}
+
+float AGTGunner::TakeDamage(float Amount, FDamageEvent const& DamageEvent, AController* By, AActor* Causer)
+{
+	if (Health <= 0.f || Amount <= 0.f) return 0.f;
+	const bool bFire = DamageEvent.DamageTypeClass && DamageEvent.DamageTypeClass->IsChildOf(UGTFireDamage::StaticClass());
+	if (!bFire && IsProtected()) return 0.f;
+	// Hurt in the middle of a syringe: it is lost.
+	if (IsHealing()) { HealedAt = -10.f; bHealed = true; }
+	Health = FMath::Max(0.f, Health - Amount);
+	HurtAt = Since0();
+	HurtBy = Causer ? Causer->GetName() : FString();
+	if (!bFire) { KickTurn.V += FVector(FMath::FRandRange(-160.f, 160.f), 120.f, FMath::FRandRange(-120.f, 120.f)); View.V += FVector(FMath::FRandRange(-30.f, 30.f), 40.f, FMath::FRandRange(-40.f, 40.f)); }
+	return Amount;
+}
+
+void AGTGunner::StartAgain(const FTransform& At)
+{
+	Health = Stamina = 100.f;
+	Syringes = 3;
+	DodgedAt = HealedAt = SpentAt = HurtAt = DodgeAskedAt = -10.f;
+	bHealed = true;
+	for (FGTViewWeapon& W : Weapons) W.Loaded = W.Kind->Rounds;
+	GetCharacterMovement()->StopMovementImmediately();
+	SetActorLocation(At.GetLocation(), false, nullptr, ETeleportType::TeleportPhysics);
+	if (AController* C = GetController()) C->SetControlRotation(At.Rotator());
+}
+
 void AGTGunner::Play(int32 Clip)
 {
 	const TArray<TObjectPtr<UAnimSequence>>& Clips = Hand().Clips;
@@ -431,6 +484,7 @@ void AGTGunner::Shoot()
 	FHitResult Hit;
 	if (!GetWorld()->LineTraceSingleByChannel(Hit, From, From + Way * 8000.f, GT_TRACE_WEAPON, Params)) return;
 	FGTImpact::Bullet(GetWorld(), Hit, Way);
+	if (Hit.GetActor() && UGameplayStatics::ApplyPointDamage(Hit.GetActor(), K.bOn ? 9.f : 22.f, Way, Hit, GetController(), this, nullptr) > 0.f) LastHit = GetWorld()->GetTimeSeconds();
 	if (Hit.GetComponent() && Hit.GetComponent()->IsSimulatingPhysics()) { Hit.GetComponent()->AddImpulseAtLocation(Way * K.Hard * Hit.GetComponent()->GetMass(), Hit.ImpactPoint); LastHit = GetWorld()->GetTimeSeconds(); }
 }
 
@@ -485,6 +539,7 @@ void AGTGunner::Sweep()
 			// Not the floor below or the wall he slides along: something in front of him.
 			if (Hit.ImpactNormal.Z > 0.7f && Is != ClipHeavy) continue;
 			Struck.Add(Hit.GetComponent());
+			if (Hit.GetActor()) UGameplayStatics::ApplyPointDamage(Hit.GetActor(), Is == ClipHeavy ? 55.f : 35.f, Way, Hit, GetController(), this, nullptr);
 			// The next plank of the same boards: the line goes on over it, and the hand is already in it.
 			const bool bMore = Struck.Num() > 1 && !Hit.GetComponent()->IsSimulatingPhysics();
 			if (bMore) { Cutting = Hit.GetComponent(); CutBy = j; CutEnd = Cutting->GetComponentTransform().InverseTransformPosition(Hit.ImpactPoint); FGTImpact::Slit(GetWorld(), Hit, Hit.ImpactPoint - Way * 1.5f); continue; }
@@ -572,20 +627,38 @@ void AGTGunner::MoveParts()
 void AGTGunner::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	if (CVarRangeRobot.GetValueOnGameThread() == 1 || CVarRangeRobot.GetValueOnGameThread() >= 3) Robot(DeltaTime); else { if (CVarRangeRobot.GetValueOnGameThread() == 2) PressKeys(DeltaTime); ReadKeys(); }
+	FWants Asked;
+	if (Driver && Driver(DeltaTime, Asked))
+	{
+		WantMove = Asked.Move; WantLook = FVector2D::ZeroVector; bWantFire = Asked.bFire; bWantAim = Asked.bAim; bWantReload = Asked.bReload; bWantDodge = Asked.bDodge; bWantHeal = Asked.bHeal; bWantRun = false;
+		if (Asked.bLook) if (AController* C = GetController()) C->SetControlRotation(Asked.Look);
+	}
+	else if (CVarRangeRobot.GetValueOnGameThread() == 1 || CVarRangeRobot.GetValueOnGameThread() >= 3) Robot(DeltaTime); else { if (CVarRangeRobot.GetValueOnGameThread() == 2) PressKeys(DeltaTime); ReadKeys(); }
+	if (Health <= 0.f) { WantMove = WantLook = FVector2D::ZeroVector; bWantFire = bWantAim = bWantReload = bWantDodge = bWantHeal = false; }
 	AddControllerYawInput(WantLook.X / 2.5f);
 	AddControllerPitchInput(-WantLook.Y / 2.5f);
 	const FGTViewKind& K = *Hand().Kind;
 	const bool bReloading = Now && Now != Hand().Clips[ClipDraw];
 	const bool bRunning = bWantRun && WantMove.X > 0.1f && (!bWantAim || K.bBlade) && !bReloading && Since > 0.25f;
-	GetCharacterMovement()->MaxWalkSpeed = bRunning ? 620.f : bWantAim && !K.bBlade ? 220.f : 400.f;
-	AddMovementInput(GetActorForwardVector(), WantMove.X);
-	AddMovementInput(GetActorRightVector(), WantMove.Y);
+	DodgeAndHeal(DeltaTime);
+	if (IsDodging())
+	{
+		GetCharacterMovement()->MaxWalkSpeed = DodgeFar / DodgeMove;
+		GetCharacterMovement()->MaxAcceleration = 60000.f;
+		AddMovementInput(DodgeWay, 1.f);
+	}
+	else
+	{
+		GetCharacterMovement()->MaxAcceleration = 2600.f;
+		GetCharacterMovement()->MaxWalkSpeed = IsHealing() ? 150.f : DodgeBusy() ? 120.f : bRunning ? 620.f : bWantAim && !K.bBlade ? 220.f : 400.f;
+		AddMovementInput(GetActorForwardVector(), WantMove.X);
+		AddMovementInput(GetActorRightVector(), WantMove.Y);
+	}
 
 	// What he does.
 	Since += DeltaTime;
 	if (!bWantFire) { bPulled = false; Burst = 0; }
-	if (!K.bBlade && bWantFire && (!bPulled || (K.bOn && Hand().Loaded > 0)) && !Busy() && Away <= 0.f && Run < 0.5f && Since > K.Every - 0.004f) { bPulled = true; Shoot(); }
+	if (!K.bBlade && bWantFire && !IsDodging() && !IsHealing() && (!bPulled || (K.bOn && Hand().Loaded > 0)) && !Busy() && Away <= 0.f && Run < 0.5f && Since > K.Every - 0.004f) { bPulled = true; Shoot(); }
 	if (K.bBlade) Fight();
 	else if (bWantReload && !Busy() && Away <= 0.f && Hand().Loaded < K.Rounds) Play(Hand().Loaded > 0 ? ClipReload : ClipReloadEmpty);
 	// Another gun: this one goes down out of sight, and the other comes up by its own clip.
